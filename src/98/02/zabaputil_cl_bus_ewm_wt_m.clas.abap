@@ -641,7 +641,8 @@ CLASS zabaputil_cl_bus_ewm_wt_m IMPLEMENTATION.
 
     CLEAR: es_task, ev_is_open, ev_is_error, et_bapiret.
 
-    es_task = task_get( is_ewm   = zabaputil_cl_bus_mock=>ewm_get( )
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    es_task = task_get( is_ewm   = zabaputil_cl_bus_mock=>ms_ewm
                         iv_lgnum = iv_lgnum
                         iv_tanum = iv_tanum ).
     IF es_task IS INITIAL.
@@ -772,7 +773,8 @@ CLASS zabaputil_cl_bus_ewm_wt_m IMPLEMENTATION.
 
     lv_lgnum = iv_lgnum.
     DATA(lv_who) = zabaputil_cl_bus_mock=>plain( iv_who ).
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat <> 'C' AND who IS NOT INITIAL.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat <> 'C' AND who IS NOT INITIAL.
       IF zabaputil_cl_bus_mock=>plain( ls_task-who ) = lv_who.
         CLEAR ls_open.
         MOVE-CORRESPONDING ls_task TO ls_open.
@@ -794,7 +796,8 @@ CLASS zabaputil_cl_bus_ewm_wt_m IMPLEMENTATION.
 
     lv_lgnum = iv_lgnum.
     DATA(lv_huident) = zabaputil_cl_bus_mock=>plain( iv_huident ).
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat <> 'C' AND vlenr IS NOT INITIAL.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat <> 'C' AND vlenr IS NOT INITIAL.
       IF zabaputil_cl_bus_mock=>plain( ls_task-vlenr ) = lv_huident.
         CLEAR ls_open.
         MOVE-CORRESPONDING ls_task TO ls_open.
@@ -817,7 +820,7 @@ CLASS zabaputil_cl_bus_ewm_wt_m IMPLEMENTATION.
 
     CLEAR: et_tasks, ev_is_error, et_bapiret.
 
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
     lv_lgnum  = to_upper( condense( iv_lgnum ) ).
     lv_doccat = to_upper( condense( iv_doccat ) ).
 
@@ -833,14 +836,14 @@ CLASS zabaputil_cl_bus_ewm_wt_m IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       DATA(lv_docno) = zabaputil_cl_bus_mock=>plain( <lv_docno> ).
-      LOOP AT ls_ewm-t_dlv_header INTO DATA(ls_dlv) WHERE doccat = lv_doccat.
+      LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_dlv_header INTO DATA(ls_dlv) WHERE doccat = lv_doccat.
         IF zabaputil_cl_bus_mock=>plain( ls_dlv-docno ) = lv_docno.
           INSERT ls_dlv-docid INTO TABLE lt_docid.
         ENDIF.
       ENDLOOP.
     ENDLOOP.
 
-    LOOP AT ls_ewm-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND rdocid IS NOT INITIAL.
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND rdocid IS NOT INITIAL.
       IF line_exists( lt_docid[ table_line = ls_task-rdocid ] ).
         CLEAR ls_task4dlv.
         MOVE-CORRESPONDING ls_task TO ls_task4dlv.
@@ -1003,7 +1006,8 @@ CLASS zabaputil_cl_bus_ewm_wt_m IMPLEMENTATION.
     CLEAR: et_data, ev_is_error, et_bapiret.
 
     lv_lgnum = iv_lgnum.
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat <> 'C'.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat <> 'C'.
       IF iv_max_rows > 0 AND lines( et_data ) >= iv_max_rows.
         EXIT.
       ENDIF.
@@ -1034,7 +1038,8 @@ CLASS zabaputil_cl_bus_ewm_wt_m IMPLEMENTATION.
     CLEAR: et_data, ev_is_error, et_bapiret.
 
     lv_lgnum = iv_lgnum.
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat = 'C'.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_task INTO DATA(ls_task) WHERE lgnum = lv_lgnum AND tostat = 'C'.
       IF iv_max_rows > 0 AND lines( et_data ) >= iv_max_rows.
         EXIT.
       ENDIF.

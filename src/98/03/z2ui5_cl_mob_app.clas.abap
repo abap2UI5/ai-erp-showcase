@@ -299,6 +299,7 @@ CLASS z2ui5_cl_mob_app DEFINITION
 
     DATA client        TYPE REF TO z2ui5_if_client.
     DATA mv_screen     TYPE string.
+    DATA mv_pad_default TYPE string.
     DATA mv_entry_screen TYPE string.
     DATA mv_resource   TYPE string.
     " the resource the open take-over question is about
@@ -1367,6 +1368,7 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
     DATA(lt_hint) = COND string_table( WHEN mv_area IS NOT INITIAL
                                         AND mv_area <> z2ui5_cl_mob_registry=>c_area_other
                                         AND line_exists( lt_tile[ id = mv_area ] )
+                                        AND lt_tile[ id = mv_area ]-t_hint IS NOT INITIAL
                                        THEN lt_tile[ id = mv_area ]-t_hint
                                        ELSE host( )->get_hints( ) ).
     CLEAR t_hint.
@@ -2101,6 +2103,9 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
                             AND ls_step-t_kind = VALUE z2ui5_if_mob_types=>ty_t_kind( ( z2ui5_if_mob_types=>c_kind-quantity ) ) ).
     IF lv_pad = abap_true AND quantity_pad = abap_false AND scan IS INITIAL AND ls_proposal-value IS NOT INITIAL.
       scan = ls_proposal-value.
+      mv_pad_default = scan.
+    ELSEIF lv_pad = abap_false.
+      CLEAR mv_pad_default.
     ENDIF.
     quantity_pad     = lv_pad.
     scan_placeholder = COND #( WHEN lv_pad = abap_true
@@ -2116,6 +2121,13 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_pad.
+
+    " The first digit replaces a proposal. OK accepts it and DEL edits it.
+    IF mv_pad_default IS NOT INITIAL AND scan = mv_pad_default
+        AND strlen( iv_key ) = 1 AND iv_key CO `0123456789.`.
+      CLEAR scan.
+    ENDIF.
+    CLEAR mv_pad_default.
 
     " a key of the number pad: it writes into the scan field, OK scans it
     CASE iv_key.

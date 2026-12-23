@@ -140,9 +140,9 @@ CLASS zabaputil_cl_bus_ewm_bin_m IMPLEMENTATION.
 
     CLEAR: et_bins, ev_is_error, et_bapiret.
 
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
     LOOP AT it_lgpla INTO DATA(lv_lgpla).
-      DATA(ls_bin) = zabaputil_cl_bus_mock=>ewm_bin_get( is_ewm   = ls_ewm
+      DATA(ls_bin) = zabaputil_cl_bus_mock=>ewm_bin_get( is_ewm   = zabaputil_cl_bus_mock=>ms_ewm
                                                          iv_lgnum = iv_lgnum
                                                          iv_lgpla = lv_lgpla ).
       IF ls_bin IS NOT INITIAL.
@@ -150,7 +150,7 @@ CLASS zabaputil_cl_bus_ewm_bin_m IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
     " weight, volume and handling units on the bins, as EWM keeps them
-    zabaputil_cl_bus_mock=>ewm_bins_measure( EXPORTING is_ewm  = ls_ewm
+    zabaputil_cl_bus_mock=>ewm_bins_measure( EXPORTING is_ewm  = zabaputil_cl_bus_mock=>ms_ewm
                                              CHANGING  ct_bins = et_bins ).
 
     zabaputil_cl_util_util_context=>bapi_finish( CHANGING ct_bapiret  = et_bapiret
@@ -195,8 +195,8 @@ CLASS zabaputil_cl_bus_ewm_bin_m IMPLEMENTATION.
     CLEAR: et_data, ev_is_error, et_bapiret.
 
     lv_lgnum = iv_lgnum.
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
-    LOOP AT ls_ewm-t_bin INTO DATA(ls_bin) WHERE lgnum = lv_lgnum.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_bin INTO DATA(ls_bin) WHERE lgnum = lv_lgnum.
       IF iv_max_rows > 0 AND lines( et_data ) >= iv_max_rows.
         EXIT.
       ENDIF.
@@ -213,7 +213,7 @@ CLASS zabaputil_cl_bus_ewm_bin_m IMPLEMENTATION.
       INSERT ls_bin INTO TABLE et_data.
     ENDLOOP.
     " weight, volume and handling units on the bins, as EWM keeps them
-    zabaputil_cl_bus_mock=>ewm_bins_measure( EXPORTING is_ewm  = ls_ewm
+    zabaputil_cl_bus_mock=>ewm_bins_measure( EXPORTING is_ewm  = zabaputil_cl_bus_mock=>ms_ewm
                                              CHANGING  ct_bins = et_data ).
 
     zabaputil_cl_util_util_context=>bapi_finish( CHANGING ct_bapiret  = et_bapiret

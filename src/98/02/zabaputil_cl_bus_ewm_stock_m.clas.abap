@@ -23,7 +23,8 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
     CLEAR: ev_matid, ev_is_error, et_bapiret.
 
     lv_matnr = to_upper( condense( iv_matnr ) ).
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_product INTO DATA(ls_product) WHERE matnr = lv_matnr.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_product INTO DATA(ls_product) WHERE matnr = lv_matnr.
       ev_matid = ls_product-matid.
     ENDLOOP.
     IF ev_matid IS INITIAL.
@@ -40,7 +41,8 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
 
     CLEAR: ev_matnr, ev_text, ev_unit, ev_is_error, et_bapiret.
 
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_product INTO DATA(ls_product) WHERE matid = iv_matid.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_product INTO DATA(ls_product) WHERE matid = iv_matid.
       ev_matnr = ls_product-matnr.
       ev_text  = ls_product-maktx.
       ev_unit  = ls_product-meins.
@@ -59,7 +61,8 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
 
     CLEAR: es_bin, ev_is_error, et_bapiret.
 
-    DATA(ls_bin) = zabaputil_cl_bus_mock=>ewm_bin_get( is_ewm   = zabaputil_cl_bus_mock=>ewm_get( )
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    DATA(ls_bin) = zabaputil_cl_bus_mock=>ewm_bin_get( is_ewm   = zabaputil_cl_bus_mock=>ms_ewm
                                                        iv_lgnum = iv_lgnum
                                                        iv_lgpla = iv_lgpla ).
     IF ls_bin IS INITIAL.
@@ -84,7 +87,8 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
 
     lv_lgnum = iv_lgnum.
     lv_lgpla = iv_lgpla.
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum AND lgpla = lv_lgpla.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum AND lgpla = lv_lgpla.
       CLEAR ls_stock.
       MOVE-CORRESPONDING ls_quant TO ls_stock.
       ls_stock-unit = ls_quant-meins.
@@ -103,10 +107,10 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
     CLEAR: et_stock, ev_is_error, et_bapiret.
 
     lv_lgnum = iv_lgnum.
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
-    LOOP AT ls_ewm-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum.
       " weight and volume as the stock monitor shows them, from the product
-      zabaputil_cl_bus_mock=>ewm_quant_measure( EXPORTING is_ewm   = ls_ewm
+      zabaputil_cl_bus_mock=>ewm_quant_measure( EXPORTING is_ewm   = zabaputil_cl_bus_mock=>ms_ewm
                                                 CHANGING  cs_quant = ls_quant ).
       INSERT ls_quant INTO TABLE et_stock.
     ENDLOOP.
@@ -182,7 +186,8 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
 
     " the gross weight and the volume of the base unit, as the test data keep them -
     " in kilograms and cubic metres
-    LOOP AT zabaputil_cl_bus_mock=>ewm_get( )-t_product INTO DATA(ls_product) WHERE matid = iv_matid.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_product INTO DATA(ls_product) WHERE matid = iv_matid.
       es_product-matid = ls_product-matid.
       es_product-matnr = ls_product-matnr.
       es_product-maktx = ls_product-maktx.
@@ -211,7 +216,7 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
 
     CLEAR: et_stock, ev_is_error, et_bapiret.
 
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
     lv_lgnum = iv_lgnum.
     lv_charg = iv_charg.
     lv_matid = iv_matid.
@@ -220,7 +225,7 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
         zabaputil_cl_util_util_context=>bapi_msg_add_text( EXPORTING iv_text    = `No product given`
                                                            CHANGING  ct_bapiret = et_bapiret ).
       ELSE.
-        lv_matid = zabaputil_cl_bus_mock=>ewm_product_get( is_ewm   = ls_ewm
+        lv_matid = zabaputil_cl_bus_mock=>ewm_product_get( is_ewm   = zabaputil_cl_bus_mock=>ms_ewm
                                                            iv_matnr = iv_matnr )-matid.
         IF lv_matid IS INITIAL.
           zabaputil_cl_util_util_context=>bapi_msg_add_text( EXPORTING iv_text    = |Product { iv_matnr } does not exist|
@@ -230,11 +235,11 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
     ENDIF.
 
     IF lv_matid IS NOT INITIAL.
-      LOOP AT ls_ewm-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum AND matid = lv_matid.
+      LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum AND matid = lv_matid.
         IF lv_charg IS NOT INITIAL AND ls_quant-charg <> lv_charg.
           CONTINUE.
         ENDIF.
-        zabaputil_cl_bus_mock=>ewm_quant_measure( EXPORTING is_ewm   = ls_ewm
+        zabaputil_cl_bus_mock=>ewm_quant_measure( EXPORTING is_ewm   = zabaputil_cl_bus_mock=>ms_ewm
                                                   CHANGING  cs_quant = ls_quant ).
         INSERT ls_quant INTO TABLE et_stock.
       ENDLOOP.
@@ -254,17 +259,17 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
 
     CLEAR: ev_matnr, ev_unit, ev_matid, ev_is_error, et_bapiret.
 
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
     lv_gtin  = condense( iv_gtin ).
     lv_meinh = iv_unit.
 
-    LOOP AT ls_ewm-t_gtin INTO DATA(ls_gtin) WHERE gtin = lv_gtin.
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_gtin INTO DATA(ls_gtin) WHERE gtin = lv_gtin.
       INSERT ls_gtin INTO TABLE lt_gtin.
     ENDLOOP.
     IF lt_gtin IS INITIAL AND strlen( lv_gtin ) = 14 AND lv_gtin(1) = '0'.
       " a GS1 barcode carries an EAN-13 with a leading zero
       lv_short = lv_gtin+1.
-      LOOP AT ls_ewm-t_gtin INTO ls_gtin WHERE gtin = lv_short.
+      LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_gtin INTO ls_gtin WHERE gtin = lv_short.
         INSERT ls_gtin INTO TABLE lt_gtin.
       ENDLOOP.
     ENDIF.
@@ -284,7 +289,7 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
       ls_gtin = lt_gtin[ 1 ].
       ev_unit  = condense( ls_gtin-meinh ).
       ev_matid = ls_gtin-matid.
-      LOOP AT ls_ewm-t_product INTO DATA(ls_product) WHERE matid = ls_gtin-matid.
+      LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_product INTO DATA(ls_product) WHERE matid = ls_gtin-matid.
         ev_matnr = condense( ls_product-matnr ).
       ENDLOOP.
     ENDIF.
@@ -302,12 +307,12 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
     CLEAR: et_serial, ev_is_error, et_bapiret.
 
     lv_lgnum = to_upper( condense( iv_lgnum ) ).
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
     " a stock row of any shape - what it has of a stock monitor row counts
     LOOP AT it_stock ASSIGNING FIELD-SYMBOL(<ls_row>).
       CLEAR ls_stock.
       MOVE-CORRESPONDING <ls_row> TO ls_stock.
-      LOOP AT ls_ewm-t_serial INTO DATA(ls_serial) WHERE lgnum = lv_lgnum.
+      LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_serial INTO DATA(ls_serial) WHERE lgnum = lv_lgnum.
         IF ls_stock-guid_stock IS NOT INITIAL.
           IF ls_serial-guid_stock <> ls_stock-guid_stock.
             CONTINUE.
@@ -592,7 +597,8 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
       zabaputil_cl_util_util_context=>bapi_msg_add_text( EXPORTING iv_text    = `No product id given`
                                                          CHANGING  ct_bapiret = et_bapiret ).
     ENDIF.
-    DATA(lt_product) = zabaputil_cl_bus_mock=>ewm_get( )-t_product.
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
+    DATA(lt_product) = zabaputil_cl_bus_mock=>ms_ewm-t_product.
     " a row is the product id itself or a structure with the component MATID
     LOOP AT it_matid ASSIGNING <ls_row>.
       IF cl_abap_typedescr=>describe_by_data( <ls_row> )->kind = cl_abap_typedescr=>kind_struct.
@@ -634,13 +640,13 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
         unit    TYPE c LENGTH 3,
         quan    TYPE decfloat34,
       END OF ty_s_hu.
-    DATA lt_hu    TYPE SORTED TABLE OF ty_s_hu WITH UNIQUE KEY huident.
+    DATA lt_hu    TYPE HASHED TABLE OF ty_s_hu WITH UNIQUE KEY huident.
     DATA lv_lgnum TYPE c LENGTH 4.
     DATA lv_hu    TYPE string.
 
     CLEAR: et_stock, ev_is_error, et_bapiret.
 
-    DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
+    zabaputil_cl_bus_mock=>ensure_ewm( ).
     lv_lgnum = to_upper( condense( iv_lgnum ) ).
     IF lv_lgnum IS INITIAL.
       zabaputil_cl_util_util_context=>bapi_msg_add_text( EXPORTING iv_text    = `No warehouse number given`
@@ -648,12 +654,12 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
     ENDIF.
 
     " the net volume of every handling unit of the warehouse and the quantity it holds
-    LOOP AT ls_ewm-t_hu INTO DATA(ls_hu) WHERE lgnum = lv_lgnum AND n_volume > 0.
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_hu INTO DATA(ls_hu) WHERE lgnum = lv_lgnum AND n_volume > 0.
       INSERT VALUE #( huident = zabaputil_cl_bus_mock=>plain( ls_hu-huident )
                       volume  = ls_hu-n_volume
                       unit    = ls_hu-unit_gv ) INTO TABLE lt_hu.
     ENDLOOP.
-    LOOP AT ls_ewm-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum AND huident IS NOT INITIAL.
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_quant INTO DATA(ls_quant) WHERE lgnum = lv_lgnum AND huident IS NOT INITIAL.
       " the key in a variable: a read by the table key, not a search of every line
       lv_hu = zabaputil_cl_bus_mock=>plain( ls_quant-huident ).
       READ TABLE lt_hu ASSIGNING FIELD-SYMBOL(<ls_hu>) WITH TABLE KEY huident = lv_hu.
@@ -662,7 +668,7 @@ CLASS zabaputil_cl_bus_ewm_stock_m IMPLEMENTATION.
       ENDIF.
     ENDLOOP.
 
-    LOOP AT ls_ewm-t_quant INTO ls_quant WHERE lgnum = lv_lgnum.
+    LOOP AT zabaputil_cl_bus_mock=>ms_ewm-t_quant INTO ls_quant WHERE lgnum = lv_lgnum.
       CLEAR: ls_quant-volum, ls_quant-unit_v.
       IF ls_quant-huident IS NOT INITIAL.
         lv_hu = zabaputil_cl_bus_mock=>plain( ls_quant-huident ).

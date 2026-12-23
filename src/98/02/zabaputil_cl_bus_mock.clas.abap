@@ -176,6 +176,12 @@ CLASS zabaputil_cl_bus_mock DEFINITION
     "! The warehouse number of the sample warehouse
     CONSTANTS c_ewm_lgnum TYPE c LENGTH 4 VALUE 'W100'.
 
+    " Readers can access large tables without copying the complete warehouse.
+    CLASS-DATA ms_ewm TYPE ty_s_ewm READ-ONLY.
+    CLASS-METHODS ensure_ewm.
+    " Only an explicitly reset, unmodified sample may reuse monitor results.
+    CLASS-DATA warehouse_pristine TYPE abap_bool READ-ONLY.
+
     "! The warehouse as it is now - the initial test data on the first call
     CLASS-METHODS ewm_get
       RETURNING
@@ -1232,7 +1238,6 @@ CLASS zabaputil_cl_bus_mock DEFINITION
       END OF ty_s_hall_lane.
     TYPES ty_t_hall_lane TYPE STANDARD TABLE OF ty_s_hall_lane WITH EMPTY KEY.
 
-    CLASS-DATA ms_ewm        TYPE ty_s_ewm.
     CLASS-DATA mv_ewm_loaded TYPE abap_bool.
 
     "! The initial test data of the warehouse
@@ -1991,7 +1996,7 @@ ENDCLASS.
 
 CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
 
-  METHOD ewm_get.
+  METHOD ensure_ewm.
 
     IF mv_ewm_loaded = abap_false.
       TRY.
@@ -2006,11 +2011,18 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
       ENDTRY.
       mv_ewm_loaded = abap_true.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD ewm_get.
+
+    ensure_ewm( ).
     result = ms_ewm.
 
   ENDMETHOD.
 
   METHOD ewm_set.
+
+    warehouse_pristine = abap_false.
 
     ms_ewm = is_ewm.
     mv_ewm_loaded = abap_true.
@@ -2029,6 +2041,8 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD reset.
+
+    warehouse_pristine = abap_true.
 
     CLEAR: ms_ewm, mv_ewm_loaded.
     CLEAR: ms_mm_inv, mv_mm_inv_loaded.
@@ -4723,6 +4737,8 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
 
   METHOD mm_set.
 
+    warehouse_pristine = abap_false.
+
     ms_mm = is_mm.
     mv_mm_loaded = abap_true.
     IF iv_commit = abap_true.
@@ -5514,6 +5530,8 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
 
   METHOD mm_md_set.
 
+    warehouse_pristine = abap_false.
+
     ms_mm_md = is_mm_md.
     mv_mm_md_loaded = abap_true.
     IF iv_commit = abap_true.
@@ -6116,6 +6134,8 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD sd_set.
+
+    warehouse_pristine = abap_false.
 
     ms_sd = is_sd.
     mv_sd_loaded = abap_true.
@@ -9061,6 +9081,8 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD table_rows_set.
+
+    warehouse_pristine = abap_false.
 
     DATA ls_table TYPE ty_s_table.
     FIELD-SYMBOLS <lt_rows> TYPE STANDARD TABLE.

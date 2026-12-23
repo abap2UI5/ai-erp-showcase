@@ -1,6 +1,13 @@
 // The static runtime replaces the entire UI5 page on every app transition.
 // Keep a single browser Back entry while UI5 has a parent. UI5 owns the stack.
 (() => {
+  // The runtime has replaced the initial document, including its head.
+  const icon = document.querySelector('link[rel="icon"]') || document.createElement("link");
+  icon.rel = "icon";
+  icon.type = "image/svg+xml";
+  icon.href = new URL("./favicon.svg", location.href).href;
+  if (!icon.isConnected) document.head.append(icon);
+
   const positions = new Map();
   let current, frame, unwinding = false;
   const backButton = page => page?.querySelector(".erpBack, .sapMBarLeft .sapMBarChild.sapMBtn[id$='navButton']");
@@ -43,4 +50,39 @@
   new MutationObserver(() => {
     if (!frame) frame = requestAnimationFrame(sync);
   }).observe(document, { childList: true, subtree: true });
+})();
+
+// Let the browser paint feedback before running a catalog entry on the main thread.
+(() => {
+  let openingUntil = 0;
+  document.addEventListener("click", event => {
+    if (event.target.closest?.(".erpResults .sapMLIB")) openingUntil = performance.now() + 1000;
+  }, true);
+  const send = window.fetch;
+  window.fetch = function (input, options) {
+    if (performance.now() > openingUntil || (options?.method || input?.method)?.toUpperCase() !== "POST"
+        || !isBackendUrl(hrefOf(input))) {
+      return send.call(this, input, options);
+    }
+    openingUntil = 0;
+    return withFeedback(() => send.call(this, input, options));
+  };
+  async function withFeedback(request) {
+    const bar = document.createElement("progress");
+    bar.setAttribute("aria-label", "Opening app");
+    bar.style.cssText = "position:fixed;inset:0 0 auto;width:100%;height:6px;z-index:100000;accent-color:#0064d9";
+    document.body.append(bar);
+    try {
+      await new Promise(resolve => {
+        const timeout = setTimeout(resolve, 80);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          clearTimeout(timeout);
+          resolve();
+        }));
+      });
+      return await request();
+    } finally {
+      bar.remove();
+    }
+  }
 })();

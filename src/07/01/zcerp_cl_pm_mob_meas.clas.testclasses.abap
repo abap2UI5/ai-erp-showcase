@@ -90,6 +90,7 @@ CLASS ltcl_meas DEFINITION FINAL FOR TESTING
     DATA ms_context TYPE z2ui5_if_mob_types=>ty_s_context.
 
     METHODS setup RAISING z2ui5_cx_mob_error.
+    METHODS teardown.
 
     METHODS scan
       IMPORTING
@@ -117,6 +118,12 @@ ENDCLASS.
 
 CLASS ltcl_meas IMPLEMENTATION.
 
+  METHOD teardown.
+
+    z2ui5_cl_mob_exit=>reset( ).
+
+  ENDMETHOD.
+
   METHOD setup.
 
     mo_source = NEW #( ).
@@ -128,7 +135,8 @@ CLASS ltcl_meas IMPLEMENTATION.
         ( point = `11` text = `Belt running distance` unit = `KM` unit_text = `km` is_counter = abap_true
           last_value = 88404 last_date = '20261027' ) ).
     mo_cut = NEW #( mo_source ).
-    mo_flow = NEW #( io_process = mo_cut
+    mo_flow = NEW #( io_exit    = z2ui5_cl_mob_exit=>set_instance( )
+                     io_process = mo_cut
                      is_profile = mo_cut->z2ui5_if_mob_process~describe( )-s_default_profile ).
     ms_context = VALUE #( warehouse = `1000`
                           process   = zcerp_cl_pm_mob_meas=>c_id ).

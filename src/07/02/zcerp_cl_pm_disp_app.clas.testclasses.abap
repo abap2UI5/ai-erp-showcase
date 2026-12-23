@@ -81,8 +81,8 @@ CLASS ltcl_app IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = '20261207'
                                         act = zcerp_cl_pm_disp_app=>busy_week( operations = operations( )
                                                                                today      = '20261203' ) ).
-    " from 10.12.: nothing left - today
-    cl_abap_unit_assert=>assert_equals( exp = '20261210'
+    " after the last operation, still show the busiest week
+    cl_abap_unit_assert=>assert_equals( exp = '20261207'
                                         act = zcerp_cl_pm_disp_app=>busy_week( operations = operations( )
                                                                                today      = '20261210' ) ).
     " a tie: the earlier week

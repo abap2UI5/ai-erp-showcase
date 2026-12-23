@@ -160,7 +160,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Bin occupancy`
         description = `A block storage on one screen: key figures, hall plan, aisles, recommendations`
         icon = `sap-icon://inspection`
-        example = `Switch from 2D to 3D and select a colored lane to inspect its stock and free space.`
+        example = `Switch from 2D to 3D. Rotate the warehouse to compare occupied and free positions by color.`
         class = `ZCERP_CL_EWM_WHM_APP` source_dir = `01/01` )
       ( module = `EWM` topic = `Control center`
         title = `Wall screen`
@@ -300,7 +300,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Setup`
         description = `Verification profile, scan rules, values and authorization of the mobile processes, profiles of the devices`
         icon = `sap-icon://action-settings`
-        example = `Type 800001 in the test scan field for W100. Check how the scanner interprets the handling unit.`
+        example = `Enter 01-01-01|P-100 in the test scan field for W100. Press Enter to see the bin and product recognized together.`
         class = `ZCERP_CL_EWM_CFG_APP` source_dir = `01/03/01` )
       ( module = `EWM` topic = `Master data and setup`
         title = `Reprint labels`
@@ -336,13 +336,13 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Packing desk`
         description = `Create, pack and repack handling units`
         icon = `sap-icon://suitcase`
-        example = `Enter 80012007 and choose Open. Select an item to start packing the delivery.`
+        example = `Enter 80012007 and choose Open. Choose Pack on item 10 to move one S-400 onto the pallet.`
         class = `ZCERP_CL_SD_PACK_APP` source_dir = `02/01` )
       ( module = `SD` topic = `Desk`
         title = `Shipment`
         description = `Assign deliveries, set the status`
         icon = `sap-icon://car-rental`
-        example = `Keep planning point 1000 and find shipment 1122. Compare its loading status with completed shipments.`
+        example = `Keep planning point 1000 and find shipment 1122. Check its status and look for delivery 80012008.`
         class = `ZCERP_CL_SD_SHP_APP` source_dir = `02/01` )
       ( module = `SD` topic = `Desk`
         title = `Carriers`
@@ -415,13 +415,13 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Count physical inventory`
         description = `Count, enter serial numbers, add materials`
         icon = `sap-icon://checklist`
-        example = `Search plant 1000. Open a count item and enter the quantity you see to compare it with book stock.`
+        example = `Search plant 1000. Open document 100000101 and enter 10 in the first count field.`
         class = `ZCERP_CL_IM_CNT_APP` source_dir = `03/03` )
       ( module = `IM` topic = `Physical inventory`
         title = `Create and post inventory document`
         description = `Create the document, post differences`
         icon = `sap-icon://create`
-        example = `Choose Create for plant 1000. Select a material to start a new physical inventory document.`
+        example = `Choose Create for plant 1000 and location 0001. Review the five stock lines and toggle a row to change your selection.`
         class = `ZCERP_CL_IM_PID_APP` source_dir = `03/03` )
       ( module = `MM` topic = `Desk`
         title = `Purchase order overview`
@@ -487,7 +487,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Transfer between storage locations`
         description = `Scan the storage location and the materials, post the transfer`
         icon = `sap-icon://bar-code`
-        example = `Open Transfer to storage location. Enter 0002, then P-100 and 5 to prepare a move from 0001.`
+        example = `Open Transfer to storage location. Enter 0002 and P-100, pressing Enter after each. Tap 5 and OK to prepare the move.`
         class = `ZCERP_CL_99_MOB_APP` source_dir = `99/03`
         start = `area=MM` )
       ( module = `WM` topic = `Mobile`
@@ -501,7 +501,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Create transfer requirement`
         description = `Report a requirement and convert it into an order`
         icon = `sap-icon://add-document`
-        example = `Enter P-100, then 6 and SUPPLY-01. Press Enter after each value to prepare a supply request.`
+        example = `Type P-100 and press Enter. Tap 6 and OK, then enter SUPPLY-01 and press Enter to prepare the request.`
         class = `ZCERP_CL_99_MOB_APP` source_dir = `99/03`
         start = `area=WM&process=WM_TR_CREATE` )
       ( module = `WM` topic = `Mobile`
@@ -515,14 +515,14 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Goods receipt and goods issue`
         description = `For a purchase order, delivery or cost center`
         icon = `sap-icon://inbox`
-        example = `Enter 4500000111, then V-500 and 12. Check the partial receipt against the order for 20 PC.`
+        example = `Type 4500000111 and then V-500, pressing Enter after each. Tap 12 and OK to see the partial receipt warning for 20 PC.`
         class = `ZCERP_CL_99_MOB_APP` source_dir = `99/03`
         start = `area=WM&process=WM_GR_PO` )
       ( module = `WM` topic = `Mobile`
         title = `Transfer posting`
         description = `Change the stock type: unrestricted, quality inspection, blocked`
         icon = `sap-icon://synchronize`
-        example = `Enter 02-01-02, then P-100. Choose a new stock category to see how the quantity is reassigned.`
+        example = `Enter 02-01-02, P-100 and F, pressing Enter after each. Accept the suggested 10 with OK and review the stock change.`
         class = `ZCERP_CL_99_MOB_APP` source_dir = `99/03`
         start = `area=WM&process=WM_POSTING_CHANGE` )
       ( module = `WM` topic = `Mobile`
@@ -536,7 +536,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Count physical inventory`
         description = `Count bins, recount differences`
         icon = `sap-icon://checklist`
-        example = `Enter 02-01-02, then P-100 and 9. The system expects 10 and asks you to count again.`
+        example = `Enter 02-01-02 and P-100, pressing Enter after each. Tap 9 and OK. The system expects 10 and asks for a recount.`
         class = `ZCERP_CL_99_MOB_APP` source_dir = `99/03`
         start = `area=WM&process=WM_PI_COUNT` )
       ( module = `WM` topic = `Mobile`
@@ -550,13 +550,13 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Production orders`
         description = `Orders of a work center with components`
         icon = `sap-icon://factory`
-        example = `Search plant 1000 for open orders. Select one to compare planned output with the quantity already confirmed.`
+        example = `Search plant 1000 for open orders. Open 1000101 to see how many of the 50 pumps have been delivered.`
         class = `ZCERP_CL_PP_ORD_APP` source_dir = `06/01` )
       ( module = `PP` topic = `Work center`
         title = `Confirmation`
         description = `With proposed values, reversal`
         icon = `sap-icon://complete`
-        example = `Enter 1000101 and choose Load. Select an operation to enter yield and scrap.`
+        example = `Enter 1000101 and choose Load. Check operation 0010 and the proposed yield of 14 PC.`
         class = `ZCERP_CL_PP_CONF_APP` source_dir = `06/01` )
       ( module = `PP` topic = `Work center`
         title = `Component check`
@@ -617,7 +617,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Enter measurements`
         description = `Measurements and counter readings`
         icon = `sap-icon://measure`
-        example = `Open Enter measurements and scan 10000101. Choose a measuring point on pump P-101 to record a reading.`
+        example = `Open Enter measurements. Type 10000101, then 2 and 72, pressing Enter after each to check the bearing temperature.`
         class = `ZCERP_CL_99_MOB_APP` source_dir = `99/03`
         start = `area=PM` )
       ( module = `PM` topic = `Mobile`
@@ -642,7 +642,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Create service order`
         description = `Create and update from a solution order`
         icon = `sap-icon://wrench`
-        example = `Choose sales order 10004714 and Update. Select an item without a service order to plan the work.`
+        example = `Choose sales order 10004714 and Update. Choose Create for item 10 to generate a service order.`
         class = `ZCERP_CL_PM_SRV_APP` source_dir = `07/02` )
       ( module = `PM` topic = `Desk`
         title = `Notification board`
@@ -678,7 +678,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Quality notification`
         description = `By status on a board, Pareto of the defects, create with defects from the catalog`
         icon = `sap-icon://notification`
-        example = `Choose New notification and add a defect from the catalog. Check the defect list before saving.`
+        example = `Choose New notification. Enter Scratch, material SHAFT-20 and quantity 1. Keep F001 and choose Create to see the saved defect.`
         class = `ZCERP_CL_QM_NOTIF_APP` source_dir = `08/01` )
       ( module = `CO` topic = `Desk`
         title = `Activity allocation`
@@ -714,7 +714,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Organizational structure`
         description = `Company codes, plants, storage locations, warehouses and resources as an org chart`
         icon = `sap-icon://org-chart`
-        example = `Choose Expand all and click a warehouse to see its resources and organizational details.`
+        example = `Choose Expand all. Search for W100 and follow its link to storage location 0001.`
         class = `ZCERP_CL_99_ORG_APP` source_dir = `99/07` ) ).
 
     DATA(lv_module) = to_upper( condense( CONV string( module ) ) ).

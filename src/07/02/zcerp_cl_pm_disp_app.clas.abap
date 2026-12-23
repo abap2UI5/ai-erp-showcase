@@ -62,8 +62,8 @@ CLASS zcerp_cl_pm_disp_app DEFINITION
       RETURNING
         VALUE(result) TYPE z2ui5_cl_cci_scheduler=>ty_t_resource.
 
-    "! The Monday of the week from today on with the most operations
-    "! starting in it - today without any
+    "! Prefer upcoming operations, then the busiest historical week.
+    "! An empty schedule starts today.
     CLASS-METHODS busy_week
       IMPORTING
         operations    TYPE zcerp_if_pm_disp_source=>ty_t_operation
@@ -378,7 +378,16 @@ CLASS zcerp_cl_pm_disp_app IMPLEMENTATION.
     CONSTANTS lc_monday TYPE d VALUE '19000101'.
 
     result = today.
+    " A fixed demo schedule can be entirely in the past.
+    DATA(has_future) = abap_false.
     LOOP AT operations INTO DATA(ls_operation) WHERE start_date >= today.
+      has_future = abap_true.
+      EXIT.
+    ENDLOOP.
+    LOOP AT operations INTO ls_operation WHERE start_date IS NOT INITIAL.
+      IF has_future = abap_true AND ls_operation-start_date < today.
+        CONTINUE.
+      ENDIF.
       DATA(lv_monday) = CONV d( ls_operation-start_date - ( ( ls_operation-start_date - lc_monday ) MOD 7 ) ).
       READ TABLE lt_week ASSIGNING FIELD-SYMBOL(<ls_week>) WITH KEY monday = lv_monday.
       IF sy-subrc <> 0.

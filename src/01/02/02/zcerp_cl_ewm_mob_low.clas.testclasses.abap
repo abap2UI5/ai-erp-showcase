@@ -323,6 +323,7 @@ CLASS ltcl_session DEFINITION FINAL FOR TESTING
     DATA ms_context TYPE z2ui5_if_mob_types=>ty_s_context.
 
     METHODS setup.
+    METHODS teardown.
 
     METHODS open
       IMPORTING
@@ -354,6 +355,12 @@ ENDCLASS.
 
 CLASS ltcl_session IMPLEMENTATION.
 
+  METHOD teardown.
+
+    z2ui5_cl_mob_exit=>reset( ).
+
+  ENDMETHOD.
+
   METHOD setup.
 
     zabaputil_cl_bus_mock=>reset( ).
@@ -365,7 +372,8 @@ CLASS ltcl_session IMPLEMENTATION.
     DATA(li_host) = zcerp_cl_99_mob_hosts=>get( ).
     DATA(lo_registry) = NEW z2ui5_cl_mob_registry( li_host->get_processes( ) ).
     mi_process = lo_registry->get_process( iv_process ).
-    mo_flow = NEW #( io_process = mi_process
+    mo_flow = NEW #( io_exit    = z2ui5_cl_mob_exit=>set_instance( )
+                     io_process = mi_process
                      is_profile = lo_registry->get_info( iv_process )-s_default_profile ).
     ms_context = VALUE #( warehouse  = li_host->get_warehouse( )
                           process    = iv_process

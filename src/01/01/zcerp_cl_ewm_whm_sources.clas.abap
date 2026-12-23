@@ -53,6 +53,9 @@ CLASS zcerp_cl_ewm_whm_sources DEFINITION
 
   PROTECTED SECTION.
   PRIVATE SECTION.
+    " A single daily snapshot shared by the three read-only monitor views.
+    CLASS-DATA initial_model TYPE ty_s_model.
+    CLASS-DATA initial_date TYPE d.
 ENDCLASS.
 
 
@@ -68,6 +71,11 @@ CLASS zcerp_cl_ewm_whm_sources IMPLEMENTATION.
 
     TRY.
         DATA(ls_now) = zabaputil_cl_util_util_context=>time_get_user_now( ).
+        DATA(reuse) = xsdbool( old_days = 90 AND zabaputil_cl_bus_mock=>warehouse_pristine = abap_true ).
+        IF reuse = abap_true AND initial_date = ls_now-date AND initial_model-calc IS BOUND.
+          result = initial_model.
+          RETURN.
+        ENDIF.
         result-source = get( ).
         result-calc   = NEW zcerp_cl_ewm_whm_calc( result-source ).
         result-calc->run( key_date = ls_now-date
@@ -76,6 +84,10 @@ CLASS zcerp_cl_ewm_whm_sources IMPLEMENTATION.
                                                      calc   = result-calc ).
         result-advice->run( key_date = ls_now-date
                             old_days = old_days ).
+        IF reuse = abap_true AND zabaputil_cl_bus_mock=>warehouse_pristine = abap_true.
+          initial_model = result.
+          initial_date = ls_now-date.
+        ENDIF.
       CATCH cx_root INTO DATA(lx_error).
         CLEAR result.
         result-error = failure_text( lx_error ).

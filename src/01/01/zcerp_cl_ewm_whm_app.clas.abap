@@ -366,7 +366,8 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
 
     IF client->check_on_init( ).
       mode       = zcerp_cl_ewm_whm_plan=>cs_mode-fill.
-      traffic    = abap_true.
+      " Resource and route data are needed only when Forklift is selected.
+      traffic    = abap_false.
       days       = `90`.
       tab        = `LANES`.
       layout_init( ).
@@ -501,6 +502,7 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
     ENDIF.
 
     DATA(tabs) = page->ele( `IconTabBar`
+        )->a( n = `select`      v = client->_event( val = `TAB` arg = `${$parameters>/key}` )
         )->a( n = `selectedKey` v = client->_bind( tab )
         )->a( n = `expandable`  v = `false`
         )->a( n = `class`       v = `sapUiSmallMarginTop`
@@ -620,14 +622,17 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
 
   METHOD view_lanes.
 
-    DATA(box) = tabs->ele( `IconTabFilter`
+    DATA(filter) = tabs->ele( `IconTabFilter`
         )->a( n = `key`  v = `LANES`
-        )->a( n = `text` v = `Lanes`
+        )->a( n = `text` v = `Lanes` ).
+    IF tab <> `LANES`.
+      RETURN.
+    ENDIF.
 
-        )->ele( `ScrollContainer`
-            )->a( n = `height`     v = `19rem`
-            )->a( n = `vertical`   v = `true`
-            )->a( n = `horizontal` v = `false` ).
+    DATA(box) = filter->ele( `ScrollContainer`
+        )->a( n = `height`     v = `19rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false` ).
 
     box->ele( `OverflowToolbar`
 
@@ -652,6 +657,7 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
         i_xml          = box
         i_client       = client
         i_layout       = row_layout
+        i_growingthreshold = `25`
         i_no_data_text = `No lane`
         i_col_sort     = abap_true
         i_col_type     = `Navigation`
@@ -661,225 +667,234 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
 
   METHOD view_hus.
 
-    tabs->ele( `IconTabFilter`
+    DATA(filter) = tabs->ele( `IconTabFilter`
         )->a( n = `key`  v = `HU`
-        )->a( n = `text` v = `Handling units`
+        )->a( n = `text` v = `Handling units` ).
+    IF tab <> `HU`.
+      RETURN.
+    ENDIF.
 
-        )->ele( `ScrollContainer`
-            )->a( n = `height`     v = `19rem`
-            )->a( n = `vertical`   v = `true`
-            )->a( n = `horizontal` v = `false`
+    filter->ele( `ScrollContainer`
+        )->a( n = `height`     v = `19rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
 
-            )->ele( `Table`
-                )->a( n = `items`      v = |\{ path: '{ client->_bind_path( t_hu ) }', length: 5000 \}|
-                )->a( n = `headerText` v = client->_bind( hu_title )
-                )->a( n = `noDataText` v = `Click a lane in the plan`
-                )->a( n = `sticky`     v = `ColumnHeaders`
+        )->ele( `Table`
+            )->a( n = `items`      v = |\{ path: '{ client->_bind_path( t_hu ) }', length: 5000 \}|
+            )->a( n = `headerText` v = client->_bind( hu_title )
+            )->a( n = `noDataText` v = `Click a lane in the plan`
+            )->a( n = `sticky`     v = `ColumnHeaders`
 
-                )->ele( `columns`
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Handling unit`
-                    )->end(
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Material`
-                    )->end(
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Goods receipt`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Age in days`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Volume`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Value`
-                    )->end(
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Note`
-                    )->end(
+            )->ele( `columns`
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Handling unit`
                 )->end(
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Material`
+                )->end(
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Goods receipt`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
 
-                )->ele( `items`
-                    )->ele( `ColumnListItem`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Age in days`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
 
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{HU}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{NAME}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{GR_DATE}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{AGE}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{VOLUME}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{VALUE}`
-                        )->tag( `ObjectStatus`
-                            )->a( n = `text`  v = `{NOTE}`
-                            )->a( n = `state` v = `{STATE}` ).
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Volume`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Note`
+                )->end(
+            )->end(
+
+            )->ele( `items`
+                )->ele( `ColumnListItem`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{HU}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{NAME}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{GR_DATE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{AGE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{VOLUME}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{VALUE}`
+                    )->tag( `ObjectStatus`
+                        )->a( n = `text`  v = `{NOTE}`
+                        )->a( n = `state` v = `{STATE}` ).
 
   ENDMETHOD.
 
   METHOD view_materials.
 
-    tabs->ele( `IconTabFilter`
+    DATA(filter) = tabs->ele( `IconTabFilter`
         )->a( n = `key`  v = `MATERIALS`
-        )->a( n = `text` v = `Materials`
+        )->a( n = `text` v = `Materials` ).
+    IF tab <> `MATERIALS`.
+      RETURN.
+    ENDIF.
 
-        )->ele( `ScrollContainer`
-            )->a( n = `height`     v = `19rem`
-            )->a( n = `vertical`   v = `true`
-            )->a( n = `horizontal` v = `false`
+    filter->ele( `ScrollContainer`
+        )->a( n = `height`     v = `19rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
 
-            )->ele( `Table`
-                )->a( n = `items`  v = client->_bind( t_mat )
-                )->a( n = `sticky` v = `ColumnHeaders`
+        )->ele( `Table`
+            )->a( n = `items`  v = client->_bind( t_mat )
+            )->a( n = `sticky` v = `ColumnHeaders`
 
-                )->ele( `columns`
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Material`
-                    )->end(
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Product group`
-                    )->end(
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `ABC`
-                    )->end(
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `XYZ`
-                    )->end(
-                    )->ele( `Column`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Stack height`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Lanes`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Volume`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Value`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Capacity of its lanes`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Free`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Old stock`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Demand per month`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `hAlign` v = `End`
-
-                        )->tag( `Text`
-                            )->a( n = `text` v = `Safety stock`
-                    )->end(
-                    )->ele( `Column`
-                        )->a( n = `width` v = `3rem`
-                    )->end(
+            )->ele( `columns`
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Material`
                 )->end(
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Product group`
+                )->end(
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `ABC`
+                )->end(
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `XYZ`
+                )->end(
+                )->ele( `Column`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Stack height`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
 
-                )->ele( `items`
-                    )->ele( `ColumnListItem`
-                        )->a( n = `type`  v = `Active`
-                        )->a( n = `press` v = client->_event( val = `MATERIAL`
-                                                              arg = `${MATERIAL}` )
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Lanes`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
 
-                        )->tag( `ObjectIdentifier`
-                            )->a( n = `title` v = `{NAME}`
-                            )->a( n = `text`  v = `{MATERIAL}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{PRODGROUP}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{ABC}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{XYZ}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{STACK}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{LANES}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{QUANTITY}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{VALUE}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{CAPACITY}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{FREE}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{OLD}`
-                        )->tag( `Text`
-                            )->a( n = `text` v = `{DEMAND}`
-                        )->tag( `ObjectStatus`
-                            )->a( n = `text`  v = `{SAFETY}`
-                            )->a( n = `state` v = `{SF_STATE}`
-                        )->tag( `Button`
-                            )->a( n = `icon`    v = `sap-icon://edit`
-                            )->a( n = `type`    v = `Transparent`
-                            )->a( n = `tooltip` v = `Maintain stack height and replenishment lead time`
-                            )->a( n = `press`   v = client->_event( val = `MAT_EDIT`
-                                                                    arg = `${MATERIAL}` ) ).
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Volume`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Value`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Capacity of its lanes`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Free`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Old stock`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Demand per month`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `hAlign` v = `End`
+
+                    )->tag( `Text`
+                        )->a( n = `text` v = `Safety stock`
+                )->end(
+                )->ele( `Column`
+                    )->a( n = `width` v = `3rem`
+                )->end(
+            )->end(
+
+            )->ele( `items`
+                )->ele( `ColumnListItem`
+                    )->a( n = `type`  v = `Active`
+                    )->a( n = `press` v = client->_event( val = `MATERIAL`
+                                                          arg = `${MATERIAL}` )
+
+                    )->tag( `ObjectIdentifier`
+                        )->a( n = `title` v = `{NAME}`
+                        )->a( n = `text`  v = `{MATERIAL}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{PRODGROUP}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{ABC}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{XYZ}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{STACK}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{LANES}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{QUANTITY}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{VALUE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{CAPACITY}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{FREE}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{OLD}`
+                    )->tag( `Text`
+                        )->a( n = `text` v = `{DEMAND}`
+                    )->tag( `ObjectStatus`
+                        )->a( n = `text`  v = `{SAFETY}`
+                        )->a( n = `state` v = `{SF_STATE}`
+                    )->tag( `Button`
+                        )->a( n = `icon`    v = `sap-icon://edit`
+                        )->a( n = `type`    v = `Transparent`
+                        )->a( n = `tooltip` v = `Maintain stack height and replenishment lead time`
+                        )->a( n = `press`   v = client->_event( val = `MAT_EDIT`
+                                                                arg = `${MATERIAL}` ) ).
 
   ENDMETHOD.
 
   METHOD view_analysis.
 
-    DATA(grid) = tabs->ele( `IconTabFilter`
+    DATA(filter) = tabs->ele( `IconTabFilter`
         )->a( n = `key`  v = `ANALYSIS`
-        )->a( n = `text` v = `Analysis`
+        )->a( n = `text` v = `Analysis` ).
+    IF tab <> `ANALYSIS`.
+      RETURN.
+    ENDIF.
 
-        )->ele( `ScrollContainer`
-            )->a( n = `height`     v = `19rem`
-            )->a( n = `vertical`   v = `true`
-            )->a( n = `horizontal` v = `false`
+    DATA(grid) = filter->ele( `ScrollContainer`
+        )->a( n = `height`     v = `19rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
 
-            )->ele( n = `Grid` ns = `l`
-                )->a( n = `defaultSpan` v = `XL4 L6 M12 S12`
-                )->a( n = `class`       v = `sapUiSmallMarginTop` ).
+        )->ele( n = `Grid` ns = `l`
+            )->a( n = `defaultSpan` v = `XL4 L6 M12 S12`
+            )->a( n = `class`       v = `sapUiSmallMarginTop` ).
 
     view_stat( grid  = grid
                title = `Stock by product group`
@@ -1017,18 +1032,21 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
 
   METHOD view_proposals.
 
-    DATA(grid) = tabs->ele( `IconTabFilter`
+    DATA(filter) = tabs->ele( `IconTabFilter`
         )->a( n = `key`  v = `PROPOSALS`
-        )->a( n = `text` v = `Proposals`
+        )->a( n = `text` v = `Proposals` ).
+    IF tab <> `PROPOSALS`.
+      RETURN.
+    ENDIF.
 
-        )->ele( `ScrollContainer`
-            )->a( n = `height`     v = `19rem`
-            )->a( n = `vertical`   v = `true`
-            )->a( n = `horizontal` v = `false`
+    DATA(grid) = filter->ele( `ScrollContainer`
+        )->a( n = `height`     v = `19rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
 
-            )->ele( n = `Grid` ns = `l`
-                )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
-                )->a( n = `class`       v = `sapUiSmallMarginTop` ).
+        )->ele( n = `Grid` ns = `l`
+            )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
+            )->a( n = `class`       v = `sapUiSmallMarginTop` ).
 
     " where to put a material away
     DATA(put) = grid->ele( `VBox` ).
@@ -1109,18 +1127,21 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
 
   METHOD view_outlook.
 
-    DATA(grid) = tabs->ele( `IconTabFilter`
+    DATA(filter) = tabs->ele( `IconTabFilter`
         )->a( n = `key`  v = `OUTLOOK`
-        )->a( n = `text` v = `Preview`
+        )->a( n = `text` v = `Preview` ).
+    IF tab <> `OUTLOOK`.
+      RETURN.
+    ENDIF.
 
-        )->ele( `ScrollContainer`
-            )->a( n = `height`     v = `19rem`
-            )->a( n = `vertical`   v = `true`
-            )->a( n = `horizontal` v = `false`
+    DATA(grid) = filter->ele( `ScrollContainer`
+        )->a( n = `height`     v = `19rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
 
-            )->ele( n = `Grid` ns = `l`
-                )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
-                )->a( n = `class`       v = `sapUiSmallMarginTop` ).
+        )->ele( n = `Grid` ns = `l`
+            )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
+            )->a( n = `class`       v = `sapUiSmallMarginTop` ).
 
     grid->ele( `VBox`
 
@@ -1155,18 +1176,21 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
 
   METHOD view_history.
 
-    DATA(grid) = tabs->ele( `IconTabFilter`
+    DATA(filter) = tabs->ele( `IconTabFilter`
         )->a( n = `key`  v = `HISTORY`
-        )->a( n = `text` v = `History`
+        )->a( n = `text` v = `History` ).
+    IF tab <> `HISTORY`.
+      RETURN.
+    ENDIF.
 
-        )->ele( `ScrollContainer`
-            )->a( n = `height`     v = `19rem`
-            )->a( n = `vertical`   v = `true`
-            )->a( n = `horizontal` v = `false`
+    DATA(grid) = filter->ele( `ScrollContainer`
+        )->a( n = `height`     v = `19rem`
+        )->a( n = `vertical`   v = `true`
+        )->a( n = `horizontal` v = `false`
 
-            )->ele( n = `Grid` ns = `l`
-                )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
-                )->a( n = `class`       v = `sapUiSmallMarginTop` ).
+        )->ele( n = `Grid` ns = `l`
+            )->a( n = `defaultSpan` v = `XL6 L6 M12 S12`
+            )->a( n = `class`       v = `sapUiSmallMarginTop` ).
 
     " the plan as it was: the slider counts the days back
     grid->ele( `VBox`
@@ -1487,6 +1511,10 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
         forklift = COND #( WHEN forklift = client->get_event_arg( ) THEN `` ELSE client->get_event_arg( ) ).
         " the legend names the forklift, too
         model_load( ).
+
+      WHEN `TAB`.
+        tab = client->get_event_arg( ).
+        view_display( ).
 
       WHEN `PLAN_VIEW`.
         hall_fill( ).

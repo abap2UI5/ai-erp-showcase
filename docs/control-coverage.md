@@ -25,7 +25,7 @@ All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/
 |---|---:|---|
 | `animate_css` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:799` |
 | `barcode` | 2 | `src/02/01/zcerp_cl_sd_prt_app.clas.abap:295` |
-| `barcode_scan` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:946` |
+| `barcode_scan` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:947` |
 | `chartjs` | 35 | `src/01/01/03/zcerp_cl_ewm_outb_app.clas.abap:230` |
 | `clock` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:740` |
 | `code_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:798` |
@@ -56,9 +56,9 @@ All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/
 | `mind_map` | 1 | `src/07/02/zcerp_cl_pm_cause_app.clas.abap:350` |
 | `model_viewer` | 1 | `src/07/01/zcerp_cl_pm_equi_app.clas.abap:320` |
 | `native_scan` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:871` |
-| `net_status` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2465` |
+| `net_status` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2477` |
 | `nlp` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:839` |
-| `ocr` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:980` |
+| `ocr` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:981` |
 | `org_chart` | 4 | `src/04/02/zcerp_cl_mm_mat_app.clas.abap:1004` |
 | `panorama` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:742` |
 | `pdf_designer` | 1 | `src/02/01/zcerp_cl_sd_car_app.clas.abap:922` |
@@ -67,7 +67,7 @@ All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/
 | `scan_input` | 16 | `src/01/01/07/zcerp_cl_ewm_stk_app.clas.abap:256` |
 | `scheduler` | 5 | `src/01/01/02/zcerp_cl_ewm_shift_app.clas.abap:298` |
 | `signature` | 1 | `src/01/02/04/zcerp_cl_ewm_sign_app.clas.abap:401` |
-| `speech` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2486` |
+| `speech` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2498` |
 | `spreadsheet` | 1 | `src/02/01/zcerp_cl_sd_car_app.clas.abap:450` |
 | `survey` | 1 | `src/08/01/zcerp_cl_qm_lot_app.clas.abap:550` |
 | `terminal` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:782` |

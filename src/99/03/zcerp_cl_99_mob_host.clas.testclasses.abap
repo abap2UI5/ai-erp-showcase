@@ -39,7 +39,8 @@ CLASS ltcl_host IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( lt_area[ id = zcerp_cl_99_mob_hosts=>cs_module-ewm ]-needs_warehouse ).
     cl_abap_unit_assert=>assert_true( lt_area[ id = zcerp_cl_99_mob_hosts=>cs_module-pm ]-needs_warehouse ).
     " the menu of an area says what there is to scan in it
-    cl_abap_unit_assert=>assert_not_initial( lt_area[ id = zcerp_cl_99_mob_hosts=>cs_module-wm ]-t_hint ).
+    DATA(lo_wm) = CAST z2ui5_if_mob_area_host( mo_host )->get_area_host( zcerp_cl_99_mob_hosts=>cs_module-wm ).
+    cl_abap_unit_assert=>assert_not_initial( lo_wm->get_hints( ) ).
 
   ENDMETHOD.
 

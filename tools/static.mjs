@@ -246,7 +246,8 @@ const notices = readdirSync(vendor, { withFileTypes: true })
 writeFileSync(join(out, "licenses.txt"), notices.map(file =>
   file + "\n" + readFileSync(join(vendor, file), "utf8")).join("\n\n"));
 // The ABAP entry points enforce mock mode for direct links as well.
-writeFileSync(join(out, "index.html"), readFileSync(join(lib, "static-site", "index.html"), "utf8").replace("__TITLE__", "ai-erp-showcase"));
+copyFileSync(join(root, "tools", "favicon.svg"), join(out, "favicon.svg"));
+copyFileSync(join(root, "tools", "index.html"), join(out, "index.html"));
 // the frontend's manifest names css/style.css; static hosting processes the site without .nojekyll
 writeFileSync(join(out, "css", "style.css"), "");
 writeFileSync(join(out, ".nojekyll"), "");

@@ -95,8 +95,6 @@ CLASS zcerp_cl_99_mob_host IMPLEMENTATION.
         " the module is not installed here
         CONTINUE.
       ENDIF.
-      " what there is to scan: the menu of the area shows it
-      ls_area-t_hint = lo_host->get_hints( ).
       INSERT VALUE #( s_area = ls_area
                       host   = lo_host ) INTO TABLE result.
     ENDLOOP.
