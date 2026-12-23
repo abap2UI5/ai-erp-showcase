@@ -1,0 +1,22 @@
+{
+  // abap2UI5-linter - the app class and the view it builds, checked together.
+  // https://github.com/abap2UI5/linter
+  "$schema": "./node_modules/@abap2ui5/linter/data/abap2ui5lint.schema.json",
+
+  "paths": ["src/01", "src/02", "src/03", "src/04", "src/05", "src/06", "src/07", "src/08", "src/09", "src/99"],
+  "ui5": "1.71",
+  "distribution": "sapui5",
+
+  // Off: the render gate loads every control from the UI5 distribution, and
+  // the apps use the controls of abap2UI5-addons/custom-controls
+  // (z2ui5_cci.cc.* - the scan field, the document preview, the data grid,
+  // the kanban board, the floor plan, the charts and more), which are not in
+  // it. The property gate still reads the whole view.
+  "render": false,
+
+  "rules": {
+    "chain-house-layout": { "severity": "warning" }
+  },
+
+  "failOn": "warning"
+}

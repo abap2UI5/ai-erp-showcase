@@ -1,0 +1,24 @@
+{
+  "name": "ai-erp-showcase",
+  "private": true,
+  "version": "1.0.0",
+  "description": "From 3D warehouses to mobile scanners. See how far AI can push ABAP and abap2UI5.",
+  "scripts": {
+    "check:simulation": "node tools/check-simulation.mjs",
+    "check": "node tools/check-source-links.mjs && npm run check:simulation && npm run check:abap && npm run check:abap:cloud && npm run check:abap2ui5",
+    "check:abap": "abaplint abaplint.jsonc",
+    "check:abap:cloud": "abaplint abaplint-cloud.jsonc",
+    "check:abap2ui5": "abap2ui5lint",
+    "fix": "abap2ui5lint --fix",
+    "test:unit": "node tools/unit.mjs",
+    "build:static": "node tools/static.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@abap2ui5/linter": "github:abap2UI5/linter#c1aeebcd6ef206b8f7ccb3da6bab95d3441f2403",
+    "@abaplint/cli": "^2.120.120"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

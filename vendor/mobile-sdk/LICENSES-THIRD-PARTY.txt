@@ -1,0 +1,9 @@
+Third-party work in mobile-sdk.
+
+mobile-sdk is licensed under the MIT License (see LICENSE). No code, table
+or other work of a third party is part of the classes under src/ - the list
+below is empty. Whoever takes something over adds it here in the same change,
+with its notice and its licence.
+
+The dependencies - abap2UI5, custom-controls and technical-api - are
+installed next to this repository and are not part of it.

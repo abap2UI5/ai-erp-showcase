@@ -1,0 +1,48 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node tools/check-source-links.mjs
+      - name: abaplint (Standard)
+        run: npm run check:abap
+      - name: abaplint (ABAP Cloud)
+        run: npm run check:abap:cloud
+      - name: abap2UI5 linter
+        run: npm run check:abap2ui5
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # one job per group of packages (tools/unit.mjs, UNIT_GROUPS): every test
+    # runs once, and no job comes near the time limit
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [ewm-apps, ewm-mobile, sd-im-mm, wm-pp-pm, qm-co-util]
+    name: unit (${{ matrix.group }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit -- ${{ matrix.group }}

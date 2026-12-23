@@ -1,0 +1,58 @@
+{
+  // The same sources once more, at language version ABAP Cloud (Steampunk):
+  // a statement, a sy- field or a type that ABAP Cloud does not have fails
+  // here. The rules are the ones that decide that - the full rule set runs in
+  // abaplint.jsonc. What only exists in Standard ABAP belongs into
+  // abap-util or business-api and is used from there.
+  "global": {
+    "files": "/src/{01,02,03,04,05,06,07,08,09,99}/**/*.*"
+  },
+  "dependencies": [
+    {
+      "url": "https://github.com/abapedia/steampunk-2305-api-intersect-702",
+      "files": "/src/**/*.*"
+    },
+    {
+      "url": "https://github.com/abap2UI5/abap2UI5",
+      "branch": "1.152.0",
+      "files": "/src/**/*.*"
+    },
+    {
+      "url": "https://github.com/abap2UI5-addons/custom-controls",
+      "files": "/src/*.clas.*"
+    },
+    {
+      // popups, tables with layout variants, select-options
+      "url": "https://github.com/abap2UI5-addons/ui-toolkit",
+      "files": "/src/**/*.*"
+    },
+    {
+      // the PDF classes: zcerp_cl_ewm_sign_form is a form of abap-pdf
+      "url": "https://github.com/abap-util/abap-pdf",
+      "files": "/src/*.*"
+    },
+    {
+      "folder": "/src/98",
+      "files": "/**/*.*"
+    }
+  ],
+  "syntax": {
+    "version": "Cloud",
+    // every name counts, not only Z and Y: an SAP object that is not in the
+    // released API above (steampunk-2305-api-intersect-702) is an error here
+    "errorNamespace": "."
+  },
+  "rules": {
+    "check_ddic": true,
+    "check_syntax": true,
+    "cloud_types": true,
+    "parser_error": true,
+    "unknown_types": true,
+    // the system fields ABAP Cloud does not release - zabaputil_cl_util_util_context
+    // has them (time_get_user_now, context_get_user_tech, time_get_user_timezone).
+    // A component of the same name (ls_row-datum) is caught too: name it otherwise
+    "forbidden_identifier": {
+      "check": ["^(datum|uzeit|uname|zonlo|datlo|timlo|tzone|sysid)$"]
+    }
+  }
+}

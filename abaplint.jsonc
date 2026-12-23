@@ -1,0 +1,186 @@
+{
+  "global": {
+    "files": "/src/{01,02,03,04,05,06,07,08,09,99}/**/*.*"
+  },
+  "dependencies": [
+    {
+      // the released SAP API the classes are checked against: cx_static_check,
+      // if_serializable_object - the same description abap2UI5 lints with
+      "url": "https://github.com/abapedia/steampunk-2305-api-intersect-702",
+      "files": "/src/**/*.*"
+    },
+    {
+      // the abap2UI5 framework this app runs on - the release named here is
+      // also the framework of the unit tests, the static site and the backend
+      // (tools/deps.mjs)
+      "url": "https://github.com/abap2UI5/abap2UI5",
+      "branch": "1.152.0",
+      "files": "/src/**/*.*"
+    },
+    {
+      // the custom controls (z2ui5_cl_cci_*): charts, data grid, kanban board,
+      // planning and Gantt charts, floor plans and maps, the scan field, the
+      // document preview, signature, barcodes, image crop and markup - the
+      // builder classes of src/, not the generated bundle of src/01
+      "url": "https://github.com/abap2UI5-addons/custom-controls",
+      "files": "/src/*.clas.*"
+    },
+    {
+      // popups, tables with layout variants, select-options
+      "url": "https://github.com/abap2UI5-addons/ui-toolkit",
+      "files": "/src/**/*.*"
+    },
+    {
+      // the PDF classes: zcerp_cl_ewm_sign_form is a form of abap-pdf
+      "url": "https://github.com/abap-util/abap-pdf",
+      "files": "/src/*.*"
+    },
+    {
+      "folder": "/src/98",
+      "files": "/**/*.*"
+    }
+  ],
+  "syntax": {
+    "version": "v750",
+    // own namespace fully checked; unknown SAP-standard objects are void so
+    // the lint does not depend on a full standard-API mirror
+    "errorNamespace": "^(Z|Y)"
+  },
+  "rules": {
+    "begin_end_names": true,
+    "check_ddic": true,
+    "check_include": true,
+    "check_syntax": true,
+    "global_class": true,
+    "implement_methods": true,
+    "method_implemented_twice": true,
+    "parser_error": true,
+    "superclass_final": true,
+    "unknown_types": true,
+    "allowed_object_types": {
+      "allowed": ["CLAS", "DEVC", "INTF", "TABL"]
+    },
+    "obsolete_statement": true,
+
+    // ---- The curated core -------------------------------------------------
+    //
+    // abap2UI5 itself runs 152 abaplint rules. This template ran 17, so the
+    // framework held itself to a standard it did not hand to the people
+    // starting from here. The 136-rule difference was read one by one and put
+    // in three buckets; what follows is the one that belongs in an app:
+    //
+    //   56  here - correctness, portability, SQL, dead weight, round trip
+    //   42  cannot fire in an abap2UI5 app at all (CDS, dynpro, FORM, macros,
+    //       message classes, IDoc, SICF/SMIM/NROB consistency) - left out as
+    //       noise rather than switched off one by one
+    //   38  taste (short_case, if_in_if, yoda conditions, method_length,
+    //       prefer_xsdbool, omit_parameter_name ...). Legitimate opinions, and
+    //       a template must not impose them on somebody else's codebase
+    //
+    // Measured before adopting, not after: with these 56 on, abap2UI5/samples
+    // (317 files, 152 real apps) reports 127 findings and every one is a
+    // genuine defect class - 35 unchecked sy-subrc, 28 unused variables, 16
+    // SELECT without ORDER BY, 14 empty structures. No category of noise. On
+    // this template: zero.
+    //
+    // Re-read 2026-10-11 against abap2UI5's 162 rules: of the ten it gained
+    // since, xml_bom was already here; clear_exporting_parameters,
+    // preferred_parameter_ignored, redundant_conversion and
+    // wrong_abapdoc_position joined the core below; the other five
+    // (else_after_all_returns, prefer_abap_bool, prefer_abap_bool_values,
+    // unnecessary_loop_guard, use_message_class) are taste and stay out.
+
+    // Correctness - a defect, not a preference
+    "ambiguous_statement": true,
+    "catch_and_raise": true,
+    "check_abstract": true,
+    "check_subrc": true,
+    "classic_exceptions_overlap": true,
+    "clear_exporting_parameters": true,
+    "cyclic_oo": true,
+    "dangerous_statement": true,
+    "empty_statement": true,
+    "identical_conditions": true,
+    "identical_contents": true,
+    "identical_descriptions": true,
+    "identical_move": true,
+    "index_completely_contained": true,
+    "invalid_table_index": true,
+    "method_overwrites_builtin": true,
+    "no_chained_assignment": true,
+    "parser_bad_exceptions": true,
+    "parser_missing_space": true,
+    "sy_modification": true,
+    "try_without_catch": true,
+    "uncaught_exception": true,
+    "unnecessary_return": true,
+    "unreachable_code": true,
+    "use_class_based_exceptions": true,
+    "when_others_last": true,
+
+    // Portability - the app has to survive 7.02, the cloud, and the transpiler
+    "cloud_types": true,
+    "downport": true,
+    "forbidden_void_type": true,
+    "fully_type_constants": true,
+    "fully_type_itabs": true,
+    "inline_data_old_versions": true,
+    "parser_702_chaining": true,
+
+    // SQL - correctness and performance of what reaches the database
+    "db_operation_in_loop": true,
+    "modify_only_own_db_tables": true,
+    "select_add_order_by": true,
+    "select_performance": true,
+    "select_single_full_key": true,
+    "sql_escape_host_variables": true,
+    "sql_value_conversion": true,
+    "strict_sql": true,
+    "unsecure_fae": true,
+
+    // Dead weight - shipped, serialized, read by nobody
+    "empty_event": true,
+    "empty_structure": true,
+    "preferred_parameter_ignored": true,
+    "redundant_conversion": true,
+    "superfluous_value": true,
+    "unnecessary_chaining": true,
+    "unnecessary_pragma": true,
+    "unused_ddic": true,
+    "unused_methods": true,
+    "unused_types": true,
+    "unused_variables": true,
+    "wrong_abapdoc_position": true,
+
+    // The abapGit round trip - the file has to come back byte-identical
+    "colon_missing_space": true,
+    "contains_tab": true,
+    "description_empty": true,
+    "line_break_style": true,
+    "local_testclass_consistency": true,
+    "main_file_contents": true,
+    // the CLSNAME in the .clas.xml against the file name - the mistake that
+    // happens when you copy the starter class and rename half of it
+    "xml_consistency": true,
+    // abapGit writes every .xml sidecar UTF-8 WITH a BOM and reads it back the
+    // same way; a sidecar saved without one comes back changed on the next
+    // pull, for everyone. AGENTS.md states the convention - this enforces it
+    "xml_bom": true,
+    // the ABAP editor strips a trailing blank when it saves, so a line that
+    // ends in one comes back changed on the next pull - for everyone
+    "whitespace_end": true,
+    "definitions_top": false,
+    // off: the texts of the app are German, and an umlaut in a literal is
+    // what a Unicode system and abapGit (UTF-8) handle as a matter of course.
+    // The rule matters for code that has to run on a non-Unicode system.
+    "7bit_ascii": false,
+    "line_length": {
+      "length": 255
+    },
+    "object_naming": {
+      "patternKind": "required",
+      "clas": "^ZCERP_(CL|CX)_(EWM|SD|IM|MM|WM|PP|PM|QM|CO|99)_",
+      "intf": "^ZCERP_IF_(EWM|SD|IM|MM|WM|PP|PM|QM|CO|99)_"
+    }
+  }
+}

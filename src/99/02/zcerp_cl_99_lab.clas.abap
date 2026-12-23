@@ -1,0 +1,1162 @@
+"! Shared simulation for the interactive technology lab. One instance per visit.
+CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CREATE PUBLIC.
+  PUBLIC SECTION.
+    DATA entry_scene TYPE string.
+    DATA guided TYPE abap_bool.
+    TYPES:
+      BEGIN OF ty_state,
+        step TYPE i,
+        stock TYPE i,
+        shipped TYPE i,
+        cost TYPE i,
+        blocked TYPE abap_bool,
+        closed TYPE abap_bool,
+        detour TYPE abap_bool,
+        broken TYPE abap_bool,
+        repair TYPE i,
+        downtime TYPE i,
+        picked TYPE i,
+        activity TYPE string,
+      END OF ty_state,
+      BEGIN OF ty_cells,
+        col1 TYPE string,
+        col2 TYPE string,
+      END OF ty_cells,
+      BEGIN OF ty_stage,
+        name TYPE string,
+        visits TYPE i,
+        minutes TYPE i,
+      END OF ty_stage,
+      BEGIN OF ty_event,
+        order_id TYPE i,
+        stage TYPE string,
+        minutes TYPE i,
+      END OF ty_event,
+      BEGIN OF ty_field,
+        label TYPE string,
+        answer TYPE string,
+      END OF ty_field.
+    TYPES ty_stages TYPE STANDARD TABLE OF ty_stage WITH EMPTY KEY.
+    DATA notice TYPE string.
+    DATA stats TYPE string.
+    DATA boxes TYPE z2ui5_cl_cci_hall_3d=>ty_t_box.
+    DATA routes TYPE z2ui5_cl_cci_hall_3d=>ty_t_route.
+    DATA ports TYPE z2ui5_cl_cci_world_map=>ty_t_marker.
+    DATA lanes TYPE z2ui5_cl_cci_world_map=>ty_t_line.
+    DATA photo TYPE string.
+    DATA drawing TYPE string.
+    DATA spots TYPE z2ui5_cl_cci_panorama=>ty_t_hot_spot.
+    DATA areas TYPE z2ui5_cl_cci_imagemapster=>ty_t_area.
+    DATA part TYPE string.
+    DATA nodes TYPE z2ui5_cl_cci_flow_editor=>ty_t_node.
+    DATA links TYPE z2ui5_cl_cci_flow_editor=>ty_t_link.
+    DATA policy TYPE string.
+    DATA mail TYPE string.
+    DATA reply TYPE string.
+    DATA sku TYPE string.
+    DATA entities TYPE z2ui5_cl_cci_nlp=>ty_t_entity.
+    DATA rules TYPE z2ui5_cl_cci_validator=>ty_t_rule.
+    DATA validation TYPE i.
+    DATA valid TYPE abap_bool.
+    DATA errors TYPE z2ui5_cl_cci_validator=>ty_t_error.
+    DATA output TYPE string.
+    DATA serial TYPE i.
+    DATA tour TYPE z2ui5_cl_cci_driverjs=>ty_s_config.
+    DATA tour_id TYPE i.
+    DATA heard TYPE string.
+    DATA listen TYPE abap_bool.
+    DATA spoken TYPE string.
+    DATA speech_id TYPE i.
+    DATA codes TYPE z2ui5_cl_cci_barcode_scan=>ty_t_code.
+    DATA scan TYPE string.
+    DATA cells TYPE STANDARD TABLE OF ty_cells WITH EMPTY KEY.
+    DATA host_ready TYPE abap_bool.
+    DATA entry TYPE string.
+    DATA submitted TYPE string.
+    DATA order_summary TYPE string.
+    DATA quantity TYPE string.
+    DATA form_title TYPE string.
+    DATA new_field TYPE string.
+    DATA grid TYPE z2ui5_cl_cci_gridstack=>ty_t_item.
+    DATA fields TYPE STANDARD TABLE OF ty_field WITH EMPTY KEY.
+    METHODS initialize.
+    METHODS simulate IMPORTING command TYPE string.
+    METHODS approve IMPORTING amount TYPE i RETURNING VALUE(result) TYPE string.
+    METHODS mining RETURNING VALUE(result) TYPE ty_stages.
+  PROTECTED SECTION.
+    DATA events TYPE STANDARD TABLE OF ty_event WITH EMPTY KEY.
+    DATA plant TYPE ty_state.
+    METHODS app_main REDEFINITION.
+    DATA ui TYPE REF TO z2ui5_if_client.
+    DATA tab TYPE string.
+    DATA history TYPE STANDARD TABLE OF ty_state WITH EMPTY KEY.
+    DATA cursor TYPE i.
+    DATA running TYPE abap_bool.
+    DATA preview TYPE abap_bool.
+    TYPES:
+      BEGIN OF ty_order,
+        id TYPE i,
+        product TYPE string,
+        amount TYPE string,
+        customer TYPE string,
+        confirmation TYPE string,
+      END OF ty_order.
+    DATA orders TYPE STANDARD TABLE OF ty_order WITH EMPTY KEY.
+    DATA customer TYPE string.
+    DATA next_order TYPE i.
+    DATA route_info TYPE string.
+    DATA selected_order TYPE i.
+    DATA new_step TYPE i.
+    DATA voice_step TYPE i.
+    METHODS display.
+    METHODS action IMPORTING key TYPE string.
+    METHODS refresh.
+    METHODS flow_reset.
+    METHODS log_order IMPORTING path TYPE string.
+    METHODS warehouse.
+    METHODS check_scan.
+    METHODS speak IMPORTING words TYPE string.
+    METHODS photo_base64 RETURNING VALUE(result) TYPE string.
+    METHODS pump RETURNING VALUE(result) TYPE string.
+    METHODS tile IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder
+                           key TYPE string title TYPE string detail TYPE string icon TYPE string.
+    METHODS button IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder key TYPE string
+                             title TYPE string primary TYPE abap_bool DEFAULT abap_false.
+    METHODS text_line IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder val TYPE string.
+    METHODS row IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder
+                RETURNING VALUE(result) TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS home IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS operations IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS office IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS tools IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+ENDCLASS.
+
+CLASS zcerp_cl_99_lab IMPLEMENTATION.
+  METHOD initialize.
+    CLEAR: orders, customer, history, events, cursor, running, selected_order, voice_step, part, scan,
+           next_order, codes, submitted, preview, new_field, sku, heard, listen, new_step,
+           order_summary, cells, entities, validation, valid, entry, speech_id, spoken, tour_id.
+    plant = VALUE #( stock = 48 activity = `Shift start` ).
+    INSERT plant INTO TABLE history.
+    cursor = 1.
+    tab = `HOME`.
+    notice = `One simulated plant. Actions stay in this lab until you reset it.`.
+    policy = `limit: 5000`.
+    flow_reset( ).
+    log_order( `REQ > RULE > BUYER > PO` ).
+    log_order( `REQ > RULE > CFO > PO` ).
+    log_order( `REQ > RULE > BUYER > PO` ).
+    mail = `Please deliver 12 pumps to Customer 101 in London by Friday. Budget USD 7200. Email contact@example.invalid.`.
+    reply = `<p>Thank you for your order. We will confirm dispatch after inspection.</p>`.
+    quantity = `12`.
+    rules = VALUE #( ( field = `sku` required = abap_true pattern = `^[A-Z0-9-]{2,18}$` )
+                     ( field = `qty` required = abap_true type = `integer` minimum = `1` maximum = `999` ) ).
+    areas = VALUE #( shape = `rect` ( key = `MOTOR` coords = `15,18,190,154` alt = `Motor` )
+                                   ( key = `SEAL` coords = `205,18,330,154` alt = `Seal` )
+                                   ( key = `CASING` coords = `350,18,555,154` alt = `Casing` ) ).
+    tour-steps = VALUE #( ( element = `statusLine` popover-title = `Plant state`
+                              popover-description = `Watch stock and costs as the clock advances.` )
+                          ( element = `mapArea` popover-title = `Aisle A12`
+                              popover-description = `Block A12 to divert the vehicle along the outer lane.` )
+                          ( element = `consoleArea` popover-title = `Simulation console`
+                              popover-description = `Type block A12, then step. Press F8 outside the console to advance.` ) ).
+    tour-allow_close = z2ui5_cl_cci_driverjs=>cs_flag-true.
+    output = `Ready. Try: block A12`.
+    serial = 1.
+    form_title = `Pump inspection`.
+    fields = VALUE #( ( label = `Asset ID` ) ( label = `Finding` ) ).
+    refresh( ).
+  ENDMETHOD.
+
+  METHOD simulate.
+    CASE to_upper( condense( command ) ).
+      WHEN `BACK` OR `FORWARD`.
+        DATA(delta) = COND i( WHEN to_upper( command ) = `BACK` THEN -1 ELSE 1 ).
+        IF cursor + delta BETWEEN 1 AND lines( history ).
+          cursor = cursor + delta.
+          plant = history[ cursor ].
+        ENDIF.
+        notice = |Frame { cursor } of { lines( history ) } / { plant-activity }|.
+        refresh( ).
+        RETURN.
+      WHEN `BLOCK A12`.
+        plant-blocked = abap_true.
+      WHEN `OPEN A12`.
+        plant-blocked = abap_false.
+      WHEN `CLOSE PORT`.
+        plant-closed = abap_true.
+      WHEN `OPEN PORT`.
+        CLEAR: plant-closed, plant-detour.
+      WHEN `REROUTE`.
+        plant-detour = abap_true.
+        plant-closed = abap_true.
+      WHEN `LEAK`.
+        plant-broken = abap_true.
+      WHEN `REPAIR`.
+        IF plant-broken = abap_false OR plant-repair > 0 OR part <> `SEAL`.
+          notice = `Inspect the leak, select only the seal and schedule it once.`.
+          RETURN.
+        ENDIF.
+        plant-repair = 2.
+        plant-cost = plant-cost + 180.
+      WHEN `PICK`.
+        IF plant-stock < 2.
+          notice = `Insufficient stock. Advance production first.`.
+          RETURN.
+        ENDIF.
+        plant-stock = plant-stock - 2.
+        plant-picked = plant-picked + 2.
+      WHEN `STEP`.
+        plant-step = plant-step + 1.
+        IF plant-broken = abap_true.
+          plant-downtime = plant-downtime + 1.
+          IF plant-repair > 0.
+            plant-repair = plant-repair - 1.
+            IF plant-repair = 0.
+              CLEAR plant-broken.
+            ENDIF.
+          ENDIF.
+        ELSE.
+          plant-stock = plant-stock + 6.
+        ENDIF.
+        DATA(load) = COND i( WHEN plant-closed = abap_true AND plant-detour = abap_false THEN 0
+                             WHEN plant-blocked = abap_true THEN 2
+                             WHEN plant-detour = abap_true THEN 4 ELSE 6 ).
+        IF load > plant-stock.
+          load = plant-stock.
+        ENDIF.
+        plant-stock = plant-stock - load.
+        plant-shipped = plant-shipped + load.
+        plant-cost = plant-cost + load * COND i( WHEN plant-detour = abap_true THEN 13 ELSE 8 )
+                   + COND i( WHEN plant-blocked = abap_true THEN 12 ELSE 0 ).
+      WHEN OTHERS.
+        notice = `Commands: block A12, open A12, step, close port, open port, reroute, back, forward.`.
+        RETURN.
+    ENDCASE.
+    " A new decision after rewind starts a new branch.
+    IF cursor < lines( history ).
+      DATA(branch) = cursor + 1.
+      DELETE history FROM branch TO lines( history ).
+    ENDIF.
+    plant-activity = to_upper( command ).
+    INSERT plant INTO TABLE history.
+    cursor = lines( history ).
+    notice = |{ plant-activity } / Frame { cursor }|.
+    refresh( ).
+  ENDMETHOD.
+
+  METHOD refresh.
+    stats = |Hour { plant-step }    /    Stock { plant-stock }    /    Shipped { plant-shipped }    /    Picked { plant-picked }    /    EUR { plant-cost }|.
+    route_info = COND #( WHEN plant-closed = abap_false THEN `Hamburg open / 6 units per hour / EUR 8 per unit`
+                         WHEN plant-detour = abap_true THEN `Via Rotterdam / 4 units per hour / EUR 13 per unit`
+                         ELSE `Hamburg closed / dispatch suspended` ).
+    route_info = |{ route_info } / Backlog { plant-step * 6 - plant-shipped }|.
+    warehouse( ).
+    spots = VALUE #( ( key = `P17` pitch = -10 yaw = -100 state = COND #( WHEN plant-broken = abap_true THEN `Error` ELSE `Information` )
+                       text = `Pump P17 / simulate leak` ) ).
+    ports = VALUE #( ( key = `HAM` name = `Hamburg` lat = '53.55' lon = '9.99' size = 9
+                       state = COND #( WHEN plant-closed = abap_true THEN `Error` ELSE `Success` ) )
+                     ( key = `RTM` name = `Rotterdam` lat = '51.92' lon = '4.48' )
+                     ( key = `NY` name = `New York` lat = '40.71' lon = '-74.00' )
+                     ( key = `PLANT` name = `Kassel` lat = '51.31' lon = '9.49' ) ).
+    DATA(port) = COND string( WHEN plant-detour = abap_true THEN `RTM` ELSE `HAM` ).
+    lanes = VALUE #( width = 3 animate = xsdbool( plant-closed = abap_false OR plant-detour = abap_true )
+                     color = COND #( WHEN plant-closed = abap_true AND plant-detour = abap_false THEN `#bd3847` ELSE `#007e7b` )
+                     ( from = `PLANT` to = port ) ( from = port to = `NY` ) ).
+  ENDMETHOD.
+
+  METHOD warehouse.
+    DATA(fill) = CONV z2ui5_cl_cci_hall_3d=>ty_number( plant-stock / 96 ).
+    IF fill > 1.
+      fill = 1.
+    ENDIF.
+    boxes = VALUE #(
+        ( key = `A12` title = `A12` x = 25 y = 16 width = 32 depth = 14 height = 14 fill = fill
+          state = COND #( WHEN plant-blocked = abap_true THEN `Error` ELSE `Success` ) )
+        ( key = `B07` title = `Finished goods` x = 25 y = 48 width = 32 depth = 14 height = 12 fill = fill state = `Information` )
+        ( key = `P17` title = `Pump P17` x = 3 y = 29 width = 9 depth = 16 height = 9 fill = 1
+          state = COND #( WHEN plant-broken = abap_true THEN `Error` ELSE `Success` ) )
+        ( key = `BELT` title = `Conveyor` x = 76 y = 9 width = 8 depth = 53 height = 2 fill = 1 color = `#46657c` ) ).
+    DATA(phase) = plant-step MOD 22.
+    DATA(x) = 15 + COND i( WHEN phase <= 11 THEN phase ELSE 22 - phase ) * 5.
+    DATA(y) = COND i( WHEN plant-blocked = abap_false THEN 38 WHEN x = 15 OR x = 70 THEN 38 ELSE 7 ).
+    " Repeating rack uprights, shelves and rollers give the moving loads a scale.
+    DO 2 TIMES.
+      DATA(aisle) = sy-index.
+      DATA(rear) = COND i( WHEN aisle = 1 THEN 16 ELSE 48 ).
+      DO 5 TIMES.
+        DATA(post) = sy-index.
+        DATA(px) = 25 + ( post - 1 ) * 8.
+        INSERT VALUE #( key = |POST-{ aisle }-{ post }| x = px y = rear width = 1 depth = 1 height = 15
+                        fill = 1 color = `#314e69` ) INTO TABLE boxes.
+        INSERT VALUE #( key = |FRONT-{ aisle }-{ post }| x = px y = rear + 13 width = 1 depth = 1 height = 15
+                        fill = 1 color = `#314e69` ) INTO TABLE boxes.
+      ENDDO.
+      DO 3 TIMES.
+        DATA(level) = sy-index.
+        INSERT VALUE #( key = |SHELF-{ aisle }-{ level }| x = 25 y = rear width = 33 depth = 14
+                        height = '0.5' elevation = 5 * level fill = 1 color = `#e79231` ) INTO TABLE boxes.
+      ENDDO.
+    ENDDO.
+    DO 18 TIMES.
+      DATA(roller) = sy-index.
+      INSERT VALUE #( key = |ROLLER-{ roller }| x = 76 y = 8 + roller * 3 width = 8 depth = 1
+                      elevation = 2 height = '0.4' fill = 1 color = `#adbfcb` ) INTO TABLE boxes.
+    ENDDO.
+    INSERT VALUE #( key = `CAB` x = x y = y width = 3 depth = 4 height = 3 elevation = 5
+                    fill = 1 color = `#314e69` ) INTO TABLE boxes.
+    INSERT VALUE #( key = `MAST` x = x + 5 y = y width = 1 depth = 4 height = 9
+                    fill = 1 color = `#23354a` ) INTO TABLE boxes.
+    INSERT VALUE #( key = `TRUCK` title = `Forklift` x = x y = y width = 5 depth = 4 height = 5 fill = 1 color = `#f39c25` ) INTO TABLE boxes.
+    INSERT VALUE #( key = `LOAD` title = `Pallet` x = 77 y = 10 + plant-step MOD 10 * 5 width = 6 depth = 4
+                    elevation = 2 height = 4 fill = 1 color = `#eab681` ) INTO TABLE boxes.
+    routes = VALUE #( ( key = `PICK` color = `#078cb1` points = VALUE #( ( x = 17 y = 40 ) ( x = 72 y = 40 ) ) ) ).
+    IF plant-blocked = abap_true.
+      routes[ 1 ]-points = VALUE #( ( x = 17 y = 40 ) ( x = 17 y = 9 ) ( x = 72 y = 9 ) ( x = 72 y = 40 ) ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD flow_reset.
+    nodes = VALUE #( ( key = `REQ` title = `Requisition` start = abap_true x = 15 y = 110 )
+                     ( key = `RULE` title = `Budget` text = `1 within / 2 above` outputs = 2 x = 235 y = 110 )
+                     ( key = `BUYER` title = `Buyer` x = 470 y = 25 )
+                     ( key = `CFO` title = `CFO` x = 470 y = 200 )
+                     ( key = `PO` title = `Order` finish = abap_true x = 720 y = 110 ) ).
+    links = VALUE #( input = 1 ( from = `REQ` output = 1 to = `RULE` )
+                                ( from = `RULE` output = 1 to = `BUYER` )
+                                ( from = `RULE` output = 2 to = `CFO` )
+                                ( from = `BUYER` output = 1 to = `PO` )
+                                ( from = `CFO` output = 1 to = `PO` ) ).
+  ENDMETHOD.
+
+  METHOD approve.
+    " Accept exactly one numeric rule. Never evaluate editor text as executable code.
+    DATA(rule_text) = condense( policy ).
+    REPLACE ALL OCCURRENCES OF cl_abap_char_utilities=>newline IN rule_text WITH ``.
+    REPLACE ALL OCCURRENCES OF ` ` IN rule_text WITH ``.
+    DATA(limit) = substring_after( val = rule_text sub = `limit:` ).
+    IF limit IS INITIAL OR limit CN `0123456789` OR strlen( limit ) > 8 OR rule_text <> `limit:` && limit.
+      result = `Use limit: 5000 with an integer of up to eight digits.`.
+      RETURN.
+    ENDIF.
+    LOOP AT nodes ASSIGNING FIELD-SYMBOL(<node>).
+      CLEAR <node>-state.
+    ENDLOOP.
+    DATA(current) = `REQ`.
+    DATA(path) = ``.
+    DO lines( nodes ) TIMES.
+      READ TABLE nodes ASSIGNING <node> WITH KEY key = current.
+      IF sy-subrc <> 0 OR <node>-state IS NOT INITIAL.
+        EXIT.
+      ENDIF.
+      <node>-state = `Success`.
+      path = COND #( WHEN path IS INITIAL THEN current ELSE |{ path } > { current }| ).
+      IF current = `PO`.
+        log_order( path ).
+        result = |PO { next_order } / EUR { amount } / { path }|.
+        RETURN.
+      ENDIF.
+      DATA(port) = COND i( WHEN current = `RULE` AND amount > CONV i( limit ) THEN 2 ELSE 1 ).
+      DATA(matches) = 0.
+      DATA(target) = ``.
+      LOOP AT links INTO DATA(link) WHERE from = current AND output = port.
+        matches = matches + 1.
+        target = link-to.
+      ENDLOOP.
+      IF matches <> 1.
+        EXIT.
+      ENDIF.
+      current = target.
+    ENDDO.
+    result = |Check the path at { current }. Each active output needs one link and the route must end at PO.|.
+  ENDMETHOD.
+
+  METHOD log_order.
+    next_order = next_order + 1.
+    SPLIT path AT ` > ` INTO TABLE DATA(stages).
+    LOOP AT stages INTO DATA(stage).
+      DATA(duration) = SWITCH i( stage WHEN `CFO` THEN 65 WHEN `BUYER` THEN 12 WHEN `RULE` THEN 2
+                                 WHEN `PO` THEN 4 WHEN `REQ` THEN 3 ELSE 18 ).
+      INSERT VALUE #( order_id = next_order stage = stage minutes = duration ) INTO TABLE events.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD mining.
+    LOOP AT events INTO DATA(item).
+      IF selected_order > 0 AND item-order_id <> selected_order.
+        CONTINUE.
+      ENDIF.
+      READ TABLE result ASSIGNING FIELD-SYMBOL(<stage>) WITH KEY name = item-stage.
+      IF sy-subrc <> 0.
+        INSERT VALUE #( name = item-stage ) INTO TABLE result ASSIGNING <stage>.
+      ENDIF.
+      <stage>-visits = <stage>-visits + 1.
+      <stage>-minutes = <stage>-minutes + item-minutes.
+    ENDLOOP.
+    SORT result BY minutes DESCENDING name.
+  ENDMETHOD.
+
+  METHOD speak.
+    spoken = words.
+    speech_id = speech_id + 1.
+    notice = words.
+  ENDMETHOD.
+
+  METHOD check_scan.
+    scan = to_upper( condense( scan ) ).
+    READ TABLE cells INTO DATA(cell) WITH KEY col1 = scan.
+    IF sy-subrc = 0 AND scan IS NOT INITIAL.
+      notice = |{ scan } / selected quantity { cell-col2 } / destination A12|.
+    ELSEIF scan = `HU-4711`.
+      notice = `HU-4711 / 12 pump seals / destination A12`.
+      IF cells IS NOT INITIAL.
+        notice = |{ notice } / { lines( cells ) } selected row(s)|.
+      ENDIF.
+    ELSE.
+      notice = |Unknown pallet: { scan }. Try HU-4711.|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD action.
+    CASE key.
+      WHEN `FACTORY` OR `TWIN` OR `NETWORK` OR `FLOW` OR `INBOX` OR `ROOM` OR `BRIDGE`
+          OR `VOICE` OR `MINE` OR `TIME` OR `BUILDER` OR `HOME`.
+        IF running = abap_true.
+          ui->timer_stop( ).
+          CLEAR running.
+        ENDIF.
+        tab = key.
+        notice = `Simulation / local sample data only`.
+        IF tab = `FACTORY`.
+          photo = |data:image/jpeg;base64,{ photo_base64( ) }|.
+          drawing = pump( ).
+        ELSE.
+          CLEAR: photo, drawing.
+        ENDIF.
+        IF tab = `VOICE`.
+          speak( SWITCH #( voice_step WHEN 0 THEN `Go to A twelve. Say A twelve.`
+                           WHEN 1 THEN `Pick two units. Say two.` ELSE `Say confirm to post.` ) ).
+        ENDIF.
+      WHEN `RESET`.
+        ui->timer_stop( ).
+        initialize( ).
+      WHEN `RUN`.
+        running = xsdbool( running = abap_false ).
+        IF running = abap_true.
+          ui->timer_set( event = `TICK` delay_ms = 1400 no_busy = abap_true ).
+        ELSE.
+          ui->timer_stop( ).
+        ENDIF.
+      WHEN `TICK`.
+        IF running = abap_true AND tab = `TWIN`.
+          simulate( `STEP` ).
+        ENDIF.
+      WHEN `BLOCK A12` OR `OPEN A12` OR `STEP` OR `BACK` OR `FORWARD` OR `OPEN PORT`
+          OR `CLOSE PORT` OR `REROUTE` OR `LEAK` OR `REPAIR`.
+        simulate( key ).
+      WHEN `PORT`.
+        CASE ui->get_event_arg( ).
+          WHEN `HAM`.
+            simulate( COND #( WHEN plant-closed = abap_true THEN `OPEN PORT` ELSE `CLOSE PORT` ) ).
+          WHEN `RTM`.
+            simulate( `REROUTE` ).
+        ENDCASE.
+      WHEN `PART`.
+        notice = |Selected: { part }. The pump needs the seal.|.
+      WHEN `CHEAP` OR `EXPENSIVE`.
+        notice = approve( COND #( WHEN key = `CHEAP` THEN 4999 ELSE 5001 ) ).
+      WHEN `ADD_STEP`.
+        new_step = new_step + 1.
+        INSERT VALUE #( key = |QA{ new_step }| title = |Quality { new_step }| x = 210 y = 280 ) INTO TABLE nodes.
+      WHEN `FLOW_RESET`.
+        flow_reset( ).
+      WHEN `LATEST`.
+        selected_order = next_order.
+      WHEN `ALL`.
+        CLEAR selected_order.
+      WHEN `ANALYZED`.
+        customer = VALUE #( entities[ kind = `Organization` ]-text OPTIONAL ).
+        IF customer IS INITIAL AND mail CS `Customer 101`.
+          customer = `Customer 101`.
+        ENDIF.
+        DATA(proposed) = VALUE string( entities[ kind = `Number` ]-text OPTIONAL ).
+        IF proposed IS NOT INITIAL AND proposed CO `0123456789` AND strlen( proposed ) <= 3.
+          quantity = proposed.
+        ENDIF.
+        notice = |Found { lines( entities ) } entities in the English message. Review the quantity.|.
+      WHEN `VALIDATE`.
+        validation = validation + 1.
+        IF sku IS INITIAL OR strlen( sku ) < 2 OR strlen( sku ) > 18 OR sku CN `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-`
+            OR quantity IS INITIAL OR quantity CN `0123456789` OR strlen( quantity ) > 3 OR CONV i( quantity ) < 1.
+          notice = `Use a material such as P-17 and a quantity of 1 to 999.`.
+          RETURN.
+        ENDIF.
+        log_order( `INBOX > REVIEW > SALES` ).
+        INSERT VALUE #( id = next_order product = sku amount = quantity customer = customer confirmation = reply ) INTO TABLE orders.
+        order_summary = |SO { next_order } / { customer } / { quantity } x { sku } / confirmation saved locally|.
+        notice = order_summary.
+      WHEN `COMMAND`.
+        simulate( ui->get_event_arg( ) ).
+        output = |{ notice } / { stats }|.
+        serial = serial + 1.
+      WHEN `TOUR`.
+        tour_id = tour_id + 1.
+      WHEN `LISTEN`.
+        listen = abap_true.
+      WHEN `HEARD` OR `SAY`.
+        DATA(phrase) = to_upper( condense( COND string( WHEN key = `HEARD` THEN heard ELSE entry ) ) ).
+        CLEAR: listen, entry.
+        IF voice_step = 0 AND ( phrase = `A12` OR phrase = `A TWELVE` OR phrase = `A 12` ).
+          voice_step = 1.
+          speak( `Pick two units. Say two.` ).
+        ELSEIF voice_step = 1 AND ( phrase = `TWO` OR phrase = `2` ).
+          voice_step = 2.
+          speak( `Say confirm to post two units.` ).
+        ELSEIF voice_step = 2 AND phrase = `CONFIRM`.
+          simulate( `PICK` ).
+          CLEAR voice_step.
+          speak( |{ notice }. Go to A twelve for another pick.| ).
+        ELSE.
+          speak( `Please repeat the current step.` ).
+        ENDIF.
+      WHEN `MIC_ERROR`.
+        CLEAR listen.
+        notice = `Speech recognition unavailable. Use the text field.`.
+      WHEN `SHEET`.
+        IF host_ready = abap_true.
+          ui->follow_up_action( val = z2ui5_if_client=>cs_event-control_by_id
+              t_arg = VALUE #( ( `officeBridge` ) ( `read` ) ) ).
+        ELSE.
+          notice = `Open in the spreadsheet add-in or load sample rows.`.
+        ENDIF.
+      WHEN `SAMPLE`.
+        cells = VALUE #( ( col1 = `HU-4711` col2 = `12` ) ( col1 = `HU-4800` col2 = `6` ) ).
+        notice = `Two simulated rows loaded.`.
+      WHEN `READ`.
+        notice = |Read { lines( cells ) } rows from spreadsheet.|.
+      WHEN `CAMERA`.
+        scan = VALUE #( codes[ 1 ]-text OPTIONAL ).
+        check_scan( ).
+      WHEN `SCAN`.
+        check_scan( ).
+      WHEN `SIM_SCAN`.
+        scan = `HU-4711`.
+        check_scan( ).
+      WHEN `DEVICE_ERROR`.
+        notice = `Device unavailable. Use the sample controls.`.
+      WHEN `REORDER`.
+        DATA(sorted) = fields.
+        CLEAR sorted.
+        SORT grid BY y x.
+        LOOP AT grid INTO DATA(card).
+          IF card-id IS INITIAL OR card-id CN `0123456789` OR strlen( card-id ) > 2.
+            RETURN.
+          ENDIF.
+          READ TABLE fields INDEX CONV i( card-id ) INTO DATA(original).
+          IF sy-subrc = 0.
+            INSERT original INTO TABLE sorted.
+          ENDIF.
+        ENDLOOP.
+        IF lines( sorted ) = lines( fields ).
+          fields = sorted.
+        ENDIF.
+      WHEN `ADD_FIELD`.
+        IF condense( new_field ) <> `` AND lines( fields ) < 12.
+          INSERT VALUE #( label = condense( new_field ) ) INTO TABLE fields.
+          CLEAR new_field.
+        ELSE.
+          notice = `Enter a label. Maximum 12 fields.`.
+        ENDIF.
+      WHEN `REMOVE`.
+        IF lines( fields ) > 1.
+          DELETE fields INDEX lines( fields ).
+        ENDIF.
+      WHEN `BUILD`.
+        preview = xsdbool( preview = abap_false ).
+        CLEAR submitted.
+      WHEN `SUBMIT`.
+        submitted = form_title.
+        LOOP AT fields INTO DATA(field).
+          submitted = |{ submitted } / { field-label } = { field-answer }|.
+        ENDLOOP.
+        log_order( `FORM > SUBMIT` ).
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD app_main.
+    ui = client.
+    IF ui->check_on_init( ).
+      initialize( ).
+      IF entry_scene IS NOT INITIAL.
+        action( entry_scene ).
+      ENDIF.
+    ELSEIF ui->check_on_event( ).
+      IF ui->get_event( ) = `FINISH`.
+        ui->timer_stop( ).
+        ui->nav_app_leave( ).
+        RETURN.
+      ENDIF.
+      IF ui->get_event( ) = `LABELS`.
+        ui->nav_app_call( zcerp_cl_sd_car_app=>label_studio( ) ).
+        RETURN.
+      ENDIF.
+      DATA(key) = ui->get_event( ).
+      action( key ).
+      CASE key.
+        WHEN `TICK` OR `COMMAND` OR `TOUR` OR `LISTEN` OR `HEARD` OR `SAY` OR `MIC_ERROR`
+          OR `VALIDATE` OR `ANALYZED` OR `SHEET` OR `PART` OR `LEAK`.
+          RETURN.
+      ENDCASE.
+    ENDIF.
+    display( ).
+  ENDMETHOD.
+
+  METHOD tile.
+    zcerp_cl_99_showcase=>card( parent = parent title = title detail = detail icon = icon press = ui->_event( key ) ).
+  ENDMETHOD.
+
+  METHOD row.
+    result = parent->ele( `FlexBox`
+        )->a( n = `wrap` v = `Wrap`
+        )->a( n = `alignItems` v = `Center`
+        )->a( n = `class` v = `sapUiSmallMarginBottom` ).
+  ENDMETHOD.
+
+  METHOD button.
+    parent->tag( `Button`
+        )->a( n = `text` v = title
+        )->a( n = `press` v = ui->_event( key )
+        )->a( n = `class` v = `sapUiTinyMarginEnd`
+        )->a( n = `type` v = COND #( WHEN primary = abap_true THEN `Emphasized` ELSE `Default` ) ).
+  ENDMETHOD.
+
+  METHOD text_line.
+    parent->tag( `Text` )->a( n = `text` v = val )->a( n = `class` v = `sapUiSmallMarginBottom` ).
+  ENDMETHOD.
+
+  METHOD display.
+    DATA(view) = z2ui5_cl_ui5_view_builder=>factory( ).
+    DATA(root) = view->ele( n = `View` ns = `mvc`
+        )->a( n = `xmlns` v = `sap.m`
+        )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
+        )->a( n = `height` v = `100%` ).
+    root->a( n = `xmlns:core` v = `sap.ui.core` ).
+    z2ui5_cl_cci=>xmlns( root ).
+    DATA(caption) = SWITCH string( tab
+        WHEN `FACTORY` THEN `Demo Lab / 360° inspection`
+        WHEN `TWIN` THEN `Demo Lab / Digital twin`
+        WHEN `NETWORK` THEN `Demo Lab / Supply chain`
+        WHEN `TIME` THEN `Demo Lab / Time machine`
+        WHEN `ROOM` THEN `Demo Lab / Control room`
+        WHEN `VOICE` THEN `Demo Lab / Voice picking`
+        WHEN `FLOW` THEN `Demo Lab / Workflow designer`
+        WHEN `MINE` THEN `Demo Lab / Process mining`
+        WHEN `INBOX` THEN `Demo Lab / Order inbox`
+        WHEN `BUILDER` THEN `Demo Lab / App builder`
+        WHEN `BRIDGE` THEN `Demo Lab / Companion clients`
+        ELSE `AI ERP Showcase` ).
+    DATA(box) = zcerp_cl_99_showcase=>page( root = root app = `ZCERP_CL_99_LAB` title = caption icon = `sap-icon://lab`
+        back = COND #( WHEN entry_scene IS NOT INITIAL THEN ui->_event( `FINISH` )
+                       WHEN tab <> `HOME` THEN ui->_event( `HOME` )
+                       WHEN ui->check_app_prev_stack( ) = abap_true THEN ui->_event_nav_app_leave( ) ) ).
+    IF tab = `HOME`.
+      home( box ).
+      ui->view_display( view->stringify( ) ).
+      RETURN.
+    ENDIF.
+    box = box->ele( `VBox` )->a( n = `class` v = `erpScene` ).
+    IF guided = abap_true.
+      CASE tab.
+        WHEN `TWIN`.
+          button( parent = box key = `FLOW` title = `1 / 3   Digital twin   →   Next: Workflow designer` ).
+        WHEN `FLOW`.
+          button( parent = box key = `NETWORK` title = `2 / 3   Workflow designer   →   Next: Supply chain` ).
+        WHEN `NETWORK`.
+          button( parent = box key = `FINISH` title = `3 / 3   Supply chain   →   Finish tour` ).
+      ENDCASE.
+    ENDIF.
+    box->tag( `ObjectStatus`
+        )->a( n = `id` v = `statusLine`
+        )->a( n = `text` v = ui->_bind( stats )
+        )->a( n = `state` v = `Information`
+        )->a( n = `class` v = `sapUiSmallMarginBottom` ).
+    box->tag( `MessageStrip` )->a( n = `text` v = ui->_bind( notice ) )->a( n = `class` v = `sapUiSmallMarginBottom` ).
+    CASE tab.
+      WHEN `FACTORY` OR `ROOM` OR `TWIN` OR `NETWORK` OR `TIME`.
+        operations( box ).
+      WHEN `FLOW` OR `MINE` OR `INBOX`.
+        office( box ).
+      WHEN OTHERS.
+        tools( box ).
+    ENDCASE.
+    ui->view_display( view->stringify( ) ).
+  ENDMETHOD.
+
+  METHOD home.
+    DATA(hero) = zcerp_cl_99_showcase=>banner( parent = box area = `LAB` title = `Demo Lab`
+        label = `12 technology demos` icon = `sap-icon://lab`
+        detail = `Explore one simulated plant. Your changes stay in this lab until you reset it.` ).
+    hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
+        |<div class="erpStats"><span><b>{ plant-step }</b>{ COND string( WHEN plant-step = 1 THEN `Hour` ELSE `Hours` ) }</span>| &&
+        |<span><b>{ plant-stock }</b>Stock</span>| &&
+        |<span><b>{ plant-shipped }</b>Shipped</span><span><b>{ plant-picked }</b>Picked</span><span><b>{ plant-cost }</b>EUR</span></div>| ).
+    DATA(actions) = hero->ele( `HBox` )->a( n = `class` v = `erpActions` )->a( n = `wrap` v = `Wrap` ).
+    button( parent = actions key = `STEP` title = `Advance one hour` primary = abap_true ).
+    button( parent = actions key = `RESET` title = `Reset all lab data` ).
+    DATA(group) = zcerp_cl_99_showcase=>section( parent = box title = `Explore the plant` lab = abap_true ).
+    tile( parent = group key = `FACTORY` title = `360° inspection` detail = `Find a leak and schedule a repair` icon = `sap-icon://camera` ).
+    tile( parent = group key = `TWIN` title = `Digital twin` detail = `Run the 3D production line` icon = `sap-icon://factory` ).
+    tile( parent = group key = `NETWORK` title = `Supply chain` detail = `Close Hamburg and redirect freight` icon = `sap-icon://world` ).
+    tile( parent = group key = `TIME` title = `Time machine` detail = `Rewind and try a different decision` icon = `sap-icon://history` ).
+    tile( parent = group key = `ROOM` title = `Control room` detail = `Drive the warehouse by command` icon = `sap-icon://sys-monitor` ).
+    tile( parent = group key = `VOICE` title = `Voice picking` detail = `Pick two units by voice` icon = `sap-icon://microphone` ).
+    group = zcerp_cl_99_showcase=>section( parent = box title = `Design and analyze` lab = abap_true ).
+    tile( parent = group key = `FLOW` title = `Workflow designer` detail = `Wire an approval graph and run it` icon = `sap-icon://workflow-tasks` ).
+    tile( parent = group key = `MINE` title = `Process mining` detail = `Discover delays in the event log` icon = `sap-icon://bar-chart` ).
+    tile( parent = group key = `INBOX` title = `Order inbox` detail = `Turn a message into a sales order` icon = `sap-icon://email` ).
+    tile( parent = group key = `BUILDER` title = `App builder` detail = `Build and run an inspection form` icon = `sap-icon://create-form` ).
+    tile( parent = group key = `BRIDGE` title = `Companion clients` detail = `Spreadsheet rows and pallet scans` icon = `sap-icon://bar-code` ).
+    tile( parent = group key = `LABELS` title = `Shipping labels` detail = `Select a delivery and edit a parcel` icon = `sap-icon://print` ).
+  ENDMETHOD.
+
+  METHOD operations.
+    DATA(bar) = row( box ).
+    button( parent = bar key = `STEP` title = `Advance one hour` primary = abap_true ).
+    button( parent = bar key = `BACK` title = `Rewind` ).
+    button( parent = bar key = `FORWARD` title = `Replay` ).
+    IF tab = `FACTORY`.
+      z2ui5_cl_cci_clock=>render( view = bar format = `time` ).
+      text_line( parent = box val = `Inspect pump P17 in the sample warehouse. Select its seal, then schedule a technician for two simulated hours.` ).
+      z2ui5_cl_cci_panorama=>render( view = box src = ui->_bind( photo ) hot_spots = ui->_bind( spots )
+          yaw = `-100` hot_spot_press = ui->_event( `LEAK` ) height = `22rem` ).
+      z2ui5_cl_cci_imagemapster=>render( view = box src = ui->_bind( drawing ) width = `560px` autoresize = `true`
+          areas = ui->_bind( val = areas omit_initial = abap_true ) selectedkeys = ui->_bind( part ) areapress = ui->_event( `PART` ) ).
+      DATA(parts) = row( box ).
+      button( parent = parts key = `LEAK` title = `Report leak` ).
+      button( parent = parts key = `REPAIR` title = `Schedule repair / EUR 180` primary = abap_true ).
+      text_line( parent = box val = |Downtime { plant-downtime } h / Repair remaining { plant-repair } h| ).
+      RETURN.
+    ENDIF.
+    IF tab = `NETWORK` OR tab = `TIME`.
+      button( parent = bar key = `CLOSE PORT` title = `Close Hamburg` ).
+      button( parent = bar key = `REROUTE` title = `Use Rotterdam` ).
+      button( parent = bar key = `OPEN PORT` title = `Reopen Hamburg` ).
+      text_line( parent = box val = route_info ).
+      z2ui5_cl_cci_world_map=>render( view = box markers = ui->_bind( ports ) lines = ui->_bind( lanes )
+          height = `22rem` markerpress = ui->_event( val = `PORT` arg = `${$parameters>/key}` ) ).
+      IF tab = `TIME`.
+        text_line( parent = box val = `Rewind any plant action. A new action replaces the later frames. Orders and form drafts stay separate.` ).
+        LOOP AT history INTO DATA(frame).
+          text_line( parent = box val = |{ COND string( WHEN sy-tabix = cursor THEN `→` ELSE ` ` ) } { sy-tabix } / { frame-activity } / stock { frame-stock } / EUR { frame-cost }| ).
+        ENDLOOP.
+      ENDIF.
+      RETURN.
+    ENDIF.
+    button( parent = bar key = `BLOCK A12` title = `Block A12` ).
+    button( parent = bar key = `OPEN A12` title = `Open A12` ).
+    IF tab = `TWIN`.
+      button( parent = bar key = `RUN` title = COND #( WHEN running = abap_true THEN `Pause` ELSE `Run shift` ) primary = abap_true ).
+      text_line( parent = box val = `Each tick advances one hour. The forklift follows the active route. The conveyor moves finished goods. Block A12 to reduce throughput.` ).
+    ENDIF.
+    DATA(map) = box->ele( `VBox` )->a( n = `id` v = `mapArea` ).
+    z2ui5_cl_cci_hall_3d=>render( view = map boxes = ui->_bind( boxes ) routes = ui->_bind( routes )
+        floorwidth = `90` floordepth = `70` height = `24rem` ).
+    IF tab = `ROOM`.
+      z2ui5_cl_cci_font_awesome=>render( box ).
+      bar->tag( `Button` )->a( n = `text` v = `Tour` )->a( n = `icon` v = `sap-icon://fa-solid/compass` )->a( n = `press` v = ui->_event( `TOUR` ) ).
+      z2ui5_cl_cci_key_press=>render( view = box keys = `F8` press = ui->_event( `STEP` ) ).
+      z2ui5_cl_cci_driverjs=>render( view = box config = ui->_bind( val = tour omit_initial = abap_true ) trigger = ui->_bind( tour_id ) ).
+      DATA(console) = box->ele( `VBox` )->a( n = `id` v = `consoleArea` ).
+      z2ui5_cl_cci_terminal=>render( view = console output = ui->_bind( output ) outputid = ui->_bind( serial )
+          command = ui->_event( val = `COMMAND` arg = `${$parameters>/command}` ) height = `13rem` ).
+      z2ui5_cl_cci_markdown=>render( view = box value = `**Operator guide** · block A12 · open A12 · step (F8) · close port · reroute · back · forward` ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD office.
+    DATA(bar) = row( box ).
+    CASE tab.
+      WHEN `FLOW`.
+        button( parent = bar key = `CHEAP` title = `Run EUR 4,999` primary = abap_true ).
+        button( parent = bar key = `EXPENSIVE` title = `Run EUR 5,001` ).
+        button( parent = bar key = `ADD_STEP` title = `Add quality step` ).
+        button( parent = bar key = `FLOW_RESET` title = `Reset graph` ).
+        button( parent = bar key = `MINE` title = `Analyze log` ).
+        text_line( parent = box val = `Edit the threshold below. Drag steps or reconnect ports. Green steps show the last route. Each successful run adds a simulated purchase order.` ).
+        z2ui5_cl_cci_code_editor=>render( view = box value = ui->_bind( policy ) type = `yaml` height = `5rem` ).
+        z2ui5_cl_cci_animate_css=>render( view = box duration = `800ms` ).
+        DATA(canvas) = box->ele( `VBox` )->a( n = `class` v = |{ z2ui5_cl_cci_animate_css=>cs_base } { z2ui5_cl_cci_animate_css=>cs_attention-pulse }| ).
+        z2ui5_cl_cci_flow_editor=>render( view = canvas nodes = ui->_bind( nodes ) links = ui->_bind( links ) editable = `true` height = `28rem` ).
+      WHEN `MINE`.
+        button( parent = bar key = `ALL` title = `All cases` ).
+        button( parent = bar key = `LATEST` title = `Latest case` ).
+        button( parent = bar key = `FLOW` title = `Run another workflow` primary = abap_true ).
+        DATA(summary) = mining( ).
+        IF summary IS NOT INITIAL.
+          DATA(peak) = summary[ 1 ]-minutes.
+          text_line( parent = box val = |Bottleneck by total simulated minutes: { summary[ 1 ]-name }. Bars are relative to the longest stage.| ).
+          LOOP AT summary INTO DATA(stage).
+            box->tag( `ProgressIndicator`
+                )->a( n = `percentValue` v = |{ CONV i( stage-minutes * 100 / peak ) }|
+                )->a( n = `displayValue` v = |{ stage-name } / { stage-visits } visits / { stage-minutes } min|
+                )->a( n = `state` v = COND #( WHEN stage-minutes = peak THEN `Warning` ELSE `Information` ) ).
+          ENDLOOP.
+        ENDIF.
+        box->tag( `Title` )->a( n = `text` v = `Reconstructed paths` ).
+        DATA(previous) = 0.
+        DATA(path) = ``.
+        LOOP AT events INTO DATA(item).
+          IF selected_order > 0 AND selected_order <> item-order_id.
+            CONTINUE.
+          ENDIF.
+          IF previous <> item-order_id.
+            IF previous > 0.
+              text_line( parent = box val = path ).
+            ENDIF.
+            previous = item-order_id.
+            path = |Case { previous }|.
+          ENDIF.
+          path = |{ path } → { item-stage } ({ item-minutes } min)|.
+        ENDLOOP.
+        text_line( parent = box val = path ).
+      WHEN `INBOX`.
+        button( parent = bar key = `VALIDATE` title = `Validate and create order` primary = abap_true ).
+        button( parent = bar key = `MINE` title = `View event log` ).
+        text_line( parent = box val = `Edit the English sample, review the extracted details and enter a material such as P-17. The confirmation stays local.` ).
+        box->tag( `TextArea` )->a( n = `value` v = ui->_bind( mail ) )->a( n = `width` v = `100%` )->a( n = `rows` v = `3` ).
+        z2ui5_cl_cci_nlp=>render( view = box value = ui->_bind( mail ) entities = ui->_bind( entities )
+            analyzed = ui->_event( `ANALYZED` ) ).
+        box->tag( `Input` )->a( n = `id` v = `sku` )->a( n = `placeholder` v = `Material ID` )->a( n = `value` v = ui->_bind( sku ) ).
+        box->tag( `Input` )->a( n = `id` v = `qty` )->a( n = `placeholder` v = `Quantity` )->a( n = `value` v = ui->_bind( quantity ) ).
+        z2ui5_cl_cci_validator=>render( view = box rules = ui->_bind( val = rules omit_initial = abap_true )
+            trigger = ui->_bind( validation ) valid = ui->_bind( valid ) errors = ui->_bind( errors ) ).
+        z2ui5_cl_cci_rich_text=>render( view = box value = ui->_bind( reply ) editable = `true` height = `14rem` ).
+        box->tag( `Text` )->a( n = `text` v = ui->_bind( order_summary ) ).
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD tools.
+    DATA(bar) = row( box ).
+    CASE tab.
+      WHEN `VOICE`.
+        button( parent = bar key = `LISTEN` title = `Listen once` primary = abap_true ).
+        text_line( parent = box val = `Say A twelve, then two, then confirm. Press Listen once for each answer or type it below. Speech recognition may use your browser provider.` ).
+        z2ui5_cl_cci_speech=>render( view = box lang = `en-US` text = ui->_bind( spoken ) enabled = `true`
+            trigger = ui->_bind( speech_id ) listen = ui->_bind( listen ) heard = ui->_bind( heard )
+            onresult = ui->_event( `HEARD` ) onerror = ui->_event( `MIC_ERROR` ) ).
+        box->tag( `Input`
+            )->a( n = `value` v = ui->_bind( entry )
+            )->a( n = `placeholder` v = `A12 / two / confirm`
+            )->a( n = `submit` v = ui->_event( `SAY` ) ).
+        button( parent = box key = `SAY` title = `Send typed response` ).
+      WHEN `BRIDGE`.
+        button( parent = bar key = `SAMPLE` title = `Load sample rows` primary = abap_true ).
+        button( parent = bar key = `SHEET` title = `Read spreadsheet selection` ).
+        button( parent = bar key = `SIM_SCAN` title = `Simulate HU-4711` ).
+        text_line( parent = box val = `Reading a selection requires a spreadsheet add-in. Native scanning needs the mobile shell. On Pages use sample rows, the camera or manual input. Select pallet ID and quantity in the sheet.` ).
+        z2ui5_cl_cci_excel_bridge=>render( view = box id = `officeBridge` selection = ui->_bind( cells )
+            available = ui->_bind( host_ready ) maxcells = `200` onread = ui->_event( `READ` ) onerror = ui->_event( `DEVICE_ERROR` ) ).
+        z2ui5_cl_cci_native_scan=>render( view = box id = `nativeScan` value = ui->_bind( scan ) text = `Native scan`
+            onscan = ui->_event( `SCAN` ) onerror = ui->_event( `DEVICE_ERROR` ) ).
+        z2ui5_cl_cci_barcode_scan=>render( view = box codes = ui->_bind( codes ) text = `Scan with camera`
+            scanned = ui->_event( `CAMERA` ) error = ui->_event( `DEVICE_ERROR` ) ).
+        box->tag( `Input` )->a( n = `value` v = ui->_bind( scan ) )->a( n = `placeholder` v = `HU-4711` )->a( n = `submit` v = ui->_event( `SCAN` ) ).
+        button( parent = box key = `SCAN` title = `Look up pallet` ).
+        box->ele( `List`
+            )->a( n = `items` v = ui->_bind( cells )
+            )->ele( `items`
+                )->tag( `StandardListItem`
+                    )->a( n = `title` v = `{COL1}`
+                    )->a( n = `info` v = `{COL2}` ).
+      WHEN `BUILDER`.
+        button( parent = bar key = `BUILD` title = COND #( WHEN preview = abap_true THEN `Edit fields` ELSE `Run form` ) primary = abap_true ).
+        IF preview = abap_false.
+          button( parent = bar key = `REMOVE` title = `Remove last field` ).
+          box->tag( `Input` )->a( n = `value` v = ui->_bind( form_title ) )->a( n = `placeholder` v = `Form title` ).
+          box->tag( `Input` )->a( n = `value` v = ui->_bind( new_field ) )->a( n = `placeholder` v = `New field label` ).
+          button( parent = box key = `ADD_FIELD` title = `Add field` ).
+        ELSE.
+          box->tag( `Title` )->a( n = `text` v = ui->_bind( form_title ) ).
+        ENDIF.
+        IF preview = abap_false.
+          CLEAR grid.
+          LOOP AT fields INTO DATA(field).
+            DATA(index) = sy-tabix.
+            INSERT VALUE #( id = |{ index }| x = 0 y = index - 1 w = 1 h = 1 text = field-label state = `Information` ) INTO TABLE grid.
+          ENDLOOP.
+          text_line( parent = box val = `Drag the blue cards to reorder the fields. Edit labels below, then run the form.` ).
+          z2ui5_cl_cci_gridstack=>render( view = box items = ui->_bind( grid ) columns = `1`
+              cellheight = `48` editable = `true` change = ui->_event( `REORDER` ) ).
+        ENDIF.
+        DATA(form) = box->ele( `VBox` )->a( n = `items` v = ui->_bind( fields ) )->ele( `items` )->ele( `VBox` ).
+        IF preview = abap_true.
+          form->tag( `Label` )->a( n = `text` v = `{LABEL}` ).
+          form->tag( `Input` )->a( n = `value` v = `{ANSWER}` ).
+          button( parent = box key = `SUBMIT` title = `Submit locally` ).
+          box->tag( `Text` )->a( n = `text` v = ui->_bind( submitted ) ).
+        ELSE.
+          form->tag( `Input` )->a( n = `value` v = `{LABEL}` ).
+        ENDIF.
+    ENDCASE.
+  ENDMETHOD.
+
+  METHOD pump.
+    result = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='560' height='160'>` &&
+      `<rect width='560' height='160' fill='%23edf3f7'/><path d='M100 78H458' stroke='%23849ab0' stroke-width='9'/>` &&
+      `<rect x='32' y='42' width='134' height='72' rx='13' fill='%2329637f'/>` &&
+      `<path d='M55 49v58m24-58v58m24-58v58m24-58v58m24-58v58' stroke='%2379b8cb' stroke-width='8'/>` &&
+      `<circle cx='268' cy='78' r='28' stroke='%23d68028' fill='none' stroke-width='15'/>` &&
+      `<path d='M456 78V31h50' fill='none' stroke='%2329637f' stroke-width='24'/>` &&
+      `<circle cx='448' cy='78' r='46' fill='%2329637f'/><circle cx='448' cy='78' r='25' fill='%239ad1df'/>` &&
+      `<g font-family='sans-serif' font-size='15' text-anchor='middle' fill='%23193449'>` &&
+      `<text x='99' y='147'>Motor</text><text x='268' y='147'>Seal</text><text x='448' y='147'>Casing</text></g></svg>`.
+  ENDMETHOD.
+
+  " Generated warehouse panorama from custom-controls sample 51. See vendor/.
+  METHOD photo_base64.
+
+    " in parts: one statement of the whole photo is too long for abaplint
+    result = concat_lines_of( VALUE string_table(
+      ( `/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA` )
+      ( `AAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAA` )
+      ( `AAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAM` )
+      ( `ZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7` )
+      ( `Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAIABAADASIAAhEBAxEB/8QAGwABAQADAQEBAAAAAAAAAAAAAAIBBAUGAwf/xABREAACAQMBAAwICggFAwIHAAAAEQECAwQFBhITITEyQVFxc5GxFBUzNWFyktEiJTZCUlNUVYGhFiM0YrLBwuEkJkOC` )
+      ( `k3Sj0mNkB0WDorTw8f/EABkBAQADAQEAAAAAAAAAAAAAAAACAwQBBf/EADoRAAIBAwAHBQYFAwQDAAAAAAABAgMEERIhMUFRcbETMjNhwRQ0UoGRoQUiQnLRgrLhIyRDU2Ki8P/aAAwDAQACEQMRAD8A4yCKQRYQJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRS` )
+      ( `CAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCA` )
+      ( `JQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCALQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQ` )
+      ( `RaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRa` )
+      ( `CAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCALQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCA` )
+      ( `JQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQ` )
+      ( `RSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCALQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRa` )
+      ( `CAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCA` )
+      ( `IQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCALQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQ` )
+      ( `RSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRS` )
+      ( `CAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCALQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCA` )
+      ( `IQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQ` )
+      ( `RaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCALQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRS` )
+      ( `CAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCA` )
+      ( `JQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCALQR6Lx3pH3Ha7Y9w8d6R9x2u2PcQy+B3HmedQR6Lx3pH3Ha7Y9xr52qadk4ddmxpVuxcqSuRMON+J5juXwGDioItBEjhCCPrammi9RXXRt6aaomaeeOY7vjvSPuO12x7iLbW46edQR6Lx3pH3Ha7Y9w8d6R9x2` )
+      ( `u2Pccy+Ax5nnUEei8d6R9x2u2PcPHekfcdrtj3DL4DHmedQR6Lx3pH3Ha7Y9w8d6R9x2u2PcMvgMeZ51BHQ1PLxsy9RXi4dOLTTSpppW/POaSJI4Qgi0bumZeNh3q68rDpyqaqVFNS3p5wwc9BHovHekfcdrtj3Dx3pH3Ha7Y9xHL4HceZ51BHovHekfcdrtj3Dx3pH3` )
+      ( `Ha7Y9wy+Ax5nnUEei8d6R9x2u2PcPHekfcdrtj3DL4DHmedQR6Lx3pH3Ha7Y9x5jH1GzqGRkTZtVW4or4sreczvR2E4qUk3jUjjaTxk+qCLQQBCCPhpup+DbKqrWTajIxqaJ/U1RCe1jf4D1PjvSPuO12x7iVSEqePNZORalk86gj0XjvSPuO12x7jzOyTUMS/rmk3LG` )
+      ( `BTYt27kTct0zCuRto4d47Rg6k9HYJvRWT6II9F470j7jtdse4eO9I+47XbHuKcvgSx5nnUEfbZdq2Jd0eKcLAjDu7rTO6W6lKU729BuRqeDf0OzYo02ii/NqiJvuHMwnPBy7/aWuDVNT4sjlaTic1BFo+eRc3DGuXtrttpTNSfCiKWXhHXqMoIjS8ynKtWsmuzG1ivfo` )
+      ( `bcRJ6Xx3pH3Ha7Y9wmpQei0ItNZPOoI9F470j7jtdse4eO9I+47XbHuIZfA7jzPOoI9F470j7jtdse4eO9I+47XbHuGXwGPM86gj0XjvSPuO12x7h470j7jtdse4ZfAY8zzqCOhqeXjZl6ivFw6cWmmlTTSt+ec0kSRwhBFo3dMy8bDvV15WHTlU1UqKalvTzhg56CPR` )
+      ( `eO9I+47XbHuHjvSPuO12x7iOXwO48zzqCPReO9I+47XbHuHjvSPuO12x7hl8BjzPOoI9F470j7jtdse4eO9I+47XbHuGXwGPM86gj0XjvSPuO12x7jhXZprvV10UbSmqqZinmjmOpt7gfJBFoIkcIQR2sHVNOxsOizf0q3fuUt3JmHO/M8xseO9I+47XbHuI5fA7g86g` )
+      ( `j0XjvSPuO12x7h470j7jtdse45l8BjzPOoI9F470j7jtdse4eO9I+47XbHuGXwGPM86gj0XjvSPuO12x7jXztU07Jw67NjSrdi5UlciYcb8TzHcvgMHFQRaCJHCEEfW1NNF6iuujb001RM088cx3fHekfcdrtj3EW2tx086gj0XjvSPuO12x7h470j7jtdse45l8BjzP` )
+      ( `OoI9F470j7jtdse4eO9I+47XbHuGXwGPM86gj0XjvSPuO12x7h470j7jtdse4ZfAY8zzqCOhqeXjZl6ivFw6cWmmlTTSt+ec0kSRwhBFo3dMy8bDvV15WHTlU1UqKalvTzhg56CPReO9I+47XbHuHjvSPuO12x7iOXwO48zzqCPReO9I+47XbHuHjvSPuO12x7hl8Bjz` )
+      ( `POoI9F470j7jtdse4eO9I+47XbHuGXwGPM86gj0XjvSPuO12x7jzGPqNnUMjImzaqtxRXxZW85nejsJxUpJvGpHG0njJ9UEWggCEEfDTdT8G2VVWsm1GRjU0T+pqiE9rG/wHqfHekfcdrtj3EqkJU8eayci1LJ51BHovHekfcdrtj3HmdkmoYl/XNJuWMCmxbt3Im5bp` )
+      ( `mFcjbRw7x2jB1J6OwTeisn0QR6Lx3pH3Ha7Y9w8d6R9x2u2PcU5fAljzPOoI+2y7VsS7o8U4WBGHd3Wmd0t1KUp3t6DcjU8G/odmxRptFF+bVETfcOZhOeDl3+0tcGqanxZHK0nE5qCLR88i5uGNcvbXbbSmak+FEUsvCOvUZQRGl5lOVatZNdmNrFe/Q24iT0vjvSPu` )
+      ( `O12x7hNSg9FoRaayedQR6Lx3pH3Ha7Y9w8d6R9x2u2PcQy+B3HmedQR6Lx3pH3Ha7Y9w8d6R9x2u2PcMvgMeZ51BHovHekfcdrtj3Dx3pH3Ha7Y9wy+Ax5nnUEdDU8vGzL1FeLh04tNNKmmlb885pIkjhCCLRu6Zl42HerrysOnKpqpUU1LennDBz0Eei8d6R9x2u2Pc` )
+      ( `PHekfcdrtj3Ecvgdx5nnUEei8d6R9x2u2PcPHekfcdrtj3DL4DHmedQR6Lx3pH3Ha7Y9w8d6R9x2u2PcMvgMeZ51BHovHekfcdrtj3HCuzTXerroo2lNVUzFPNHMdTb3A+SCLQRI4Qgi0EAQgi0EAWgikEASgikEASgikEASgikEASgikEASgikEASgikEASgikEASgi` )
+      ( `kEASgjS1jLu4WFF2zMRVt4jfh85t49VVzGtXKuNVREz2E3BqCnuZzSWcFI+GdcrsYN+7blV0W6qo6Yg2Ua2pR8V5fU1/wyRj3kHsNbRcq7m6dTfvTE1zVMTMQjoI5Wxjf0en16jronVSVRpHIa4olHE2Px+vzfXjvqO6jibHY/X53rx31FtLwany6kJ9+PzOygikEZi0` )
+      ( `4VEf5ruep/TB20caiP8ANtz1P6YO2jTc/o/aiqlv5slHE1mPjTA9eP4oO6jia1Hxpp/rx/FAtPF+T6Ct3TsoIpBGYtORsij4tjrI7pN/Ej/B2Orp7jS2Rx8WR1kd0m/hx/grHV09xpl7vHmypeIz6I1tRj4uyeqq7jbRrajHxbk9VV3FNPvrmWS7rNTQI+KqPWq7zpI5` )
+      ( `+x+Pimj1qu86SJ3Hiy5sjT7iJRx9Cu3bt7Mi5crrimqFtqplcJ2kcTY7H6/O9eO+onSX+jU+XU5Lvx+Z2UEUgjMWEoI49Fdf6VXKNtO12nFe9xYO0iypT0MeaTIxlpZJQRSCKyRKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCKQQ` )
+      ( `BKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCKQQBKCNLWMu7hYUXbMxFW3iN+Hzm3j1VXMa1cq41VETPYTcGoKe5nNJZwUj45ldVnDvXaN6qiiZjpRsI1tRj4tyeqq7jkFmSQlsZ8dJyLmXgU3rsxNczMb0LlN1HP2Px8U0etV3nSROukqskuJGm8xTZKOJsfj9fm+vHfUd` )
+      ( `1HE2Ox+vzvXjvqLKXg1Pl1Iz78fmdlBFIIzFpwqI/wA13PU/pg7aONRH+bbnqf0wdtGm5/R+1FVLfzZKOJrMfGmB68fxQd1HE1qPjTT/AF4/igWni/J9BW7p2UEUgjMWnI2RR8Wx1kd0m/iR/g7HV09xpbI4+LI6yO6Tfw4/wVjq6e40y93jzZUvEZ9Ea2ox8XZPVVdx` )
+      ( `to1tRj4tyeqq7imn31zLJd1mpoEfFVHrVd50kc/Y/HxTR61XedJE7jxZc2Rp9xEo4+hXbt29mRcuV1xTVC21UyuE7SOJsdj9fnevHfUTpL/RqfLqcl34/M7KCKQRmLCUEceiuv8ASq5Rtp2u04r3uLB2kWVKehjzSZGMtLJKCKQRWSJQRSCAJQRSCAJQRSCAJQRSCAJQ` )
+      ( `RSCAJQRSCAJQRSCAJQRSCALQRaCOHSEEWggCEEWggCEEWggCEEWggCEEWggCEEWggCEa2RnWMW9as3apiu7KpiIfKjcRwddj420714/igvoQVSei/MrqScY5R20EWgigsONslj4rjrI7pOhhx/grHV09xobJ4+Ko62O6To4Uf4HH6qnuNUvd482UrxGfRGvqFL03Kj/0` )
+      ( `a+6TbR8M6l6fk9VV3SZ495Fr2HK2K7+j9Fyr+R2UcTYtXTb0edvO1d2qYccMKDr1ZVEcETJC6uaNOrLSktpbQtq1SK0Ys+iOFscj9fn+vT31HX3e7VxLf5M4+gRXVXmbnvVbpG2/NfzFG7jKhVcE3s3eZKpaTjVgptLOd/kd5CVHDKPj4Peq41z85Mxh89f5GPt677tL` )
+      ( `6tF/YUF3qv0TOPbmP0tu1Peijfn/AGwdrdbcfPg4lq3EbK71pyptxE+zEnc8Ft809psu5XOYaKXdW0ooRtcS0m9r2E7ta+l+RxdYqpuargbSWqnPbB3PBrX0fzOJrVFNvVtPiiE64ie2BZe1dr+bR2PjwYuPZdD8ultXDidnd7f0vyG7WvpfkX4Pa+h+Y8GtfR/OTH/v` ) ) ).
+
+    result = result && concat_lines_of( VALUE string_table(
+      ( `P/H7l/8Asv8Ay+xx9kdyirTIimpzukd0nRxKqacOzTNURMW6YmJn0HP2SWaLemRVTCndI5fRJ0MbHpu4tm5My6qKZldBsnK5VtDUm8v0KIxtXWlraWEfeFPBMSa+pR8WZPVVdx9Jw45K57DW1HHro07ImLjiLdT7DPSrV1UipU963osnRt3BuNT6pny2PR8UUetV3nTR` )
+      ( `ydDi74qtTa4HL6WdDdb9PGtv8Cy5u4xrzUota3u1EaNnKVOLjJPVszrPsjhbHI/X5/r099R2IyqfnUzByNjk0xezqqpiIqrhTP4+80W9zSqUKjjLh1Ka1tWp1IqUeJ3EEXERPAEQInn7cf5vuep/TB3UcS3H+cbvqf0wd5Gq5/R+1FNLfzZCObqWoXsTOxLFuKJpvVKr` )
+      ( `bRv8MRvHVRwddj420714/igjbRUqmH59DtVtRyjtoItBGctIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIQRaCAIRrZGdYxb1qzdqmK7sqmIh8qNxHB12PjbTvXj+KC+hBVJ6L8yupJxjlHbQRaCKCw42yWP` )
+      ( `iuOsjuk6GHH+CsdXT3Ghsnj4qjrY7pOjhR/gcfqqe41S93jzZSvEZ9Ea2pR8WZPVVdxuI1dTj4ryuqq7iin31zLJd1mnsej4oo9arvOmjl7H66LekW9vK+FV3nQqyqI4ImSF3c0YVpaUltZbb21apBaMWfRHC2OR+vz/AF6e+o6+73auJb/JnH0CK6q8zc96rdI235r+` )
+      ( `ZyjdxlQquCb2bvMnUtJxqwU2lnO/yO8hKjhlHx8HvVca5+cmYw+ev8jH29d92l9Wi/sKC71X6Js49uY/S27U96KN+f8AbB2t1tx8+DiWrcRsrvWnKm3ET7MSdzwW3zT2my7lc5hopd1bSihG1xLSb2vYTu1r6X5HF1iqm5quBtJaqc9sHc8GtfR/M4mtUU29W0+KITri` )
+      ( `J7YFl7V2v5tHY+PBi49l0Py6W1cOJ2d3t/S/Ibta+l+Rfg9r6H5jwa19H85Mf+8/8fuX/wCy/wDL7HH2R3KKtMiKanO6R3SdHEqppw7NM1RExbpiYmfQc/ZJZot6ZFVMKd0jl9EnQxsem7i2bkzLqopmV0GycrlW0NSby/QojG1daWtpYR94U8ExJr6lHxZk9VV3H0nD` )
+      ( `jkrnsNbUceujTsiYuOIt1PsM9KtXVSKlT3reiydG3cG41PqmfLY9HxRR61XedNHJ0OLviq1NrgcvpZ0N1v08a2/wLLm7jGvNSi1re7URo2cpU4uMk9WzOs+yOFscj9fn+vT31HYjKp+dTMHI2OTTF7OqqmIiquFM/j7zRb3NKpQqOMuHUprW1anUipR4ncQRcRE8ARAi` )
+      ( `eftx/m+56n9MHdRxLcf5xu+p/TB3karn9H7UU0t/NkI5upahexM7EsW4omm9UqttG/wxG8dVHB12PjbTvXj+KCNtFSqYfn0O1W1HKO2gi0EZy0hBFoIAhBFoIAhBFoIAhBFoIAhBFoIAhBFoIAhBFoIAtBG74pz/ALJd9kxXpmbboqrrxblNNMOZmngg5lDBpoIpBHQS` )
+      ( `gikEASgikEASgj627Vd65Fu3TNVVXBEcpseKc/7Jd9kZQNJBG74pz/sl32R4pz/sl32TmUMHDp1OmrWKtO3KXTD2+29ETwfib6OJNm5Y2c3rV2iaK4oh0zwx8CDuo0VoRjo43pMrg2854ko8/r0fG+m+vH8UHokef1+PjjTfXj+KCdp4vyfQjW7h3kEfO5k2re9tttPN` )
+      ( `B8t1yL3k6NpTzyeZO6pxeitb4LWb4WtSS0nqXF6jn7KIWlR1sd0m5j5FFrDs0TEzVFumJj0o52yTHqt6ZFyuvbVbpEflJ3dMwbuRg2rtqxNc7nTNVURwTMGio687aDjiOt7db3fIriqEK0tLMtS2aka265Fzydvaxznxy8a7Xh3puXP9Ore4eQ6lVqqiVVG/HpNXKric` )
+      ( `W9ERw0Vdxg7OkpJ1ajl8/RGrt6mMUoKPy1/VnG2K005Oku5D3O5NELmUT/M7tNqini0xH4HH2M2osaLbqomf1tU11Pn4P5QblddU1S6pnf5y24rUIVp6MNeWV04Vp04qUtWDcmqmnhqiPxOJsYtVVXM+uI+DNyIie33wbh8divkMzr/5FlO7k7eq0vh6lU7dKrBN8Ts7` )
+      ( `lPPBFz4Erh3jYNe/x46DzXd1XvNSoQ4HBsUxVsuyap4abUTHZTH8zr3btVCS3zk43yry+pj+k6d/5prva1TShr/THoVW9OGJat7MeEXOeOw5ed+v13Tqbm/G36OWDoHOyPP+neucsas3WeW9kujO3NOCp7N66nptzp5iblFNNEzEb59CbvkpMPbVPiZf2cOB5/ZNMzpc` )
+      ( `dbHdJ07P6rHoop34ooiIfog5eyXzXHWx3SdSPJR6puqVqitKbT3y9DPGnB1pLG5epiMrno/M19RyKatMyY2sw7VXcZNfP835HV1dxXQuavaxTe9FlShT0G8H22O2a40W1MxxpqmO06W0mOQ1dj/mPG9Wf4pOiX3N5NV5pre+pTSt4unF53I1qrdNXGpiemDz+x21Teu5` )
+      ( `1FTVNyJhel+479yZ3Spc5xNjnwfDK44arqn8P/6XUq9Kpb1dOPw9SMoVKdWGhLidScOqmXbuLpG2yrXDTt47T6VZO0qU09kn0ov2q5W2U+neMUadD/im4/P+TU69b/lipfL+Dz1i5E7LLt2qNrEUb/o+DEHoaaqK4dNUScOKHs0vUVKYm3D33E/AiTsV4NLduqaJPSun` )
+      ( `cQcMYktFeT2fQx0Vbz0tJuLy/NfyfZHn9ej430314/ig6/8AirPDG6UnF1i9F7VtOmKZpmmuHE+tBKxuYyraMk08PbyOXNtKNPSi01q2cz0aCKhTDiXARwrONskuXLOmRVbrqoq3SIdMqeCTo4bqwrFUzMzNumZmeg52yqPimOtp7pOxpWHkZOn2JsWa7kU2qHtYa3jT` )
+      ( `LHs8X5sqXiMwgjd8U5/2S77I8U5/2S77Jlyi3BpII3fFOf8AZLvsmvctV2bk27lM01U8MTyHcoHyQRSCAJQRSCAJQRSCAJQRuUaZm3KKa6MW5VTVDiYp4YM+Kc/7Jd9k5lDBpII3fFOf9ku+yYr0zNt0VV14tymmmHMzTwQMoYNNBFII6CUEUggCUEUggCUEfW3arvXI` )
+      ( `t26Zqqq4IjlNjxTn/ZLvsjKBpII3fFOf9ku+yPFOf9ku+ycyhg4dOp01axVp25S6Ye323oieD8TfRxJs3LGzm9au0TRXFEOmeGPgQd1GitCMdHG9JlcG3nPElHn9ej430314/ig9Ejz+vx8cab68fxQTtPF+T6Ea3cO8gj53Mm1b3tttp5oPluuRe8nRtKeeTzJ3VOL0` )
+      ( `VrfBazfC1qSWk9S4vUc/ZRC0qOtjuk3MfIotYdmiYmaot0xMelHO2SY9VvTIrrr21W6RH5Sd3TMG7kYNq7asTXO50zVVEcEzBoqOvO2g44jre3W93yK4qhCtLSzLUtmpGtuuRc8nb2sc5rajj3Z03JquXOC1VK/A69VqqiVVG/HpNDVK4nS8qIj/AEqu4x06dPtI9pUc` )
+      ( `nlb/AERolXnoNU4KKxw1/Vmlsfs0XdJt1Vw5iZj8zrU2qKeLTEfgc3QY2mjWdryuZ7ZPtXXVNUuqZ3+clc1qEK89GGvL6kKUK06UVKWrCNyaqaeGqI/E4mxi1VVcz64j4M3IiJ7ffBuHx2K+QzOv/kWU7uTt6rS+HqVzt0qsE3xOzuU88EXPgSuHeNg17/HjoPNd3Ve8` )
+      ( `1KhDgcGxTFWy7JqnhptRMdlMfzOvdu1UJLfOTjfKvL6mP6Tp3/mmu9rVNKGv9MehVb04Ylq3sx4Rc547Dl536/XdOpub8bfo5YOgc7I8/wCneucsas3WeW9kujO3NOCp7N66nptzp5iblFNNEzEb59CbvkpMPbVPiZf2cOB5/ZNMzpcdbHdJ07P6rHoop34ooiIfog5e` )
+      ( `yXzXHWx3SdSPJR6puqVqitKbT3y9DPGnB1pLG5epiMrno/M19RyKatMyY2sw7VXcZNfP835HV1dxXQuavaxTe9FlShT0G8H22O2a40W1MxxpqmO06W0mOQ1dj/mPG9Wf4pOiX3N5NV5pre+pTSt4unF53I1qrdNXGpiemDz+x21Teu51FTVNyJhel+479yZ3Spc5xNjn` )
+      ( `wfDK44arqn8P/wCl1KvSqW9XTj8PUjKFSnVhoS4nUnDqpl27i6Rtsq1w07eO0+lWTtKlNPZJ9KL9quVtlPp3jFGnQ/4puPz/AJNTr1v+WKl8v4PPWLkTssu3ao2sRRv+j4MQehpqorh01RJw4oezS9RUpibcPfcT8CJOxXg0t26pok9K6dxBwxiS0V5PZ9DHRVvPS0m4` )
+      ( `vL81/J9kef16PjfTfXj+KDr/AOKs8MbpScXWL0XtW06Ypmmaa4cT60ErG5jKtoyTTw9vI5c20o09KLTWrZzPRoIqFMOJcBHCs42yS5cs6ZFVuuqirdIh0yp4JOjhurCsVTMzM26ZmZ6DnbKo+KY62nuk7GlYeRk6fYmxZruRTaoe1hreNMsezxfmypeIzCCN3xTn/ZLv` )
+      ( `sjxTn/ZLvsmXKLcGkgjd8U5/2S77Jr3LVdm5Nu5TNNVPDE8h3KB8kEUggCUEUggCUEUggCUEUggDoeN9Q+1V9kGK9UzrluqivJqmmqJiY3t+DWQRzCGSEEWgjoIQRaCAIQRaCAFq5XYu03LdU0108ExyG1431D7VX2QaqCGEwbXjfUPtVfZA8b6h9qr7INVBHMIZZ56q` )
+      ( `9cyNnl+5dqmuuqiHM+pB3ZUQ5mIjnk886qdmmRVRG2qi3Cjn+DSdqMS7enbZFz/bSTvKrUowhHL0V5L6krelFxc5ywsvzf0MV5lL2tqmblXo4Dhazu3jfT5vREbapREcjmIPSxRasU71MUx6OU4GtVU3dc02FvRU/wA4KbXxv9WWdT1LZsZbWklDFKONa1vbtO3RjWbM` )
+      ( `Paw45ajFeVao4J20+g+N+qarcuWax53tKitGlHCNPYub0qkss0dkuRN3TYp2sRG6R3SejsxuePRbo3qIpj4McHAeX1/zfHWR3Sept+Tp6ILbipKVpTbe+XoV04RjWkkty9TJoXt+xcj92e43zRuQ7dUeiTzltNW45+x/zHjerPfJsVcerpNfY/5jxvVn+KTYq49XSX3P` )
+      ( `jz5vqQo+HHkiT47FfIZnXn2PjsU8hl9eX0fdav8AT1K6vjQ+Z3jXv8eOg2DXv8eOgwF5wsb5V5fUx/SdO/8ANOZjfKvL6mP6Tp3/AJpvve9D9sehRb7Jc31PlyHOyPP+neudHkOdkef9O9cWHjPlL+1i58P5rqj1BN3yUlE3fJSYC889sl81x1sd0nUjyUeqcvZL5rjr` )
+      ( `Y7pOpHko9U3VfdKfOXoZ4ePPkvU1zX1DzfkdXV3Gwa+oeb8jq6u4ooeLHmi+p3HyN7Y/5jxvVn+KTonO2P8AmLG9Wf4pOiSu/eKnN9Suj4UeSNW55SrpOJsd4mX10nbueUq6TibHeJl9dJbQ91q/09SFTxofM6N7yhEl3vKEGI1GnpUROyvKcRKsb3/2notrB53SflVl` )
+      ( `9R/4HpD0bupOEoaL/THoY6MIyUsre+p86pihOeE89r68c6alv1qfag7+RxY6Tz+qRE63p0TD+FPfBfYXLlV0ZrKw+jKriioxzF41rqdicS5anbWLk+rJmnKqtztci3NM88RvFzk1UUuqNtBdN+xfjayt/kqM0FD/AIZaPk9n/wByNMpyfjR0vNbf/uZx9lNVNej01UVR` )
+      ( `MbrTwdEnc0jMycTTrEWLs24qtUNcu8cHZTi0WtMi5Q4d2ImOTgk6unV1zjWqJtzFEW6Zoq54W8eq6klbwjUWtt7Na3GF04upKVN6klt1M63jfUPtVfZA8b6h9qr7INVBFeERyza8b6h9qr7INW7crv3arlyqaq6uGZ5QgjuEgQgi0EAQgi0EAQgi0EAbNGqZ1u3TRRk1` )
+      ( `RTTEREb29BnxvqH2qvsg1UEcwhk2vG+ofaq+yDFeqZ1y3VRXk1TTVExMb2/BrIIYQyQgi0EdBCCLQQBCCLQQAtXK7F2m5bqmmungmOQ2vG+ofaq+yDVQQwmDa8b6h9qr7IHjfUPtVfZBqoI5hDLPPVXrmRs8v3LtU111UQ5n1IO7KiHMxEc8nnnVTs0yKqI21UW4Uc/w` )
+      ( `aTtRiXb07bIuf7aSd5ValGEI5eivJfUlb0ouLnOWFl+b+hivMpe1tUzcq9HAcLWd28b6fN6IjbVKIjkcxB6WKLVinepimPRynA1qqm7rmmwt6Kn+cFNr43+rLOp6ls2MtrSShilHGta3t2nboxrNmHtYcctRivKtUcE7afQfG/VNVuXLNY872lRWjSjhGnsXN6VSWWaO` )
+      ( `yXIm7psU7WIjdI7pPR2Y3PHot0b1EUx8GODgPLa/5vjrI7pPVW/J09EFtxUlK0ptvfL0K6cIxrSSW5epk5Op+bMnqqu46xydS82ZPVVdxjoeLHmupfU7j5Hy0TzPj9E98n1q49XSfLRPM+P0T3yfWrj1dJO694qc31OUPCjyRJ8divkMzrz7Hx2KeQy+vLqPutX+nqQq` )
+      ( `+ND5neNe/wAeOg2DXv8AHjoMBecLG+VeX1Mf0nTv/NOZjfKvL6mP6Tp3/mm+970P2x6FFvslzfU+XIc7I8/6d650eQ52R5/071xYeM+Uv7WLnw/muqPUE3fJSUTd8lJgLzz2yXzXHWx3SdSPJR6py9kvmuOtjuk6keSj1TdV90p85ehRDx58l6mua+oeb8jq6u42DX1D` )
+      ( `zfkdXV3FFDxY80XVO4+RvbH/ADHjerP8UnROdsf8xY3qz/FJ0SV37xU5vqV0fCjyRq3PKVdJxNjvEy+uk7dzylXScTY7xMvrpLaHutX+nqQqeND5nRveU/AiS73lPwIMRqNPSoidleU4iVY3v/tPRbWDzuk/KrL6j/wPSHo3dScJQ0X+mPQx0YRkpZW99T51TFCc8J57` )
+      ( `X14501LfrU+1B38jix0nn9UiJ1vTomH8Ke+C+wuXKrozWVh9GVXFFRjmLxrXU7E4ly1O2sXJ9WTNOVVbna5FuaZ54jeLnJqopdUbaC6b9i/G1lb/ACVGaCh/wy0fJ7P/ALkaZTk/Gjpea2//AHM4+ymqmvR6aqKomN1p4OiTuaRmZOJp1iLF2bcVWqGuXeODspxaLWmR` )
+      ( `cocO7ETHJwSdXTq65xrVE25iiLdM0Vc8LePVdSSt4RqLW29mtbjA6cXUlKm9SS26mdbxvqH2qvsgeN9Q+1V9kGqgivCOZZteN9Q+1V9kGrduV37tVy5VNVdXDM8oQR3CQIQRaCAIQRaCAIQRaCAIQRaCALQRSCAJQRSCAJQRSCAJQRSCAJQRSCAJQRSCAPNWaJq2cZFU` )
+      ( `cFFqJn2aY/megmTh4/y2zuojuoO4ZfxOtNVIwT1aK6Gi0pxcXJrez45HFjpOBqnnzTumTv5HFjpOBqnnzTumTLYeM+Uv7WXXPh/NdUdW75OTXNi75OTXMSNRzNf83x1kd0nqbfk6eiDy2v8Am+Osjuk9FGZYot0/DcqOCDbWaVpTzxl6GenGUq88LcvU2DSnfiYM16jR` )
+      ( `HFoqnp3jW8IuVb1FP8zze1ijcrao9xrbH/MeN6s/xSbFXHq6TQ2PzdvaXbt2J2823FUUr4O/PCdSNPyquGmI6ajXc9o689GDet7vMqo04KlFymlqR8DW2MXrdqzlxXXFLvHTp0m7865RHQ5OPsaxYybmdbmqadzuRvxHC37jVb0bh2tVaOH+XqUVpW6rU/z5Wvod6c7H` )
+      ( `j58z0RJ8LuZaqqiYirg5jYjSrPLXXP4wXGmY8fNqn8TGrO6fBGjt7NcWeasXojZPlVqVNqI/hOncvxWvgpGlZx7cbNr1ja/q9zjef7sSejjCx4/0qT0LyzrylBqS7senIyW91bRUsxb/ADPrzOLt97gOdmXdprOBXEcWpo9Z4Hj/AFNHYed2Q2qLet6XFFEUxVXDUcPw` ) ) ).
+
+    result = result && concat_lines_of( VALUE string_table(
+      ( `oO2FlWjW1yWyXRi6u6EqeIwe1dUdLxlP1UdpirUZqpmncuH946Pglj6mj2R4Jj/U0dhh9gr/ABo0+2W3wP6nltkN/dNNinar9ZHL6JOnTk0zbiNrPAfHZbj2rWkRVRbimd1phx0SdPDwrF3Bx667bqqtUzMud+VBtq2dd2lOKkspy++PIzQurbt5txeGl6+ZztvB8M+q` )
+      ( `J0/I6uruO7Om40/NmOio0tV02zb0rKrpmt02qp4fQZaNpcxqxbxtRfUuLWUHjK1Hy0DItU6LjU1XIiYiXE9MnTi7bq4tdM9EnF2P4MZWjWrm6bWYmqOB8pvzpNyOLdpnphC8oXCuJvQysvf5nLeVs6UU54eFuLueUq6TibHeJl9dJ1Z07Ko4qnoqOLoMXv8AF02oqqmm` )
+      ( `78KIhr/9UkqKqRta2lBru9TlSFN16ahNPb0Ote8oRJi5Vcir4dMxPphE7eOY85VY7GbHbVN2s1tJ+VWX1H/gekPM6Zdot7KMqqupRNhP2T0lNyivi1xV0SejetOUP2R6Hn0IySllfqfU+eRxY6Tgap5807pk7+RxY6Tgap5807pk7YeM+Uv7WRufD+a6o6t3ycmubF3y` )
+      ( `cmuYkajnbILlc6ZFE1TNO6RvfhJ6bFoi3i2rTe0oil86g8vr/m+Osjuk9XY4lPqwexTqSVvSjnU3L0POqQi6s35L1LQRSCNJQSgikEASgikEASgikEASgikEASgikEASgikEASgikEASgikEASgikEASgikEASgikEAeas0TVs4yKo4KLUTPs0x/M9BMnDx/ltndRHdQ` )
+      ( `dwy/idaaqRgnq0V0NFpTi4uTW9nxyOLHScDVPPmndMnfyOLHScDVPPmndMmWw8Z8pf2suufD+a6o6t3ycmubF3ycmuYkajl6/wCb46yO6T1VvydPRB5bX/N8dZHdJ6KMyxRbp+G5UcEG2s0rSnnjL0M9OMpV54W5epsHJ1LzZk9VV3G1XqNEcWiqeneOdqGRXXp+REUw` )
+      ( `tzqfYYqFWPbRWd66mqpb1Ozk2tzK0TzPj9E98n1q49XSami0ZN3SrO5U1TTETDiPTJ0I0/Kq4aYjpqL7rtHc1NGDf5n1I0KcFRi5TS1LofA1tjF63as5cV1xS7x06dJu/OuUR0OTj7GsWMm5nW5qmnc7kb8Rwt+4029G4drVWjh/l6lNaVuq1P8APla+h35zsePnzPRE` )
+      ( `mvdzLVVUTEVcHMbEaVZ5a65/GC40zHj5tU/iY1Z3T4Iv7ezXFnmrF6I2T5ValTaiP4Tp3L8Vr4KRpWce3Gza9Y2v6vc43n+7Eno4wseP9Kk9C8s68pQaku7HpyMtvdW0VLMW/wAz68zi7fe4DnZl3aazgVxHFqaPWeB4/wBTR2HndkNqi3relxRRFMVVw1HD8KDthZVo` )
+      ( `1tclsl0YuruhKniMHtXVHS8ZT9VHaYq1GaqZp3Lh/eOj4JY+po9keCY/1NHYYfYK/wAaNPtlt8D+p5bZDf3TTYp2q/WRy+iTp05NM24jazwHx2W49q1o8VUW4pndaYcdEnTw8Kxdwceuu26qrVMzLnflQbatnXdpTipLKcvvjyM0Lq27ebcXhpevmc7bwfDPqidPyOrq` )
+      ( `7juzpuNPzZjoqNLVdNs29Kyq6ZrdNqqeH0GWjaXMasW8bUX1Li1lB4ytR8tAyLVOi41NVyImIlxPTJ04u26uLXTPRJxdj+DGVo1q5um1mJqjgfKb86Tcji3aZ6YQvKFwrib0MrL3+Zy3lbOlFOeHhbi7nlKuk4mx3iZfXSdWdOyqOKp6Kji6DF7/ABdNqKqppu/CiIa/` )
+      ( `/VJKiqkbWtpQa7vU5UhTdemoTT29DrXvKfgRJi5Vcip10zE+mETt45jzlVjsZsdtU2pZNbSflVl9R/4HpDzOmXaLeyjKqrqUTYT9k9JTcor4tcVdEno3rTlD9keh59CMkpZX6n1PnkcWOk4GqefNO6ZO/kcWOk4GqefNO6ZO2HjPlL+1kbnw/muqOrd8nJrmxd8nJrmJ` )
+      ( `Go52yC5XOmRRNUzTukb34SemxaIt4tq03tKIpfOoPLa/5vjrI7pPWWOJT6sHsU6klb0o51Ny9DzqkIurN+S9S0EUgjSUEoIpBAEoIpBAEoIpBAEoIpBAEoIpBAHVq0vGpomY1K1MxDW9v/mc1FoI4kwQgi0EdBCCLQQBCCLQQBCPrjWKL9+m3XdptUy/h1cEEoIA6Hin` )
+      ( `F+87P5e8+GZg2ca3TVby7d6ZlbWlb3p4TWQRFJ8QeZsfLfO6iO6g7ZwKrldrZrm7Sjb1VWaYiI6KDqxY1G/wq1HSv7mL8SUnXSim/wAsehusorsm5SSWXtLyaoiiHMR0nntUu0+OtPqiXtZlo9FRo8Tv3r1VU+g4ev41rG1vSqbdKiq5Dct/Cg7+H21Z1syWFh9GLqrQ` )
+      ( `VPCbbyuW03Zu13vg27cz0b5VGBl3P9Pax+9KO7taaI5KYIqv2aeG5T+EsoVhFeJP0Lfbn/x011PKbJcCvG0qLlddMzusQo6JO1hadYuYli7Xtpmu3TVMPe34NDZfkW7mjxTRMzO60zweiTdx9R3HDs2otOaLdNLmeaDfKnawtYJ61l438MmVVrmdaTTw8Ly4nawdGwb1` )
+      ( `uaq71mzMSoiuImZ9O/JuxpGJTCjUrMR6Ij3nmZ1O/M71NFP4G7NyueUy+0UodxfRIk6VWXef3PNbBoUajTwq7T/M9XKjhOHsetW7WlUVUUU01VzVt6ohTUqp4ec2K+PV0l9zfLtZYiV0rZ6CyzpTctxw109p5jYrdt2cjUqrlW1iq5ERPOpq98HUOBonBlddJKldydvV` )
+      ( `aXw9Tk7dKrBZ4nq5z8aPnzPRTJdvJt3aZqoaiVwHFN/B8jV638jA7yp5Gn2aByrEbbZ1k1xwUWomfZpj+Z37mTTbTpmWcDE+Web1Ed1B18j5v4mu8uqicMP9MehRQowalniz6+G0/QntPP6/dpva3pkxExtanL9ExJ1Tiav540/pnvOWNzVdbW90ujO3FGChs3rqei8Z` )
+      ( `2/q6jNrUablyKNzmH6TmH1xf2mjpMftVXiaewp8D47L64q0aIX+tT3SdfFqizhWbdW/NFumJmPRBxdlvmeOtp7pOxHkY9X+RtqXVRWtN52uXoZY0YOtJeS9T6eF2uarsNXVsm1Vo+ZETLmzWt70EGrqfmzJ6qruKKF3UdSKfFFlS3goNmdi9+1a0O1TcrimZqqlT0nai` )
+      ( `/Yq4LtHtQeW0jzXZ6J75N0vubySrzWN76kKVtF04vO5HfhTDiYnoPP7B7NF/UdSt13abVM3IddXBHHOpj+Qo6Dj7Ft6nOmN6ZvzvwXUbzNvVbXDqVVLfFWCzxPceKcWf/mdnsj3mnnaRhWrcVU3rN+ZlTFNMOOyTl3b92i4qa5MRm3Y4drPTBk9ppS7y+yL1RqR1xZwq` )
+      ( `Ma3OzXIx4iaaJtxwT+7TJ2a9H5bd7tg4trIWzTIyKqXtbUb0erTB6KnVLE8amun8GarynaVHDSX6Y+W4jbVrqmpaL3vzNOrCzrcKJ28RzVPvOJqc3aNZwJu25pmJnemEz11rKsXuJciZ9MI87slU67pKl/rI/igjZWdNVs05bn57UyVzeTlDFSC2ry3mxVforoW/Enzj` )
+      ( `fO9cwse7xrNL54hGrc0e1O/brqon078Hmys68dmH9jYri2lxj9zzOv8Am+Osjuk9ZjcWPVg81snwLuLpsV1VU1UbpEb3DwSd/TL129Ebe1NMTRFVNS3pg3RUo0aKksfml6GSaTnUcWmsL1Ozh4NnJtzVcy7dmYlbWpb/AKeE+/inF+87P5e856CNTT4mMrJsUWL9Vui7` )
+      ( `TdphfDp4JPki0ESBCCLQQBCCLQQBCCLQQBCOlTpeNVREzqVqJmGt7e/M0EEcaYN+rS8amiZjUrUzENb2/wDmc1FoIJMEIItBHQQgi0EAQgi0EAQj641ii/fpt13abVMv4dXBBKCAOh4pxfvOz+XvPhmYNnGt01W8u3emZW1pW96eE1kERSfEHmbHy3zuojuoO2cCq5Xa` )
+      ( `2a5u0o29VVmmIiOig6sWNRv8KtR0r+5i/ElJ10opv8sehusorsm5SSWXtLyaoiiHMR0nntUu0+OtPqiXtZlo9FRo8Tv3r1VU+g4ev41rG1vSqbdKiq5Dct/Cg7+H21Z1syWFh9GLqrQVPCbbyuW03Zu13vg27cz0b5VGBl3P9Pax+9KO7taaI5KYIqv2aeG5T+EsoVhF` )
+      ( `eJP0Lfbn/wAdNdTymyXArxtKi5XXTM7rEKOiTtYWnWLmJYu17aZrt01TD3t+DQ2X5Fu5o8U0TMzutM8Hok3cfUdxw7NqLTmi3TS5nmg3yp2sLWCetZeN/DJlVa5nWk08PC8uODtYOjYN63NVd6zZmJURXETM+nfkjXdLxrOgZ9dGfZqmnHrmKaYjf+DO9wnJnU78zvU0` )
+      ( `U/gZ1e5VOkZcTP8Ao1dxVRr0o1IqC3rchUp1ZRbm/ua+xOPiG169XedqVHCcXY98HQsZbziZldMn2r49XSSur1KvNKO99SFG2zTi87jpTctxw109p5jYrdt2cjUqrlW1iq5ERPOpq98HUOBonBlddJKldydvVaXw9RO3SqwWeJ6uc/Gj58z0UyXbybd2maqGolcBxDoY` )
+      ( `PkavW/kYHeVPI0+zQOVYjbbOsmuOCi1Ez7NMfzO/cyabadMyzgYnyzzeojuoOvkfN/E13l1UThh/pj0KKFGDUs8WfXw2n6E9p5/X7tN7W9MmImNrU5fomJOqcTV/PGn9M95yxuarra3ul0Z24owUNm9dT0XjO39XUZtajTcuRRucw/Scw+uL+00dJj9qq8TT2FPgfHZf` )
+      ( `XFWjRC/1qe6Tr4tUWcKzbq35ot0xMx6IOLst8zx1tPdJ2I8jHq/yNtS6qK1pvO1y9DLGjB1pLyXqfTwu1zVdhq6tk2qtHzIiZc2a1vegg1dT82ZPVVdxRQu6jqRT4osqW8FBszsXv2rWh2qblcUzNVUqek7UX7FXBdo9qDy2kea7PRPfJul9zeSVeaxvfUhStounF53I` )
+      ( `78KYcTE9B5/YPZov6jqVuu7Tapm5Drq4I451MfyFHQcfYtvU50xvTN+d+C6jeZt6ra4dSqpb4qwWeJ7jxTiz/wDM7PZHvNPO0jCtW4qpvWb8zKmKaYcdknLu37tFxU1yYjNuxw7WemDJ7TSl3l9kXqjUjrizhUY1udmuRjxE00Tbjgn92mTs16Py273bBxbWQtmmRkVU` )
+      ( `va2o3o9WmD0VOqWJ41NdP4M1XlO0qOGkv0x8txG2rXVNS0XvfmadWFnW4UTt4jmqfecTU5u0azgTdtzTMTO9MJnrrWVYvcS5Ez6YR53ZKp13SVL/AFkfxQRsrOmq2actz89qZK5vJyhipBbV5bzYqv0V0LfiT5xvneuYWPd41ml88QjVuaPanft11UT6d+DzZWdeOzD+` )
+      ( `xsVxbS4x+55jX/N8dZHdJ63G4serB5vZPgXcXTYrqqpqo3SIccPBJ3tMvXb0Rt7U0xNEVU1LemDdFSjRoqSx+aXoZJpOdRxaawvU7OHg2cm3NVzLt2ZiVtalv+nhPv4pxfvOz+XvOegjU0+JjKybFFi/Vbou03aYXw6eCT5ItBEgQgi0EAQgi0EAQgi0EAQgi0EAWgjq` )
+      ( `qOaAo5oAOUgjqqOaAo5oAOUgjqqOaAo5oAOUgjqqOaAo5oAOUgjqqOaAo5oAOUgjqqOaAo5oAPz+K6bWz7IuVyqabcOf9lJ269Ws08Siqrp3jiap8us/qqP4aD68hR+IXE4TjGPwroXWtGMouT4s6tjUK79dUbSmmIjpOLrVU3NkOlbff+FPJ6YN/A49fQaGr/KHS/Wn` )
+      ( `vM9lWqSrPL3S6MtuKcYw1LeuqOzfmZty5NY2b3k5NblPMNZyNk3muOsjuk2qeJT0Grsm81x1kd0m1TxKeg31PdKfOXoUU/HnyXqVHDB2Djxwwdgws0M5+iQtKtx+9X/HUfSvj1dMk6PC02mP36/46iq+PV0yWV/FlzZXT7i5GDgaJwZXXSd84GicGV10mqh7tV/p6ldT` )
+      ( `xofPodQ38HyNXrfyNA38HyM+t/KDCaGcrE+Web1Ed1B18j5v4nJxPlnm9RHdQdbI4KTbe96H7Y9DNb7Jc31PicTV/PGn9M952+Q4mr+eNP6Z7xYeN8pf2s7c9z5rqjoH1xf2mjpPlHCfXF/aaOkxGk1tlvmeOtp7pOxHkY9X+Rx9lvmeOtp7pOzHkY9X+Rtq+6U+cvQy` )
+      ( `w8efJepqmrqfmzJ6qruNo1tT82ZPVVdxnoeLHmupbU7j5GhpHmuz0T3ybpp6R5qs9E98m4WXfvFTm+ooeFHkjp4/kKOg4+xfyeb/ANRJ2MfyFHQcfYvxM3/qJLKHutX+nqVVPGh8zqX/ACn4HzPpf8p+B8zCaThU/KjK6qO6k6RzaflRldVHdSdLkN973oftj0M9vslz` )
+      ( `fU2sDylfQc/WN/ZDpfrT3wdDA49fQaGr/KHS/WnvFh4z5S/tZy57nzXVHcuXblFDprmCKc+7HGimr8Be8nJrcpkjVqR2MudOL2o0dluXF7Roo2m1ndaZ4fRJ3NLvW68Kxapqddu1TFULgURB5rZN5rjrI7pPR7GIeTc6qO+D2IV5u3pp73L0MEqUVUm1uS9TfQR1VHNA` )
+      ( `Uc0FxUcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAcpBHVUc0BRzQAfn8V02tn2RcrlU024c/7KTt16tZp4lFVXTvHE1T5dZ/VUfw0H15` )
+      ( `Cj8QuJwnGMfhXQutaMZRcnxZ1bGoV366o2lNMRHScXWqpubIdK2+/wDCnk9MG/gcevoNDV/lDpfrT3meyrVJVnl7pdGW3FOMYalvXVHZvzM25cmsbN7ycmtynmGs5GybzXHWR3SbVPEp6DV2Tea46yO6Tap4lPQb6nulPnL0KIePPkvUqOGDc1bzRl9TV3GnHDBuat5o` )
+      ( `y+pq7pM1HxY80W1e4+R8dj/mLG9Wf4pPtXx6umT47H/MWN6s98n2r49XTJO794qc31IUPCjyRg4GicGV10nfOBonBlddJdQ92q/09SNTxofPodM6GD5Gr1v5HPOhg+Rn1v5QYTQzlYnyzzeojuoOvkfN/E5OJ8s83qI7qDrZHBSbb3vQ/bHoZrfZLm+p8Tiav540/pnv` )
+      ( `O3yHE1fzxp/TPeLDxvlL+1nbnufNdUdA+uL+00dJ8o4T64v7TR0mI0mtst8zx1tPdJ2I8jHq/wAjj7LfM8dbT3SdmPIx6v8AI21fdKfOXoZYePPkvU1TV1PzZk9VV3G0a2p+bMnqqu4z0PFjzXUtqdx8jQ0jzXZ6J75N009I81Weie+TcLLv3ipzfUUPCjyR08fyFHQc` )
+      ( `fYv5PN/6iTsY/kKOg4+xfiZv/USWUPdav9PUqqeND5nUv+U/A+Z9L/lPwPmYTScKn5UZXVR3UnSObT8qMrqo7qTpchvve9D9sehnt9kub6m1geUr6Dn6xv7IdL9ae+DoYHHr6DQ1f5Q6X6094sPGfKX9rOXPc+a6o7ly7coodNcwRTn3Y40U1fgL3k5NblMkatSOxlzp` )
+      ( `xe1Gjsty4vaNFG02s7rTPD6JO5pd63XhWLVNTrt2qYqhcCiIPNbJvNcdZHdJ6PYxDybnVR3wexCvN29NPe5ehglSiqk2tyXqb6COqo5oCjmguKjlII6qjmgKOaADlII6qjmgKOaADlII6qjmgKOaADlII6qjmgKOaADlII6qjmgKOaADxsbMNRmmJ3HG34oni1cs7/zh` )
+      ( `OzDUYpmdxxt6K54tXJO9844NPEp9W13iriVerd7zpw95h6pfyJsxXTbjdL9NuVE8E2N05+f8jqnndN42L/1dH/4kHojgAAOHQAAAAAAAAD8+1X5dZ/U0fw0H15D5ar8us/qqP4aD67y4Y7TD+JtKsv2robrKLdN4W9m1gcevoNDV/lDpfrT3m7h3KLdVU1V0xExyyc7V` ) ) ).
+
+    result = result && concat_lines_of( VALUE string_table(
+      ( `r1urX9MqiuJimqXMTwb5TYSXbPX+mX9rJ3UJaGzeuqO7e8nPSa3KfS7k2ZomIuUyfDdrb48GDSjxNPZz4M5eybzXHWR3SbVPEp6DT2SXKKtMiKaomd0juk3KZjaU78cBvqSXsdPXvl6GenCXbzWNy9S44YOucdw4347TpeF2PrIMLlHiaHTnwZ8NKhYER/6lz+OozXx6` )
+      ( `umT5adlWKcWaZuKYu3OSfp1FVX7U1TMVxwk6s49pLXvZGnTnorUyoOBonBlddJ3IvW/pHC0SYWTv/wCtJroSj7LV1/D1KalOfbQWHv6HVN/B8jPrfyg581Rzm3i5Nm1bmmutTtnwSYNOPE09lU+F/Q0MT5Z5vUR3UHXyOCk4eNkWqdl+Zdmr4E2IiJU/uHWvZVmuKdrW` )
+      ( `16JN19KOlDX+iPQy21ObUsJ959THIcTV/PGn9M95193tLjflJxtVuU16vgTTLUz3j8PlHttv6Zf2s7dU5qnrT2rqjpRwn1xf2mjpPjFUPhPpj3aKL9NVVSiJ5jFpx4mrsqnwv6Hw2W+Z462nuk7MeRj1f5HC2U5Nq7pUU0Vud1pngnmk60ZmPuURum/teaeY21ZR9jp6` )
+      ( `98vQyQpz7eaw9i9SDW1PzZk9VV3H13e19L8pNbUb1udNyYirfm1Vyegz0Jx7WOveupdVpT0H+V7DV0jzVZ6J75NyDS0mY8V2d/knvk3ImOcsu5x9oqa976nKFObpR1PYuh1MfyFHQcfYvxM3/qJOnYyrFNqmmbkRMRv7xyNjV+1bozNvXEO/MwW0JR9lra/h6lVWnPto` )
+      ( `LD39DsX/ACn4HzF2/aqrcVwiN2t/TgwaUeJp7OfBnFp+VGV1Ud1J0uQ5lFUTsnypid6bUd1J0nC4YPQvZLShr/THoZ7aEmpav1PqbeBx6+g0NX+UOl+tPebmHdt26qprqiImDn6tetVa/plVNcTFNUuebfOWEl2z1/pl/azl1CShrW9dUd295Oek1uU+t3Is1UKLlMz0` )
+      ( `nw3Sh8entMGkuJo0JcDlbJvNcdZHdJ6PYx+03Oqjvg83slrpq0yIiqJndI4J9EnpNjH7Tc348lHfB69NrsKPOXoYZxanU1bl6npQAbDIAAAAAAAAAAAAADzusa9q+BqNePiaHdy7NMRMXaaapiXHog5KSisstpUZVZaMeuOp6IHndH17V8/UaMfL0O7iWaomZu1U1REK` )
+      ( `PTB6IRkpLKFWjKlLRl1z0AAOlQAAAAAAAAAAAB+far8us/qaP4aD68h8tV+XWf1VH8NB9d5cMdph/E2lWX7V0N1lFum8LezawOPX0Ghq/wAodL9ae83cO5RbqqmqumImOWTnatet1a/plUVxMU1S5ieDfKbCS7Z6/wBMv7WTuoS0Nm9dUd295Oek1uU+l3JszRMRcpk+` )
+      ( `G7W3x4MGlHiaeznwZy9k3muOsjuk2qeJT0GnskuUVaZEU1RM7pHdJuUzG0p344DfUkvY6evfL0M9OEu3msbl6lxwwbereaMvqau6TTcON+O0++q5NmrSsqmLkTM2qojsM1CUe1jr3rqW1ac9B6nsZjY/5ixvVnvk+1fHq6ZNTQcmzRomPTVXETES4Xpk2Kr9qapmK44S` )
+      ( `d3KPtFTX+p9SNCnN0o6nsRUHA0Tgyuuk7kXrf0jhaJMLJ3/9aS6hKPstXX8PUhUpz7aCw9/Q6pv4PkZ9b+UHP20c5t4uTZtW5prrU7Z8EmDTjxNPZVPhf0NDE+Web1Ed1B18jgpOHjZFqnZfmXZq+BNiIiVP7h1r2VZrina1teiTdfSjpQ1/oj0MttTm1LCfefUxyHE1` )
+      ( `fzxp/TPedfd7S435ScbVblNer4E0y1M94/D5R7bb+mX9rO3VOap609q6o6UcJ9cX9po6T4xVD4T6Y92ii/TVVUoieYxaceJq7Kp8L+h8NlvmeOtp7pOzHkY9X+RwtlOTau6VFNFbndaZ4J5pOtGZj7lEbpv7XmnmNtWUfY6evfL0MkKc+3msPYvUg1tT82ZPVVdx9d3t` )
+      ( `fS/KTW1G9bnTcmIq35tVcnoM9Cce1jr3rqXVaU9B/lew1dI81Weie+Tcg0tJmPFdnf5J75NyJjnLLucfaKmve+pyhTm6UdT2LodTH8hR0HH2L8TN/wCok6djKsU2qaZuRExG/vHI2NX7VujM29cQ78zBbQlH2Wtr+HqVVac+2gsPf0Oxf8p+B8xdv2qq3FcIjdrf04MG` )
+      ( `lHiaeznwZxaflRldVHdSdLkOZRVE7J8qYnem1HdSdJwuGD0L2S0oa/0x6Ge2hJqWr9T6m3gcevoNDV/lDpfrT3m5h3bduqqa6oiJg5+rXrVWv6ZVTXExTVLnm3zlhJds9f6Zf2s5dQkoa1vXVHdveTnpNblPrdyLNVCi5TM9J8N0ofHp7TBpLiaNCXA5WybzXHWR3Sej` )
+      ( `2MftNzqo74PN7Ja6atMiIqif1kcE+iT0mxj9pub8eSjvg9em12FHnL0MM4tTqaty9T0oANhkAAAAAAAAABrahkV4mnZORbiJrtWqq6Yq4HEM2TR1rzJnf9PX3SAec/S7UNvtdxxlt9rxavovnJjZhqMxE7jjb8UTxauWd/5xxP8AV/8Aqf0kU8Wn1bfeSOCniU+ra7xV` )
+      ( `xKvVu9519rR9GOw+1mu1R8G5Zorplt0w9/hKKlWUY5jHPkSjFN62dLTeNi/9XR/+JB6I8lXaq2sXca5VNMS1E78Sl3bx8PCsj6+57ckKNzCssx+m9cyUoOO09oDxfhWR9fc9uR4VkfX3Pbku0iOD2gPF+FZH19z25HhWR9fc9uRpDB7QHi/Csj6+57cjwrI+vue3I0hg` )
+      ( `9oDxfhWR9fc9uR4VkfX3PbkaQwfOvHt5f/xLyrF2Jmiq1DUrgt0yejnY7p/0bkf7zxWJXXVssybk11TXFmFU5fBTB3N2vfXXPbkrv50O0jpwy9FdC61ddQehLCyzsfo3gf8Aqx/u/seX2S6ZYwtkGkWrU17W9ciKttL4aoje7Tcu5N+iImL9z25OFq1y5f1fT9vcqmaa` )
+      ( `nEzLW/EnLF2zrao41PoyVxK50Ncs611Pb/ozhfWX/aj3GP0Yw+S9f7Y9xxrORkXbkUeEXI9O2k2JoyeTKue1PvMejZv9KL+1u1+pmhsz0WxgaLTet3LlU7tTSqlzSdfC2O2MnAx79V+5FVy1TXMQlEzESed2U0340mN0vVV07rG9NUzySb2NVlWsW1b3ev4FERvVyt6D` )
+      ( `dOnau1gmljLx9smeNe5VaTTecL1O1Oxex9oudkGP0Xs/aa/Zg5W7ZX19z25I8Mv/AGi57UmPsLR7l9TR7Vd8X9DV0HFjP1rUtLqrminDu17WuIc1fDmOA9B+i1H2ur2P7njtIpyrGt5+TO6UUXaqlXE8b4R34u5kxExcvTE/vSX17Wz09SX1/wAldO8u1HvP6f4Ol+i1` )
+      ( `P2uf+P8Aueb2J6VGoXtRtbtue4XY39q29t6f3To7tl/WXu2ThbHbl23fzporrp21cOYmYe/UX0ba39nqpR1at74lVS7uHVhJy1rO5cD1/wCisfbP+3/cx+iv/vf+1/c5vhOR9fd9qTHhWR9fc9uTH7FbfD93/Jo9uuvi+y/g0LOlf55yNO3b/Sj9Ztf3aauBnov0Vn7Z` )
+      ( `/wBr+55Ci9c/S65c3Srb7TjOXxYO54VkfX3Pbk2XdpQk4Nx/St74Gehe3EVLEt73I6f6Kyv2yP8Aj/uec1/SpwNd0qzu26btXtXtUnVEc/pOh4VkfX3Pbk4et3rleq6fVVcqqmmuFMzMr4UCys6Ea2qO573wYuL24lDEpb1uXE9f+is/bI/4/wC4/RWftkf8f9zmeFZH` )
+      ( `19z25HhWR9fc9uTH7DbfD92aPb7n4vsv4NXZdok6fo8X/CN0/W00raLkn0nXw9jfhOFYv+F7XdbdNe13Npw+c85skv3bmmRTXdrqjdI3pqmeSToYeTfjCsRF65ERbp3ttPMbJ2dB2sE46k3vfkZ43twq0pKWtpbl5nZ/RX/3v/a/uamr7G4x9HzL3he23OzVUtzTUT6T` )
+      ( `4eE5H1932pNbUr+RVpmTFV25MTaqcTVPMZ6VnbqpFqO9b3/JbO+uXBpy+y/g+uxfRI1HQbN+cibe/VSto+Cek7EbFqftk/8AH/c8xsfvX7ek26aLlymNtUoiZiOE6fhGT9dd9qSd1a2zrzbjve9kaN5cqnFKWrC3L+DqRsWo+11ex/c85sS0qnUL2o2qrs0RYuwpiG3N` )
+      ( `X/ib05V+OG/c9uTibHrt21dzaqbldMVVxvxMw+H3llG3tlb1VjVq3+ZGpdXLqwbetZ3eR7L9FrP2mv2YM/ovY+03OyDlUXMu5Ttqbt2Y9eS48Nn/AFbn/IYuwtFuX1L/AGq74v6HMs6Xb/T3I0/dKtpuUfC5eJTJ6b9GMX6+7+XuPHW4v/pffq3SqK6bcTNW2lra0xw/` )
+      ( `idvdcn7Rc9uTZeU7XMNJLux6FFCtcpS0W9rOvGxjD5b17tj3Hmtkml2MHX9ItWq7lVN65EVbaYe/VEb296TcryMiiHu9yf8AfJw9WuXL+r6ft7lczTU4mamt+JOWMbVVfyrc+jO3FS6lD8z3rqe4jY1gx8+97Ue4zGxvAjluz/u/scOxkX7t2KKr92I9Fcm2q4jy96f9` )
+      ( `8mH/AGi/T9jR2l18ZobNdIxcHQ6btmK9tu1Mb9T3lJ6LQ8CxYwcfJt0zFy9YomuZnniJPJ7LNt4nh111fraeNVM8km7Teu2rFuii7cppppiIiKp3oR6ClQ7Cnox3yx5bDI3WdSelLcs/c9mDxfhWR9fc9uR4VkfX3PbklpFWD2gPF+FZH19z25HhWR9fc9uRpDB7QHi/` )
+      ( `Csj6+57cjwrI+vue3I0hg9oDxfhWR9fc9uR4VkfX3PbkaQwe0B4vwrI+vue3JtWt3pp3XIyLlFPNt5clNa5hRWZfTe+RKMHJ6j0t2/bszEV1KZ5D6nkL+dcuSqKppiOV78ny8KyPr7ntyco1KssyqLHBb/mJRitSPaHytX7d6ZiipzHIeQ8KyPr7ntyfWxnXLcquqaon` )
+      ( `le/ArVKscSprPFb/AJCMYvUz14PK3d3qp3THyLldHNt5cGr4VkfX3Pbk7RuYVlmP03rmJQcXrPaA8X4VkfX3PbkeFZH19z25LtIjg9oDxfhWR9fc9uR4VkfX3PbkaQwe0B4vwrI+vue3I8KyPr7ntyNIYPaA8X4VkfX3PbkeFZH19z25GkMHzrx7eX/8S8qxdiZoqtQ1` )
+      ( `K4LdMno52O6f9G5H+88ViV11bLMm5NdU1xZhVOXwUwdzdr311z25K7+dDtI6cMvRXQutXXUHoSwss7H6N4H/AKsf7v7Hl9kumWMLZBpFq1Ne1vXIirbS+GqI3u03LuTfoiJi/c9uThatcuX9X0/b3KpmmpxMy1vxJyxds62qONT6MlcSudDXLOtdT2/6M4X1l/2o9xj9` )
+      ( `GMPkvX+2PccazkZF25FHhFyPTtpNiaMnkyrntT7zHo2b/Si/tbtfqZobM9FsYGi03rdy5VO7U0qpc0nXwtjtjJwMe/VfuRVctU1zEJRMxEnndlNN+NJjdL1VdO6xvTVM8km9jVZVrFtW93r+BREb1creg3Tp2rtYJpYy8fbJnjWuVWk03nC9TtTsXsfaLnZBpaxsctY+` )
+      ( `jZl6MiuZt2K6lNMb6iTW3bK+vue3Jp6llXqtNyaZv3JibVUTE1Tv7xRRo2naRaS2reW1Lm60Gm39DY2LaLRqOg2b9V+qidtVSopfBJ1/0Wo+11ex/c8xoF69a0m3TF2uiJmqYiKpjlOrF3MmImLl6Yn96Sy6trV15tpZy9/mQo3dzGnFJ6sLcdL9Fqftc/8AH/c83sT0` )
+      ( `qNQvaja3bc9wuxv7Vt7b0/unR3bL+svdsnC2O3Ltu/nTRXXTtq4cxMw9+oto21v7PVSjq1b3xIVLu4dWEnLWs7lwPX/orH2z/t/3Mfor/wC9/wC1/c5vhOR9fd9qTHhWR9fc9uTH7FbfD93/ACaPbrr4vsv4NCzpX+ecjTt2/wBKP1m1/dpq4Gei/RWftn/a/ueQovXP` )
+      ( `0uuXN0q2+04zl8WDueFZH19z25Nl3aUJODcf0re+BnoXtxFSxLe9yOn+isr9sj/j/uec1/SpwNd0qzu26btXtXtUnVEc/pOh4VkfX3Pbk4et3rleq6fVVcqqmmuFMzMr4UCys6Ea2qO573wYuL24lDEpb1uXE9f+is/bI/4/7j9FZ+2R/wAf9zmeFZH19z25HhWR9fc9` )
+      ( `uTH7DbfD92aPb7n4vsv4NXZfok6fo1N/wjdP1tNK2i5J9J18PY34ThWL/he13W3TXtdzacPnPObJL925pkU13a6o3SN6apnkk6GHk34wrEReuREW6d7bTzGydnQdrBOOpN735GeN7cKtKSlraW5eZ2f0V/8Ae/8Aa/uamr7G4x9HzL3he23OzVUtzTUT6T4eE5H1932p` )
+      ( `NbUr+RVpmTFV25MTaqcTVPMZ6VnbqpFqO9b3/JbO+uXBpy+y/g+uxfRI1HQbN+cibe/VSto+Cek7EbFqftk/8f8Ac8xsfvX7ek26aLlymNtUoiZiOE6fhGT9dd9qSd1a2zrzbjve9kaN5cqnFKWrC3L+DqRsWo+11ex/c85sS0qnUL2o2qrs0RYuwpiG3NX/AIm9OVfj` )
+      ( `hv3Pbk4mx67dtXc2qm5XTFVcb8TMPh95ZRt7ZW9VY1at/mRqXVy6sG3rWd3key/Raz9pr9mDP6L2PtNzsg5VFzLuU7am7dmPXkuPDZ/1bn/IYuwtFuX1L/arvi/ocyzpdv8AT3I0/dKtpuUfC5eJTJ6b9GMX6+7+XuPHW4v/AKX36t0qium3EzVtpa2tMcP4nb3XJ+0X` )
+      ( `Pbk2XlO1zDSS7sehRQrXKUtFvazrxsYw+W9e7Y9x5rZJpdjB1/SLVqu5VTeuRFW2mHv1RG9vek3K8jIoh7vcn/fJw9WuXL+r6ft7lczTU4mamt+JOWMbVVfyrc+jO3FS6lD8z3rqe4jY1gx8+97Ue4zGxvAjluz/ALv7HDsZF+7diiq/diPRXJtquI8ven/fJh/2i/T9` )
+      ( `jR2l18ZobNdIxcHQqbtmK9tu1Mb9T3lJ6LQ8CxYwcfJt0zFy9YomuZnniJPJ7LNt4nh111fraeNVM8km7Teu2rFuii7cppppiIiKp3oR6ClQ7Cnox3yx5bDI3WdSelLcs/c9mDxfhWR9fc9uR4VkfX3PbklpFWD2gPF+FZH19z25HhWR9fc9uRpDB7QHi/Csj6+57cjw` )
+      ( `rI+vue3I0hg9oDxfhWR9fc9uR4VkfX3PbkaQwe0NHWvMmd/09fdJ5nwrI+vue3Js0U3ZtTVlX64tzCmiap+EU1rmFFZl9N75EowcnqPOf6v/ANT+kini0+rb7zu37lq5Kt2aKKYnh2sOT47Sj6MdhOnVlKOZRx5EXFJ6mGGYYZ06fS1ers1baipejnNpWc2HCt3ubkk0` )
+      ( `WGpcSZa1spvTi9GXH+eKJxnjU9aPpct12qtrXCnvIZs28umuncsmNtTyVcsE3sSqindLU7pbnljkIQuXGSp11h8dz5fwyThlZifBhmGGbSoywzDDAMsMwwwDnYXyoyupj+k7ZxMH5T5XUx/SdsyfiXix/bHoarTw3zZ8r/Fg4moed8Hpk7d/iwcTUPO+D0yQ/D/F+Uuj` )
+      ( `J3Ph/NdUdvD/AGiOiTo8hzsP9ojok6PIYDQzibLPM8dbT3SbtHEp6DS2WeZ462nuk3aOJT0G6r7pT5y9DNDx58l6mTUNs1DEjUj52N6ifXr/AIpO1a8jR6sHGtb1M+tV3ydm15Gj1YJT7zIrYipPN7H+DM6+T0knm9j/AAZnXya6HutX+nqZ6njQ+Z2DXv8AHjoNg17/` )
+      ( `AB46DCjSjj2PlJk9VH9J6DA4a/w/mefsfKPJ6qP6T0GBw1/h/M333eh+2PQz2/dlzfU3FHMcDXIjx7pm9yz3wd84GuefdM6Z7xYeM+Uv7Wcue5811R0ibvk5LIu+TkwGk4ev+b46yO6TqWONb/A5ev8Am+Osjuk6ljjW/wADfV90p85ehnh48+S9Tr8pqat5oy+pq7jb` ) ) ).
+
+    result = result && concat_lines_of( VALUE string_table(
+      ( `5TU1bzRl9TV3Gah4sea6llTuPkc/RPM+P0T3yb5oaJ5nx+ie+TfJ3fvFTm+pyh4UeSNW55SrpOTofFyetk61zylXScnQ+Lk9bJdQ91q/09SFTxofPoelwv2eOmT7wfDC/Z46ZPvBgLzz1HywzOpjuoOqcqj5YZnUx3UHVN193oftj0M9vslzfU+V/iwcTUPO+D0ydu/x` )
+      ( `YOJqHnfB6ZO/h/i/KXRnbnw/muqO3h/tEdEnR5DnYf7RHRJ0eQwGhnE2WeZ462nuk2avJU9BrbLPM8dbT3SbNfkqD1I+BR5y9DFLxKnJepDDMMM0mcywzDDAMsMwwwDLLt267tW1ohz3H0sYlVdO6XZ3O3HLPKVcy6aKdyxo2tPLVyyYp3LlJ06Cy+O5c/4RaoYWZH0V` )
+      ( `nCjfVy9zckGrdvV3qttXU/RzHzblzIZOjbKD05PSlx/jgiMp51LUjLDMMM1EDLDMMMA+lq9XZq21FS9HObSs5sOFbvc3JJosNS4ky1rZTenF6MuP88UTjPGp60fS5brtVbWuFPeQzZt5dNdO5ZMbankq5YJvYlVFO6Wp3S3PLHIQhcuMlTrrD47ny/hknDKzE+DDMMM2` )
+      ( `lRlhmGGAZYZhhgHOwvlRldTH9J2ziYPynyupj+k7Zk/EvFj+2PQ1Wnhvmz5X+LBxNQ874PTJ27/Fg4moed8Hpkh+H+L8pdGTufD+a6o7eH+0R0SdHkOdh/tEdEnR5DAaGcTZZ5njrae6Tdo4lPQaWyzzPHW090m7RxKeg3VfdKfOXoZoePPkvUyc3P8AN+R1dXcdI5uf` )
+      ( `5vyOrq7jPb+LHmi6p3HyPlpHmux0T3yeiteRo9WDzukea7PRPfJ6K15Gj1YJ3fvFTm+pGj4UeS6FSeb2P8GZ18npJPN7H+DM6+S2h7rV/p6ldTxofM7Br3+PHQbBr3+PHQYUaUcex8pMnqo/pPQYHDX+H8zz9j5R5PVR/SegwOGv8P5m++70P2x6Ge37sub6m4o5jga5` )
+      ( `EePdM3uWe+DvnA1zz7pnTPeLDxnyl/azlz3PmuqOkTd8nJZF3ycmA0nD1/zfHWR3SdSxxrf4HL1/zfHWR3SdSxxrf4G+r7pT5y9DPDx58l6nX5TU1bzRl9TV3G3ympq3mjL6mruM1DxY811LKncfI5+ieZ8fonvk3zQ0TzPj9E98m+Tu/eKnN9TlDwo8katzylXScnQ+` )
+      ( `Lk9bJ1rnlKuk5Oh8XJ62S6h7rV/p6kKnjQ+fQ9Lhfs8dMn3g+GF+zx0yfeDAXnnqPlhmdTHdQdU5VHywzOpjuoOqbr7vQ/bHoZ7fZLm+p8r/ABYOJqHnfB6ZO3f4sHE1Dzvg9Mnfw/xflLoztz4fzXVHbw/2iOiTo8hzsP8AaI6JOjyGA0M4myzzPHW090mzV5KnoNbZ` )
+      ( `Z5njrae6TZr8lQepHwKPOXoYpeJU5L1IYZhhmkzmWGYYYBlhmGGAZZdu3Xdq2tEOe4+ljEqrp3S7O5245Z5SrmXTRTuWNG1p5auWTFO5cpOnQWXx3Ln/AAi1QwsyPorOFG+rl7m5INW7ervVbaup+jmPm3LmQydG2UHpyelLj/HBEZTzqWpGWGYYZqIEsMwwwDLDMMMA` )
+      ( `yz62Mm5YqdE73LTPBJ8WGQnCNSOjJZR1Np5RvzRYzYdqYt3eWmeCTUuW67VW1rpmJPnEzEuN6Tct5tNdG5ZVO3p+lywYtCtb9z80eG9cnv5MszGe3UzUYZtXcKdrumPVutHo4YNQ1Uq0KqzB/wCOZCUXHaZYZhhlxE1LWLdtatdzKa6drXRtYjl5Pcb8ZNUcal9B82GZ` )
+      ( `rmg68tLSw8Y+hpoV1SjouKa+59Ll6iumE46Tkahv6vg9MnSUTyGrkYW75di/Fza7lPAuEha0qlGq3LDWH0eC2tUo1IYjlPK6nTw/2iOiTo8hxrdy5aq21M78GzTqNcQq6Ino3jzJSce+mjaqOn3Gn8zU2WeZ462nuk3aOJT0HL2S5dF/SYoimqKt1id/ok6Vu7RNFKqj` )
+      ( `gN1SSdnTw98vQxxpzjXmmty9SzUNvkNQyIvJt8E9M952LXkaPVg49PB+M9517XkaPVg7Lac3Fyeb2P8ABmdfJ6STzex/gzOvk2UPdav9PUzVPGh8zsGvf48dBsGvf48dBhRpRx7Hyjyeqj+k9BgcNf4fzPP2PlHk9VH9J6DA4a/w/mb77vQ/bHoZ7fuy5vqbhwNc8+6Z` )
+      ( `0z3nfOBrnn3TOme85YeM+Uv7Wcue5811R0yLvk5LIu+Tkwmk4ev+b46yO6TqWONb/A5ev+b46yO6TqWONb/A31fdKfOXoZ4ePPkvU6/Kamreacvqa+42+U1NW805fU19xmoeLHmupZU7j5HP0TzPj9E98m+aGieZ8fonvk3yd37xU5vqcoeFHkjVueUq6Tk6HxcnrZOt` )
+      ( `c8pV0nJ0Pi5PWyXUPdav9PUhU8aHz6HpcL9njpk+8Hwwv2eOmT7wYC889R8sMzqY7qDqnIprpp2XZkzVC3GN/wDCg6M5NuOBz0QbL+SUoZf6Y9Cq1pzkpYW99TN/iwcTUPO+D0ydW5f28KKUc7Lxr17Pxr1MRNNufhb6I2FWPa/KXRlt1QlGn+bVrXVHWxZim/EzMRCn` )
+      ( `fk2682xRHH20/u75y1zyZUFUbevPdjmSlVt4bZN8j47ILtzOwIs2LNVU7pFXp5T70111Uxtp5OABnowpNQhGTzotv64/gwzrJyk4xxnC47DLDMMMvM5lhmOE27WFO13TIq3Kj08MlNWtCkszf8vkSjFy2Hwt267tW1opmZNuKLGFDuzFy7yUxwQRczaaKNyxadpT9Llk` )
+      ( `05mZlzvyZdCtcd/8seG983u5InmMNmtn2v5Ny/U653uSmOCD5MwwzbCEacdGKwittt5ZlhmGGTOGWGYYYBlhmGGAZYZhhgGWfWxk3LFTone5aZ4JPiwyE4RqR0ZLKOptPKN+aLGbDtTFu7y0zwSaly3Xaq2tdMxJ84mYlxvSblvNpro3LKp29P0uWDFoVrfufmjw3rk9` )
+      ( `/JlmYz26majDNq7hTtd0x6t1o9HDBqGqlWhVWYP/ABzISi47TLDMMMuImpaxbtrVruZTXTta6NrEcvJ7jfjJqjjUvoPmwzNc0HXlpaWHjH0NNCuqUdFxTX3PpcvUV0wnHScjUN/V8Hpk6SieQ1cjC3fLsX4ubXcp4FwkLWlUo1W5Yaw+jwW1qlGpDEcp5XU6eH+0R0Sd` )
+      ( `HkONbuXLVW2pnfg2adRriFXRE9G8eZKTj300bVR0+40/mamyzzPHW090m7RxKeg5eyXLov6TFEU1RO6xO/0SdK3domilVRwG6pJOzp4e+XoY405xrzTW5epZzc/zfkdXV3HS5DmZ/m/I6uruKbfxY811J1O5LkfPSPNdnonvk9Fa8jR6sHndI812eie+T0NryNHqwTu/` )
+      ( `eKnN9SNHwo8l0Lk83sf4Mzr5PSSeb2P8GZ18ltD3Wr/T1K6njQ+Z2DXv8eOg2DXv8eOgwo0nHsfKPJ6qP6T0GBw1/h/M8/Y+UeT1Uf0noMDhr/D+Zvvu9D9sehnt+7Lm+puHA1zz7pnTPed84GuefdM6Z7zlh4z5S/tZy57nzXVHTIu+Tksi75OTCaTh6/5vjrI7pOpY` )
+      ( `41v8Dl6/5vjrI7pOpY41v8DfV90p85ehnh48+S9Tr8pqat5py+pr7jb5TU1bzTl9TX3Gah4sea6llTuPkc/RPM+P0T3yb5oaJ5nx+ie+TfJ3fvFTm+pyh4UeSNW55SrpOTofFyetk61zylXScnQ+Lk9bJdQ91q/09SFTxofPoelwv2eOmT7wfDC/Z46ZPvBgLzz1Hywz` )
+      ( `OpjuoOqcimumnZdmTNULcY3/AMKDozk244HPRBsv5JShl/pj0KrWnOSlhb31M3+LBxNQ874PTJ1bl/bwopRzsvGvXs/GvUxE025+FvojYVY9r8pdGW3VCUaf5tWtdUdbFmKb8TMxEKd+TbrzbFEcfbT+7vnLXPJlQVRt6892OZKVW3htk3yPjsgu3M7AizYs1VTukT6e` )
+      ( `U+9NddVMbaeTgAZ6MKTUIRk86Lb+uP4MM6ycpOMcZwuOwywzDDLzOZYZjhNu1hTtd0yKtyo9PDJTVrQpLM3/AC+RKMXLYfC3bru1bWimZk24osYUO7MXLvJTHBBFzNpoo3LFp2lP0uWTTmZmXO/Jl0K1x3/yx4b3ze7kieYw2a2fa/k3L9Trne5KY4IPkzDDNsIRpx0Y` )
+      ( `rCK223lmWGYYZM4ZYZhhgEsMwwwDLDMMMAywzDDAMsMwwwD62b9yxVtrdUxzxySbe642bCuxuV36UcEnPYZlq20Kj01qlxW3/PzJxm1q3GxfxLuPvzG2p+lHAfBn3x827Y+DE7aj6NR99zxMzyVW43Z+bPBJV29WjqrLK+Jeq3EtGMu79DRYZ9L+Ndx5VymVzxwSfJmy` )
+      ( `E4zWlF5RW008MywzDDJnDLDMMM4D55ONayrW53YmaW96UfRREKAwyupRp1IqMlqRdTr1actKL1iHHBKMurnMMMyOwp/pbRrX4hU/Wk/kKapj8zct6jtaaaZt8ERDiTTYKpWNT9M/sWK9ovvU/ozoxqNqeGmqPwOHoF2imnLcp3pmDaPjjYtvFiuLc1Tt6ttO2kup0q0K` )
+      ( `FSDw28Y+T1lU6lvOrCSyks5OpF23Pz4PjeqpmqFMTvc5rgxdlcLbD7mtStXsn9jQsfKPJ6qP6T0Gn8Nz8DhW8W5Rqt3KmadpXRtYh7/J7jdiZjglGu9dSUoaMW/yx+uDPbQpYlmaX5n1O4cDXPPumdM959NvX9KrtNHMs372oYt2mJqotz8KZq4Dli5xrNyi1ql0Yuqd` )
+      ( `Ps/yzT1rqjukXfJyaW2q+lPaNtPPJh/1fgf0NXZ0v+xfU0Nf83x1kd0nUs8a3+BztUxrmXixbtRE1baJ35Rt071MRzQb6jqO1ppR15lq+hlhCkq88zWMLX9Tt7rbjhrpj8TS1W/anSsqmLlMzNqpKfQaJF63F6zXamVFdMwyijCuqkW4asosqezaDWnrxwM6Neop0ixE` )
+      ( `zvxE8npk3ZyaOaZOfjWIxseizFU1RTyyfUtuKFepXnKOMNvH1K6VW2hSipZbwj6V3NtVMxHCcrRapinJ62TpGIiI4IiC6lQqRozpyl3sfLBXUuKLqRnGOzO3fk+tORepp2tNcxHoJqrrr41cz0ySwytfh8P1Nsk/xCa7kUjXow4oz7mXt5ma6drNK4OD3GzvGGGbHShJ` )
+      ( `ptZwkvkthk7errSljLz9TIZhhliWNhU23tMsMwwzpwywzDPrYxruRKt0yueeCCE5xgtKTwjqTbwj5s+9jDu39+I2tP0p4D77niYflat2ux82OCD4ZGbdv70ztaPo0mPt6tbVRWF8T9FvLNGMe99DY3XGwt61G63fpTwQal2/cv1ba5VM80ckHyYZbStoU3pvXLi9v+CM` )
+      ( `pt6txlhmGGaiBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAfWzfuWKttbqmOeOSTb3XGzYV2Nyu/Sjgk57DMtW2hUemtUuK2/5+ZOM2tW42L+Jdx9+Y21P0o4D4M++Pm3bHwYnbUfRqPvueJmeSq3G7PzZ4JKu3q0dVZZXxL1W4loxl3foaLDPpfxruPKu` )
+      ( `UyueOCT5M2QnGa0ovKK2mnhmWGYYZM4ZYZhhnAfPJxrWVa3O7EzS3vSj6KIhQGGV1KNOpFRktSLqderTlpResQ44JR8c3bTg34hzM253vwPswzPGypwmpxbWDS7+pKLjNJ58jV0uaqNOs01RMTETvTHpk61vUdrTTTNvgiIcSabBCva1KlSVSMtrb+pKldUYwUJQ2LG0` )
+      ( `6Majanhpqj8Dh6Bdoppy3Kd6Zg2j442LbxYri3NU7erbTtpO06VaFCpB4beMfJ6zk6lvOrCSyks5OpF23Pz4PjeqpmqFMTvc5rgxdlcLbD7mtStXsn9jQsfKPJ6qP6T0Gn8Nz8DhW8W5Rqt3KmadpXRtYh7/ACe43YmY4JRrvXUlKGjFv8sfrgz20KWJZml+Z9TuHA1z` )
+      ( `z7pnTPefTb1/Sq7TRzLN+9qGLdpiaqLc/CmauA5YucazcotapdGLqnT7P8s09a6o7pF3ycmltqvpT2jbTzyYf9X4H9DV2dL/ALF9TQ1/zfHWR3SdSzxrf4HO1TGuZeLFu1ETVtonflG3TvUxHNBvqOo7WmlHXmWr6GWEKSrzzNYwtf1O3utuOGumPxNLVb9qdKyqYuUz` )
+      ( `M2qkp9BokXrcXrNdqZUV0zDKKMK6qRbhqyiyp7NoNaevHAzo16inSLETO/ETyemTdnJo5pk5+NYjGx6LMVTVFPLJ9S24oV6leco4w28fUrpVbaFKKllvCPpXc21UzEcJytFqmKcnrZOkYiIjgiILqVCpGjOnKXex8sFdS4oupGcY7M7d+T605F6mna01zEegmquuvjVz` )
+      ( `PTJLDK1+Hw/U2yT/ABCa7kUjXow4oz7mXt5ma6drNK4OD3GzvGGGbHShJptZwkvkthk7errSljLz9TIZhhliWNhU23tMsMwwzpwywzDPrYxruRKt0yueeCCE5xgtKTwjqTbwj5s+9jDu39+I2tP0p4D77niYflat2ux82OCD4ZGbdv70ztaPo0mPt6tbVRWF8T9FvLNG` )
+      ( `Me99DY3XGwt61G63fpTwQal2/cv1ba5VM80ckHyYZbStoU3pvXLi9v8AgjKbercZYZhhmogZYZhhgGWGYYYBlhmGGASwzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMA27GoXbUbWtXKPo1H23LDy9+zXuNyfmzwSc5hmOdpHS06b0X5eq2MsVR4xLWjYv4l/H49Hwfp` )
+      ( `RvwfBmxY1C/Y3ttt6fo1b59tvgZfHpnHuc8cBHtq1LxY5XGPqtv0yd0Yy7r+posM27um3qI21qYu08k08JqVRVTKqiYmOSYNFKvTqrMJZISjKO1BhmGGXETLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMM` )
+      ( `AywxTE1SqYmZnkiDbtaberjbXZi1TyzVwlNWvTpLM5YJRjKWxGoz72MS/kb9FCp+lO9BsbpgYnEpm/cjlngPhf1C/f3tttKfo07xn7avV8KOFxl6Lb9cE9GMe8/obG5YeHv3q92uR82OCD439Qu3Y2tCt0fRpNRhkoWkc6dR6UvP0WxHHUeMR1IywzDDNhWZYZhhgGWG` )
+      ( `YYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBt2NQu2o2tauUfRqPtuWHl79mvcbk/Nngk5zDMc7SOlp03ovy9VsZYqjxiWtGxfxL+Px6Pg/Sjfg+DNixqF+xvbbb0/Rq3z7bfAy+PTOPc544CPbVqXixyuMfVbfpk7oxl3X9TRYZt3d` )
+      ( `NvURtrUxdp5Jp4TUqiqmVVExMckwaKVenVWYSyQlGUdqDDMMMuImWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhimJqlUxMzPJEG3a029XG2uzFqnlmrhKatenSWZywSjGUtiNRn3sYl/I36KFT9Kd6` )
+      ( `DY3TAxOJTN+5HLPAfC/qF+/vbbaU/Rp3jP21er4UcLjL0W364J6MY95/Q2Nyw8PfvV7tcj5scEHxv6hduxtaFbo+jSajDJQtI506j0pefotiOOo8YjqRlhmGGbCsywzDDAMsMwwwDLDMMMAywzDDAMsMwwwCWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYB` )
+      ( `lhmGGAfW1kXbEu3cmn0RwG5TqdNyNrlWKbkc8cJzmGZqttSqvMlr47H9ScZyjsZ0fBsHI8hf3Kqfm1nyu6blWt+KIrjnplmmz62sq/Z8ndqiOZ73YVdjcU/DnlcJfytZLSg9q+hFUVUyqomJ5pMM3qdVqrja5Fi3djoMvTL/AAxXYq/L+Y9oqw8Sm/lr/wA/YaEXsZoM` ) ) ).
+
+    result = result && concat_lines_of( VALUE string_table(
+      ( `M3/FdNzfx8q3c9Enxr03Lt/6W2jnplk43tvJ40sPz1dTjpzW41mGZrt125VdFVPTCJZqTTWUVmWGYYZ0GWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhlUW67kqiiqrohnG0llgwwzZt6bl3P9Laxz1Sj7eK6be/kZVu36IMsry3i8aWX5a+hYqc3uNBmaYqqlUxMzzQ` )
+      ( `bz0yxwRXfq/L+RidVqoja49i3ajoI+0VZ+HTfz1f5+x3QitrItabk3N+aIojnrlH18Hwcfy9/dao+bQad3Kv3vKXapjme92HyZzsbip4k8LhH+Xr6DSgti+p0atTpt0zTi2Kbcc88Jp3ci7el3Lk1dPAfJhltK2pUnmK18dr+pGU5S2sywzDDNJAywzDDAMsMwwwDLDM` )
+      ( `MMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMA+trIu2Jdu5NPojgNynU6bkbXKsU3I544TnMMzVbalVeZLXx2P6k4zlHYzo+DYOR5C/uVU/NrPld03Ktb8URXHPTLNNn1tZV+z5O7VEcz3uwq7G4p+HPK4S/la` )
+      ( `yWlB7V9CKoqplVRMTzSYZvU6rVXG1yLFu7HQZemX+GK7FX5fzHtFWHiU38tf+fsNCL2M0GGb/ium5v4+VbueiT416bl2/wDS20c9MsnG9t5PGlh+erqcdOa3GswzNduu3Kroqp6YRLNSaayisywzDDOgywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMqi3XclUUVVdE` )
+      ( `M42kssGGGbNvTcu5/pbWOeqUfbxXTb38jKt2/RBlleW8XjSy/LX0LFTm9xoMzTFVUqmJmeaDeemWOCK79X5fyMTqtVEbXHsW7UdBH2irPw6b+er/AD9juhFbWRa03Jub80RRHPXKPr4Pg4/l7+61R82g07uVfveUu1THM97sPkznY3FTxJ4XCP8AL19BpQWxfU6NWp02` )
+      ( `6ZpxbFNuOeeE07uRdvS7lyaungPkwy2lbUqTzFa+O1/UjKcpbWZYZhhmkgZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgEsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMApo+tvMybfFvVx6JlnwYZCUIzWJLJ` )
+      ( `1NrYb9Gr5VO9VtK49NPuL8ZY9flcKiZ54XuOawzM7G3etRxyyuhPtZ8To7rpdzhs3Lc+if7mdx0uvi5NdPomP7HNYZz2THdqSXzz1yd7TikdLwDDq4mfRHSvePFdM8XMtSc1hjsK62VX9ENOHwnS8UXJ4t+1P4jxNkcly1P4z7jmsMdjc/8Ab/6/5GlD4fudLxNkRw3L` )
+      ( `UfjPuHii5HGv2o/E5rDHY3P/AG/+v+RpQ+H7nS8V0xxsy1A8Aw6ePn0T0L3nNYY7Cu9tV/RDTh8J0tx0ujjZNyr0RH9jG66Xb4LNy5Ppn+5zmGPZM96pJ/PHTA7TgkdLxlj0eSwqInnle4ivV8qrep2lEfu0+80GGdVjbrW4555fU52s+J968zJuca9XPoiUfJslhmmM` )
+      ( `IwWIrBBtvaZYZhhkzhlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBTR9beZk2+Lerj0TLPgwyEoRmsSWTqbWw36NXyqd6raVx6afcX` )
+      ( `4yx6/K4VEzzwvcc1hmZ2Nu9ajjlldCfaz4nR3XS7nDZuW59E/wBzO46XXxcmun0TH9jmsM57Jju1JL5565O9pxSOl4Bh1cTPojpXvHiumeLmWpOawx2FdbKr+iGnD4TpeKLk8W/an8R4myOS5an8Z9xzWGOxuf8At/8AX/I0ofD9zpeJsiOG5aj8Z9w8UXI41+1H4nNY` )
+      ( `Y7G5/wC3/wBf8jSh8P3Ol4rpjjZlqB4Bh08fPonoXvOawx2Fd7ar+iGnD4TpbjpdHGyblXoiP7GN10u3wWblyfTP9znMMeyZ71ST+eOmB2nBI6XjLHo8lhURPPK9xFer5VW9TtKI/dp95oMM6rG3Wtxzzy+pztZ8T715mTc416ufREo+TZLDNMYRgsRWCDbe0ywzDDJn` )
+      ( `DLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhm` )
+      ( `GGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgG` )
+      ( `WGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGASwzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMM` )
+      ( `MAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMs` )
+      ( `MwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAJYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYY` )
+      ( `BlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZ` )
+      ( `hhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgGWGYYYBlhmGGAZYZhhgEsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwD` )
+      ( `LDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzD` )
+      ( `DAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDLDMMMAywzDDAMsMwwwDDDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJAB` )
+      ( `TDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJABTDJAB` )
+      ( `TDJABhhksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphk` )
+      ( `sMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAphksMAwwyWGAUwyWG` )
+      ( `AUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAU` )
+      ( `wyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAUwyWGAYYZLDAKYZLDAKYZLDAKYZLDAKYZ` )
+      ( `LDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLD` )
+      ( `AKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAKYZLDAMMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgF` )
+      ( `MMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMM` )
+      ( `lhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgFMMlhgH//2Q==` ) ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.

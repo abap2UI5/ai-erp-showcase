@@ -1,2 +1,59 @@
 # ai-erp-showcase
-From 3D warehouses to mobile scanners. See how far AI can push ABAP and abap2UI5.
+
+**From 3D warehouses to mobile scanners. See how far AI can push ABAP and abap2UI5.**
+
+Explore AI-generated business apps with simulated data. The browser build runs
+in the visitor's tab. All 53 business services use in-memory simulations. A URL parameter cannot switch them to a live backend.
+
+Start with **Start guided tour** to explore the digital twin, workflow designer and supply chain in one simulation. Open a featured demo directly to try just one scene.
+
+Choose **Technology demos** on the start page or use `?app_start=zcerp_cl_99_lab`.
+Try closing Hamburg in Supply chain, advancing one hour and rewinding the decision in Time machine.
+**Shipping labels** opens the parcel designer on sample delivery 80013001.
+See the [walkthrough and control inventory](docs/control-coverage.md).
+
+On the [start page](docs/start.png) (`?app_start=zcerp_cl_99_app_start`), choose **Business apps** to see all visible entries or select a module. Enter a keyword or module code in the search field and press Enter. The default catalog has 92 entries across 10 modules. Several entries use the same mobile app with different start parameters.
+
+Choose **ABAP Code** inside an app or in the Demo Lab to open its ABAP class on GitHub in a new tab. Scanner processes share one entry class.
+
+## Modules
+
+| Folder | Module | Content | State |
+|---|---|---|---|
+| `src/01` | [cloud-ewm](src/01/README.md) | Extended Warehouse Management: warehouse monitor (in 3D as well), high rack in 3D, work queue, resources, warehouse network on a map, warehouse stock, performance and key figures, warehouse analysis, mobile EWM solution, packing station, signed delivery note, vertical lifts | built |
+| `src/02` | [cloud-sd](src/02/README.md) | Sales and Distribution: order overview, delivery rework, packing table (each with its document flow), parcel carrier with a map of the shipments, order board (Kanban), delivery note and invoice (PDF with payment QR code), sales analysis, shipment cockpit, loading a shipment with the scanner | built |
+| `src/03` | [cloud-im](src/03/README.md) | Inventory Management: the stock overview, transfer and free goods movement, material documents, stock monitor, physical inventory | built |
+| `src/04` | [cloud-mm](src/04/README.md) | Materials Management: requisitions in bulk, purchase orders with their PDF, open items, copies of orders and scheduling agreements, EDI schedule lines, invoice verification with a payment QR code, purchasing analysis, material master and classification | built |
+| `src/05` | [cloud-wm](src/05/README.md) | Warehouse Management with LE-WM: the scanner app with confirm transfer order, create transfer requirement, move storage unit, goods receipt and goods issue, posting change, kanban, physical inventory count, stock overview | built |
+| `src/06` | [cloud-pp](src/06/README.md) | Production Planning: production orders with a planning board, confirmation, component check, rework, batch assignment, handling units to an order, kanban board, capacity planning, confirmation analysis | built |
+| `src/07` | [cloud-pm](src/07/README.md) | Plant Maintenance: report a malfunction and record measurements from the phone, estimate counter readings, structure of technical objects, service orders, equipment with its 3D model and control chart, notification board, scheduling, damage analysis | built |
+| `src/08` | [cloud-qm](src/08/README.md) | Quality Management: inspection lots with result entry, usage decision and certificate, control chart, quality notifications on a board | built |
+| `src/09` | [cloud-co](src/09/README.md) | Controlling: activity allocation, internal orders as a project plan, plan and actual of a cost center | built |
+| `src/99` | [util](src/99/README.md) | what every module uses: the start page, the mobile framework, the menu, the serial numbers and the coordinates of the places on a map | built |
+
+## Checks
+
+```sh
+npm ci
+npm run check       # abaplint (Standard and ABAP Cloud) and the abap2UI5-linter
+npm run test:unit   # the unit tests, without an application server - or one group: npm run test:unit -- ewm-mobile
+```
+
+## Build the browser demo
+
+With Node.js 22, run `npm ci` and `npm run build:static`. Serve the generated
+`../site/` directory on a static web server. The build downloads public
+dependencies. Visitors need no account.
+
+## Experimental ABAP installation
+
+Install [abap2UI5 1.152.0](https://github.com/abap2UI5/abap2UI5/tree/1.152.0),
+[custom-controls](https://github.com/abap2UI5-addons/custom-controls),
+[ui-toolkit](https://github.com/abap2UI5-addons/ui-toolkit) and
+[abap-pdf](https://github.com/abap-util/abap-pdf) with the
+`zabapdoc_*_adoc_pdf*` namespace, then install this repository using abapGit.
+
+The [embedded packages](vendor/README.md) under `src/98` include the required
+parts of technical-api, business-api and mobile-sdk. They keep upstream ABAP
+object names. Use an isolated system without overlapping installations.
+No business-api-impl or private checkout is needed. Activation on an ABAP system is unverified.
