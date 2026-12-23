@@ -899,6 +899,7 @@ CLASS zcerp_cl_sd_car_app IMPLEMENTATION.
         )->a( n = `navButtonPress` v = client->_event( `CANCEL` ) ).
     zcerp_cl_99_showcase=>apply_theme( page ).
     zcerp_cl_99_showcase=>source_link( parent = page->ele( `headerContent` ) app = `ZCERP_CL_SD_CAR_APP` ).
+    zcerp_cl_99_showcase=>hint( parent = page text = `Drag the address on the label, then preview the PDF to check the layout.` ).
     DATA(bar) = page->ele( `OverflowToolbar` ).
     bar->tag( `Button`
         )->a( n = `text` v = `Reset`

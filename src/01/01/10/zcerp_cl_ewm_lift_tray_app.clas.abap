@@ -90,6 +90,14 @@ CLASS zcerp_cl_ewm_lift_tray_app DEFINITION
     DATA fit_text      TYPE string.
     DATA t_fit         TYPE ty_t_fit.
 
+    "! The quantity typed - initial or not a number: none
+    CLASS-METHODS quantity_of
+      IMPORTING
+        text          TYPE string
+      EXPORTING
+        quantity      TYPE zcerp_if_ewm_lift_source=>ty_amount
+        valid         TYPE abap_bool.
+
     "! The compartments of a tray as items of the grid
     CLASS-METHODS grid_items
       IMPORTING
@@ -937,7 +945,7 @@ CLASS zcerp_cl_ewm_lift_tray_app IMPLEMENTATION.
     DATA(lv_product) = to_upper( condense( fit_product ) ).
     fit_product = lv_product.
     DATA(lv_height_text) = condense( fit_height ).
-    zcerp_cl_ewm_lift_app=>quantity_of( EXPORTING text     = fit_quantity
+    zcerp_cl_ewm_lift_tray_app=>quantity_of( EXPORTING text     = fit_quantity
                                         IMPORTING quantity = lv_quantity
                                                   valid    = DATA(lv_valid) ).
     IF lv_product IS INITIAL OR lv_valid = abap_false OR lv_quantity <= 0
@@ -1081,6 +1089,18 @@ CLASS zcerp_cl_ewm_lift_tray_app IMPLEMENTATION.
       mo_source = NEW zcerp_cl_ewm_lift_source_live( ).
     ENDIF.
     result = mo_source.
+
+  ENDMETHOD.
+
+  METHOD quantity_of.
+
+    CLEAR: quantity, valid.
+    DATA(lv_text) = condense( text ).
+    IF lv_text IS INITIAL OR lv_text CN `0123456789.`.
+      RETURN.
+    ENDIF.
+    quantity = lv_text.
+    valid    = xsdbool( quantity >= 0 ).
 
   ENDMETHOD.
 

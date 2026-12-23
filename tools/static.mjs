@@ -61,7 +61,8 @@ const esbuild = createRequire(join(tools.dir, "package.json"))("esbuild");
 // loaded". One after the other they arrive: the entry of the package is
 // taken with its script loads in a queue.
 const ONE_LOAD = "    backendFetch(el[ORIGINAL], { method: 'GET' })\n";
-const entrySource = readFileSync(join(lib, "static-site", "entry.mjs"), "utf8");
+const entrySource = readFileSync(join(lib, "static-site", "entry.mjs"), "utf8")
+  + "\n" + readFileSync(join(root, "tools", "navigation.js"), "utf8");
 if (!entrySource.includes(ONE_LOAD)) fail("bundle", `the entry of @abap2ui5/mcp-server ${MCP_SERVER} loads its scripts another way - tools/static.mjs has to follow`);
 // Stylesheets of the custom controls (Util.loadStyle: a <link> to
 // ?z2ui5-bundle=cci&z2ui5-name=lib/<name>.css) are not taken by the entry,

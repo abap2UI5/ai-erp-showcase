@@ -103,10 +103,9 @@ CLASS zcerp_cl_ewm_whm_app_mobile IMPLEMENTATION.
         )->a( n = `height`       v = `100%`
 
         )->ele( `Page`
-            )->a( n = `class` v = `erpWork`
-            )->a( n = `title`          v = `Forklift`
-            )->a( n = `showNavButton`  b = client->check_app_prev_stack( )
-            )->a( n = `navButtonPress` v = client->_event_nav_app_leave( ) ).
+            )->a( n = `class` v = `erpPage erpWork` ).
+    zcerp_cl_99_showcase=>toolbar( page = page title = `Forklift` icon = `sap-icon://shipping-status`
+        back = COND #( WHEN client->check_app_prev_stack( ) = abap_true THEN client->_event_nav_app_leave( ) ) ).
 
     DATA(box) = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_EWM_WHM_APP_MOBILE` handheld = abap_true ).
 

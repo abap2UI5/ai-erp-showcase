@@ -136,10 +136,10 @@ CLASS zcerp_cl_pm_notif_app DEFINITION
     METHODS view_display.
     METHODS view_report
       IMPORTING
-        page TYPE REF TO z2ui5_cl_ui5_view_builder.
+        box TYPE REF TO z2ui5_cl_ui5_view_builder.
     METHODS view_list
       IMPORTING
-        page TYPE REF TO z2ui5_cl_ui5_view_builder.
+        box TYPE REF TO z2ui5_cl_ui5_view_builder.
     METHODS on_event.
     METHODS equipment_scan.
     METHODS notif_create.
@@ -224,47 +224,43 @@ CLASS zcerp_cl_pm_notif_app IMPLEMENTATION.
               v = `100%`
 
         )->ele( `Page`
-            )->a( n = `class` v = `erpWork`
-            )->a( n = `title`
-                  v = `AI ERP Showcase`
-            )->a( n = `showNavButton`
-                  b = client->check_app_prev_stack( )
-            )->a( n = `navButtonPress`
-                  v = client->_event_nav_app_leave( ) ).
+            )->a( n = `class` v = `erpPage erpWork` ).
+    zcerp_cl_99_showcase=>toolbar( page = page title = `AI ERP Showcase` icon = `sap-icon://factory`
+        back = COND #( WHEN client->check_app_prev_stack( ) = abap_true THEN client->_event_nav_app_leave( ) ) ).
 
-    page->ele( `subHeader`
-        )->ele( `Toolbar`
-            )->ele( `SegmentedButton`
-                )->a( n = `selectedKey`
-                      v = client->_bind( view )
-                )->a( n = `selectionChange`
-                      v = client->_event( `VIEW` )
-                )->a( n = `width`
-                      v = `100%`
-                )->ele( `items`
-                    )->tag( `SegmentedButtonItem`
-                        )->a( n = `key`
-                              v = c_view-report
-                        )->a( n = `text`
-                              v = `Report`
-                        )->a( n = `icon`
-                              v = `sap-icon://alert`
-                    )->tag( `SegmentedButtonItem`
-                        )->a( n = `key`
-                              v = c_view-list
-                        )->a( n = `text`
-                              v = `Notifications`
-                        )->a( n = `icon`
-                              v = `sap-icon://list` ).
+    DATA(box) = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_PM_NOTIF_APP` title = `Report a malfunction` ).
+    box->ele( `SegmentedButton`
+        )->a( n = `class` v = `sapUiSmallMarginBottom`
+        )->a( n = `selectedKey`
+              v = client->_bind( view )
+        )->a( n = `selectionChange`
+              v = client->_event( `VIEW` )
+        )->a( n = `width`
+              v = `100%`
+        )->ele( `items`
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`
+                      v = c_view-report
+                )->a( n = `text`
+                      v = `Report`
+                )->a( n = `icon`
+                      v = `sap-icon://alert`
+            )->tag( `SegmentedButtonItem`
+                )->a( n = `key`
+                      v = c_view-list
+                )->a( n = `text`
+                      v = `Notifications`
+                )->a( n = `icon`
+                      v = `sap-icon://list` ).
 
     strip->set_output( client      = client
-                       view        = page
-                       style_class = `sapUiSmallMargin` ).
+                       view        = box
+                       style_class = `sapUiSmallMarginBottom` ).
 
     IF view = c_view-list.
-      view_list( page ).
+      view_list( box ).
     ELSE.
-      view_report( page ).
+      view_report( box ).
     ENDIF.
 
     client->view_display( builder->stringify( ) ).
@@ -272,8 +268,6 @@ CLASS zcerp_cl_pm_notif_app IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD view_report.
-
-    DATA(box) = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_PM_NOTIF_APP` title = `Report a malfunction` ).
 
     box->tag( `Label`
         )->a( n = `text`
@@ -481,8 +475,6 @@ CLASS zcerp_cl_pm_notif_app IMPLEMENTATION.
 
   METHOD view_list.
 
-    DATA(box) = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_PM_NOTIF_APP` title = `Report a malfunction` ).
-
     box->ele( `HBox`
         )->a( n = `alignItems`
               v = `Center`
@@ -679,7 +671,7 @@ CLASS zcerp_cl_pm_notif_app IMPLEMENTATION.
     scan_state = `Success`.
     equipment_info = |{ s_equipment-text }| &&
                      COND #( WHEN s_equipment-funct_loc IS NOT INITIAL THEN |, location { s_equipment-funct_loc }| ).
-    strip->set( `Describe the damage, take a photo, then create the notification.` ).
+    strip->clear( ).
 
   ENDMETHOD.
 

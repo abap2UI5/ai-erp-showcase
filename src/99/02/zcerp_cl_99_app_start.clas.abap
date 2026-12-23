@@ -121,12 +121,12 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
         )->a( n = `height` v = `100%`
         ).
     DATA(root) = zcerp_cl_99_showcase=>page( root = shell title = `AI ERP Showcase` icon = `sap-icon://factory`
-        back = COND #( WHEN client->check_app_prev_stack( ) = abap_true THEN client->_event_nav_app_leave( ) )
+        back = COND #( WHEN browsing = abap_true THEN client->_event( `HOME` )
+                       WHEN client->check_app_prev_stack( ) = abap_true THEN client->_event_nav_app_leave( ) )
         search = client->_bind( query ) submit = client->_event( `SEARCH` ) ).
     IF browsing = abap_true.
       DATA(head) = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
       head->tag( `Title` )->a( n = `text` v = COND #( WHEN query IS INITIAL THEN `Business apps` ELSE `Search results` ) ).
-      link( parent = head title = `Back to overview` key = `HOME` ).
       DATA(results) = root->ele( `List`
           )->a( n = `class` v = `erpResults`
           )->a( n = `noDataText` v = `No matching apps. Try a module code or another keyword.` ).

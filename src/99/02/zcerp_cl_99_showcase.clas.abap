@@ -2,13 +2,15 @@
 CLASS zcerp_cl_99_showcase DEFINITION PUBLIC FINAL CREATE PRIVATE.
   PUBLIC SECTION.
     TYPES ty_view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    CLASS-METHODS hint IMPORTING parent TYPE ty_view text TYPE string.
     CLASS-METHODS source_link IMPORTING parent TYPE ty_view app TYPE string directory TYPE string OPTIONAL.
     CLASS-METHODS toolbar
       IMPORTING page TYPE ty_view title TYPE string icon TYPE string back TYPE string OPTIONAL
-                search TYPE string OPTIONAL submit TYPE string OPTIONAL app TYPE string OPTIONAL.
+                search TYPE string OPTIONAL submit TYPE string OPTIONAL app TYPE string OPTIONAL
+      RETURNING VALUE(result) TYPE ty_view.
     CLASS-METHODS workspace
       IMPORTING page TYPE ty_view app TYPE string title TYPE string OPTIONAL
-                handheld TYPE abap_bool DEFAULT abap_false
+                handheld TYPE abap_bool DEFAULT abap_false start TYPE string OPTIONAL
       RETURNING VALUE(result) TYPE ty_view.
     CLASS-METHODS apply_theme IMPORTING page TYPE ty_view.
     CLASS-METHODS styles RETURNING VALUE(result) TYPE string.
@@ -40,8 +42,9 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
 
   METHOD toolbar.
     DATA(nav) = page->ele( `customHeader` )->ele( `Toolbar` )->a( n = `class` v = `erpNav` ).
+    result = nav.
     IF back IS NOT INITIAL.
-      nav->tag( `Button` )->a( n = `icon` v = `sap-icon://nav-back` )->a( n = `type` v = `Transparent`
+      nav->tag( `Button` )->a( n = `class` v = `erpBack` )->a( n = `icon` v = `sap-icon://nav-back` )->a( n = `type` v = `Transparent`
           )->a( n = `tooltip` v = `Back` )->a( n = `press` v = back ).
     ENDIF.
     nav->tag( n = `Icon` ns = `core` )->a( n = `src` v = icon
@@ -85,6 +88,15 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
     copy->tag( `Text` )->a( n = `text` v = detail )->a( n = `class` v = `erpDetail` ).
   ENDMETHOD.
 
+  METHOD hint.
+    IF text IS INITIAL.
+      RETURN.
+    ENDIF.
+    DATA(row) = parent->ele( `HBox` )->a( n = `class` v = `erpHint` )->a( n = `alignItems` v = `Start` ).
+    row->tag( n = `Icon` ns = `core` )->a( n = `src` v = `sap-icon://lightbulb` ).
+    row->tag( `Text` )->a( n = `text` v = text ).
+  ENDMETHOD.
+
   METHOD source_link.
     CONSTANTS base TYPE string VALUE `https://github.com/abap2UI5/ai-erp-showcase/blob/main/src/`.
     DATA(folder) = COND string( WHEN app = `ZCERP_CL_99_LAB` THEN `99/02` ELSE directory ).
@@ -105,13 +117,13 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
     apply_theme( page ).
     DATA(body) = page->ele( `VBox` )->a( n = `class`
         v = COND #( WHEN handheld = abap_true THEN `erpBody erpHandheld` ELSE `erpBody` ) ).
+    DATA(catalog) = zcerp_cl_99_app_catalog=>apps( ).
+    DATA(entry) = VALUE #( catalog[ class = app start = start ] OPTIONAL ).
     IF handheld = abap_true.
       source_link( parent = body->ele( `HBox` )->a( n = `justifyContent` v = `End`
           )->a( n = `class` v = `sapUiTinyMarginBottom` ) app = app ).
     ELSE.
-      DATA(catalog) = zcerp_cl_99_app_catalog=>apps( ).
-      READ TABLE catalog WITH KEY class = app INTO DATA(entry).
-      IF sy-subrc = 0.
+      IF entry-class IS NOT INITIAL.
         DATA(head) = body->ele( `VBox` )->a( n = `class` v = `erpHero erpWorkHead` ).
         head->tag( n = `HTML` ns = `core` )->a( n = `content` v = illustration( COND #( WHEN entry-topic = `Analysis` THEN `CHART` ELSE entry-module ) ) ).
         DATA(meta) = head->ele( `HBox` )->a( n = `alignItems` v = `Center` )->a( n = `wrap` v = `Wrap` ).
@@ -124,6 +136,7 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
       ENDIF.
     ENDIF.
     result = body->ele( `VBox` )->a( n = `class` v = `erpSurface` ).
+    hint( parent = result text = entry-example ).
   ENDMETHOD.
 
   METHOD apply_theme.
@@ -215,7 +228,9 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
           `:baseline;gap:.375rem\}.erpBanner .erpModuleStats span+span\{padding-inline-start:1.25rem\}\}` &&
           `.erpWork .sapMPageHeader .sapMBar\{background:var(--sapShellColor,#fff)\}` &&
           `.erpWork>.sapMPageHeader .sapMTitle\{font-weight:bold;font-size:var(--sapFontHeader4Size,1.125rem)\}` &&
-          `.erpWork .erpBody\{margin:1.5rem auto 2.5rem;width:min(76rem,94%)!important\}` &&
+          `.erpHint\{display:flex;gap:.625rem;align-items:flex-start;padding:.75rem 1rem;margin-bottom:1rem;border-radius:.625rem;background:var(--sapInformationBackground,#e5f1ff)\}` &&
+          `.erpHint .sapUiIcon\{color:var(--sapInformativeColor,#0064d9);line-height:1.4rem\}.erpHint .sapMText\{line-height:1.4rem;color:var(--sapTextColor,#131e29)\}` &&
+          `.erpHint>.sapMFlexItem:last-child\{min-width:0\}.erpWork .erpBody\{margin:1.5rem auto 2.5rem;width:min(76rem,92%)!important\}` &&
           `.erpWork .erpWorkHead\{padding:1.25rem 1.625rem;margin-bottom:1rem\}` &&
           `.erpWork .erpWorkHead .erpTitle\{font-size:var(--sapFontHeader2Size,1.5rem);margin:.35rem 0 .25rem\}` &&
           `.erpWork .erpWorkHead .erpIntro\{font-size:var(--sapFontSize,.875rem);max-width:62%\}` &&

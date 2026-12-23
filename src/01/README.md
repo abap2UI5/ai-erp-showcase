@@ -18,7 +18,6 @@
 | Working in the warehouse | Scanner app in the sample warehouse | The same app without an EWM system, every process posts | `ZCERP_CL_99_MOB_APP` |
 | Working in the warehouse | Forklift screen | Scan the aisle, the answer in large type | `ZCERP_CL_EWM_WHM_APP_MOBILE` |
 | Working in the warehouse | Packing station | Check, weigh, close the package, print the label | `ZCERP_CL_EWM_PACK_APP` |
-| Working in the warehouse | Lift workplace | Pick and put away at the opening of a vertical lift: the tray from above, scan, confirm | `ZCERP_CL_EWM_LIFT_APP` |
 | Working in the warehouse | Warehouse stock | Search by product, batch, HU and bin; post out | `ZCERP_CL_EWM_STK_APP` |
 | Shipping | Signed delivery note | Show the document and have it signed | `ZCERP_CL_EWM_SIGN_APP` |
 | Shipping | External warehouse | Inbound and outbound deliveries for a logistics provider | `ZCERP_CL_EWM_EXT_APP` |

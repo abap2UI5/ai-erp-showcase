@@ -299,6 +299,7 @@ CLASS z2ui5_cl_mob_app DEFINITION
 
     DATA client        TYPE REF TO z2ui5_if_client.
     DATA mv_screen     TYPE string.
+    DATA mv_entry_screen TYPE string.
     DATA mv_resource   TYPE string.
     " the resource the open take-over question is about
     DATA mv_takeover   TYPE string.
@@ -352,6 +353,9 @@ CLASS z2ui5_cl_mob_app DEFINITION
     DATA mt_area_warehouse TYPE STANDARD TABLE OF ty_s_area_warehouse WITH EMPTY KEY.
 
     METHODS view_display.
+    METHODS view_device_header IMPORTING page TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS view_header
+      IMPORTING page TYPE REF TO z2ui5_cl_ui5_view_builder caption TYPE string back TYPE string.
     METHODS view_body
       IMPORTING page TYPE REF TO z2ui5_cl_ui5_view_builder
       RETURNING VALUE(result) TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -543,10 +547,6 @@ CLASS z2ui5_cl_mob_app DEFINITION
     METHODS on_device_restored.
     METHODS on_device_save.
 
-    " the parts of the views the device brings
-    METHODS view_device_header
-      IMPORTING
-        page TYPE REF TO z2ui5_cl_ui5_view_builder.
     METHODS view_device_controls
       IMPORTING
         box TYPE REF TO z2ui5_cl_ui5_view_builder.
@@ -607,12 +607,23 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
       client->follow_up_action( val   = `SET_CONTENT_DENSITY`
                                 t_arg = VALUE #( ( `cozy` ) ) ).
       model_init( ).
+      mv_entry_screen = mv_screen.
       view_display( ).
     ELSEIF client->check_on_navigated( ).
       " a navigation ended the look for new work
       CLEAR mv_push_armed.
       view_display( ).
     ELSEIF client->check_on_event( ).
+      DATA(event) = client->get_event( ).
+      IF ( event = `AREAS` AND mv_screen = c_screen-menu AND mv_entry_screen <> c_screen-areas )
+          OR ( event = `BACK` AND mv_screen = c_screen-process AND mv_entry_screen = c_screen-process )
+          OR ( event = `LEAVE_SCANNER` AND mv_screen <> c_screen-process ).
+        IF client->check_app_prev_stack( ).
+          keys_set( abap_false ).
+          client->nav_app_leave( ).
+          RETURN.
+        ENDIF.
+      ENDIF.
       on_event( ).
     ENDIF.
     push_arm( ).
@@ -628,6 +639,14 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
         view_menu( ).
     ENDCASE.
 
+  ENDMETHOD.
+
+  METHOD view_header.
+    page->a( n = `title` v = caption ).
+    IF back IS NOT INITIAL.
+      page->a( n = `showNavButton` v = `true` )->a( n = `navButtonPress` v = back ).
+    ENDIF.
+    view_device_header( page->ele( `headerContent` ) ).
   ENDMETHOD.
 
   METHOD view_body.
@@ -665,14 +684,10 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
     IF ms_device-device IS NOT INITIAL.
       lv_title = |{ lv_title } - { ms_device-device }|.
     ENDIF.
-    DATA(page) = view->ele( `Page`
-        )->a( n = `class` v = `erpWork`
-        )->a( n = `title` v = lv_title ).
-    IF lv_area_menu = abap_true.
-      page->a( n = `showNavButton`  v = `true`
-          )->a( n = `navButtonPress` v = client->_event( `AREAS` ) ).
-    ENDIF.
-    view_device_header( page ).
+    DATA(page) = view->ele( `Page` )->a( n = `class` v = `erpPage erpWork` ).
+    view_header( page = page caption = lv_title
+        back = COND #( WHEN lv_area_menu = abap_true THEN client->_event( `AREAS` )
+                       WHEN client->check_app_prev_stack( ) = abap_true THEN client->_event( `LEAVE_SCANNER` ) ) ).
 
     DATA(box) = view_body( page ).
 
@@ -859,13 +874,8 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
             )->a( n = `height`       v = `100%` ).
     z2ui5_cl_cci=>xmlns( view ).
 
-    DATA(page) = view->ele( `Page`
-        )->a( n = `class` v = `erpWork`
-        )->a( n = `title`            v = client->_bind( title )
-        )->a( n = `showNavButton`    v = `true`
-        )->a( n = `navButtonTooltip` v = `Back to the menu (F3)`
-        )->a( n = `navButtonPress`   v = client->_event( `BACK` ) ).
-    view_device_header( page ).
+    DATA(page) = view->ele( `Page` )->a( n = `class` v = `erpPage erpWork` ).
+    view_header( page = page caption = client->_bind( title ) back = client->_event( `BACK` ) ).
 
     DATA(box) = view_body( page ).
 
@@ -2453,7 +2463,7 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
     " there only the online flag of the browser counts
     DATA(lv_is_sample) = is_sample( ).
     z2ui5_cl_cci_net_status=>render(
-        view        = page->ele( `headerContent` )
+        view        = page
         status      = client->_bind( net_status )
         latency     = client->_bind( net_latency )
         quality     = client->_bind( net_quality )

@@ -665,6 +665,18 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       RETURN.
     ENDIF.
     box = box->ele( `VBox` )->a( n = `class` v = `erpScene` ).
+    zcerp_cl_99_showcase=>hint( parent = box text = SWITCH string( tab
+        WHEN `FACTORY` THEN `Find the pump leak in the panorama. Select the seal and schedule a repair, then advance two hours to see it finish.`
+        WHEN `TWIN` THEN `Block A12 and advance one hour. Watch the forklift change its route and compare the cost.`
+        WHEN `NETWORK` THEN `Close Hamburg, advance one hour and reroute via Rotterdam. Compare the backlog and freight cost.`
+        WHEN `TIME` THEN `Advance twice and rewind one hour. Try another decision to see how the warehouse changes.`
+        WHEN `ROOM` THEN `Run the warehouse from the command line. Enter block A12, then step to see the next hour.`
+        WHEN `VOICE` THEN `Pick two units. Type A12, then two, then confirm. You can also use Listen before each answer.`
+        WHEN `FLOW` THEN `Change the approval limit to 5000 and run both orders. Which one needs approval?`
+        WHEN `MINE` THEN `Compare the latest case with all cases. Find the stage where orders spend the most time.`
+        WHEN `INBOX` THEN `Turn a message into an order. Check the quantity, enter P-17 and review the confirmation.`
+        WHEN `BUILDER` THEN `Add a field called Bin, drag it to the top and run the form. Enter A12 and submit the result.`
+        WHEN `BRIDGE` THEN `Load the sample rows and scan HU-4711 to match a pallet to the spreadsheet.` ) ).
     IF guided = abap_true.
       CASE tab.
         WHEN `TWIN`.

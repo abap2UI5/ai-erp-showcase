@@ -155,17 +155,13 @@ CLASS zcerp_cl_ewm_ext_app IMPLEMENTATION.
         )->a( n = `height`       v = `100%`
 
         )->ele( `Page`
-            )->a( n = `class` v = `erpWork`
-            )->a( n = `title`          v = `AI ERP Showcase`
-            )->a( n = `showNavButton`  b = client->check_app_prev_stack( )
-            )->a( n = `navButtonPress` v = client->_event_nav_app_leave( )
-
-            )->ele( `headerContent`
-                )->tag( `Button`
-                    )->a( n = `text`  v = `Refresh`
-                    )->a( n = `icon`  v = `sap-icon://refresh`
-                    )->a( n = `press` v = client->_event( `READ` )
-            )->end( ).
+            )->a( n = `class` v = `erpPage erpWork` ).
+    DATA(nav) = zcerp_cl_99_showcase=>toolbar( page = page title = `AI ERP Showcase` icon = `sap-icon://factory`
+        back = COND #( WHEN client->check_app_prev_stack( ) = abap_true THEN client->_event_nav_app_leave( ) ) ).
+    nav->tag( `Button`
+        )->a( n = `text`  v = `Refresh`
+        )->a( n = `icon`  v = `sap-icon://refresh`
+        )->a( n = `press` v = client->_event( `READ` ) ).
 
     DATA(box) = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_EWM_EXT_APP`
         title = `External warehouse` ).

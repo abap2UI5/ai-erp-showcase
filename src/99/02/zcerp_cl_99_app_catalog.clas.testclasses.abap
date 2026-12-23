@@ -58,6 +58,7 @@ CLASS ltcl_catalog IMPLEMENTATION.
       cl_abap_unit_assert=>assert_not_initial( ls_app-topic ).
       cl_abap_unit_assert=>assert_not_initial( ls_app-title ).
       cl_abap_unit_assert=>assert_not_initial( ls_app-description ).
+      cl_abap_unit_assert=>assert_not_initial( ls_app-example ).
       cl_abap_unit_assert=>assert_not_initial( ls_app-icon ).
       IF ls_app-class IS NOT INITIAL.
         cl_abap_unit_assert=>assert_equals( exp = to_upper( ls_app-class )

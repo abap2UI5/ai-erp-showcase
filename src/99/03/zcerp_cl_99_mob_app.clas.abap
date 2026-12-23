@@ -54,6 +54,8 @@ CLASS zcerp_cl_99_mob_app DEFINITION
         VALUE(result) TYPE REF TO zcerp_cl_99_mob_app.
 
   PROTECTED SECTION.
+    DATA launch_params TYPE string.
+    METHODS view_header REDEFINITION.
     METHODS view_body REDEFINITION.
     METHODS roundtrip_begin REDEFINITION.
     METHODS is_sample REDEFINITION.
@@ -65,8 +67,29 @@ ENDCLASS.
 
 CLASS zcerp_cl_99_mob_app IMPLEMENTATION.
 
+  METHOD view_header.
+    DATA(nav) = zcerp_cl_99_showcase=>toolbar( page = page title = caption icon = `sap-icon://bar-code` back = back ).
+    view_device_header( nav ).
+  ENDMETHOD.
+
   METHOD view_body.
-    result = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_99_MOB_APP` handheld = abap_true ).
+    DATA(params) = |area={ mv_area }|.
+    IF mv_screen = c_screen-process AND mv_area = `WM`.
+      params = |{ params }&process={ mv_process_id }|.
+    ELSEIF mv_screen = c_screen-menu AND launch_params = `area=EWM&source=demo`.
+      params = launch_params.
+    ELSEIF mv_screen = c_screen-process AND mv_area = `EWM`.
+      CLEAR params.
+    ENDIF.
+    result = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_99_MOB_APP`
+        handheld = abap_true start = params ).
+    IF mv_screen = c_screen-process AND t_hint IS NOT INITIAL.
+      DATA(help) = result->ele( `Panel` )->a( n = `headerText` v = `Sample scans` )->a( n = `expandable` v = `true`
+          )->a( n = `expanded` v = `false` )->a( n = `class` v = `sapUiTinyMarginBottom` ).
+      LOOP AT t_hint INTO DATA(line).
+        help->tag( `Text` )->a( n = `text` v = line-text )->a( n = `class` v = `sapUiTinyMarginBottom` ).
+      ENDLOOP.
+    ENDIF.
   ENDMETHOD.
 
   METHOD constructor.
@@ -99,6 +122,7 @@ CLASS zcerp_cl_99_mob_app IMPLEMENTATION.
     result = NEW #( iv_warehouse = lv_warehouse
                     iv_area      = lv_area
                     iv_process   = lv_process ).
+    result->launch_params = iv_start.
 
   ENDMETHOD.
 
