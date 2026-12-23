@@ -20,6 +20,17 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
         generation TYPE i,
         demand TYPE i,
         ordered TYPE i,
+        highwater TYPE i,
+        sequence TYPE i,
+        buyer TYPE string,
+        po_ref TYPE string,
+        lead_days TYPE i,
+        order_cost TYPE i,
+        net_value TYPE i,
+        sales TYPE string,
+        production TYPE string,
+        delivery TYPE string,
+        lot TYPE string,
         billed_cost TYPE i,
         hold TYPE abap_bool,
         configured TYPE abap_bool,
@@ -93,7 +104,8 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     DATA grid TYPE z2ui5_cl_cci_gridstack=>ty_t_item.
     DATA fields TYPE STANDARD TABLE OF ty_field WITH EMPTY KEY.
     CLASS-DATA plant TYPE ty_state.
-    CLASS-METHODS record IMPORTING command TYPE string amount TYPE i DEFAULT 0 document TYPE string OPTIONAL motor TYPE i DEFAULT 5 steel TYPE abap_bool DEFAULT abap_false.
+    CLASS-METHODS record IMPORTING command TYPE string amount TYPE i DEFAULT 0 document TYPE string OPTIONAL motor TYPE i DEFAULT 5 steel TYPE abap_bool DEFAULT abap_false
+                                   sold_to TYPE string DEFAULT `0000300010` reference TYPE string OPTIONAL lead_days TYPE i DEFAULT 0.
     METHODS initialize IMPORTING resume TYPE abap_bool DEFAULT abap_false.
     METHODS simulate IMPORTING command TYPE string.
     METHODS approve IMPORTING amount TYPE i RETURNING VALUE(result) TYPE string.
@@ -223,15 +235,29 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       WHEN `PACKED`.
         plant-packed = plant-packed + 1.
       WHEN `CONFIGURE`.
-        IF amount < 1 OR amount > 999 OR plant-loaded > 0.
+        IF amount < 1 OR amount > 999 OR lead_days < 0 OR lead_days > 365
+           OR ( sold_to <> `0000300010` AND sold_to <> `0000300020` AND sold_to <> `0000300030` ).
           RETURN.
         ENDIF.
+        CLEAR: plant-picked, plant-loaded, plant-hold, plant-packed, plant-order_cost, history, cursor.
+        plant-highwater = nmax( val1 = 16 val2 = plant-highwater ) + 1.
+        plant-sequence = plant-highwater.
+        zabaputil_cl_bus_mock=>select_shift( plant-sequence ).
+        plant-sales = zabaputil_cl_bus_mock=>plain( zabaputil_cl_bus_mock=>active-sales ).
+        plant-delivery = zabaputil_cl_bus_mock=>plain( zabaputil_cl_bus_mock=>active-delivery ).
+        plant-production = zabaputil_cl_bus_mock=>plain( zabaputil_cl_bus_mock=>active-production ).
+        plant-lot = zabaputil_cl_bus_mock=>active-lot.
+        plant-buyer = sold_to.
+        plant-lead_days = lead_days.
+        plant-po_ref = COND #( WHEN reference IS INITIAL THEN |W100-{ plant-sequence }| ELSE reference ).
+        plant-net_value = amount * ( motor * 120 + COND i( WHEN steel = abap_true THEN 596 ELSE 346 ) ).
         plant-configured = abap_true.
         plant-ordered = amount.
         plant-sku = `P-100`.
-        plant-last_doc = `Sales 10004717 / Production 1000117 / Delivery 80012117`.
+        plant-last_doc = |Sales { plant-sales } / Production { plant-production } / Delivery { plant-delivery }|.
         plant-documents = plant-documents + 4.
-        zabaputil_cl_bus_mock=>shift_order( quantity = amount motor = motor steel = steel ).
+        zabaputil_cl_bus_mock=>shift_order( quantity = amount motor = motor steel = steel sold_to = sold_to
+                                             po_ref = plant-po_ref lead_days = lead_days ).
         plant-motor = motor.
         plant-pending = amount.
         IF amount BETWEEN 1 AND 999.
@@ -369,6 +395,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     IF zcerp_cl_99_app_source=>shared = abap_true.
       zabaputil_cl_bus_mock=>shift_stock( quantity = plant-stock ).
       IF plant-cost > plant-billed_cost.
+        plant-order_cost = plant-order_cost + plant-cost - plant-billed_cost.
         zabaputil_cl_bus_mock=>shift_cost( plant-cost - plant-billed_cost ).
         plant-billed_cost = plant-cost.
       ENDIF.
@@ -648,12 +675,10 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           notice = `This shift assembles P-100. Enter P-100 to continue.`.
           RETURN.
         ENDIF.
-        plant-demand = quantity.
-        plant-sku = sku.
-        checkpoint( `ORDER` ).
+        record( command = `CONFIGURE` amount = CONV i( quantity ) reference = customer ).
         log_order( `INBOX > REVIEW > SALES` ).
         INSERT VALUE #( id = next_order product = sku amount = quantity customer = customer confirmation = reply ) INTO TABLE orders.
-        order_summary = |SO { next_order } / { customer } / { quantity } x { sku } / confirmation saved locally|.
+        order_summary = |SO { plant-sales } / { customer } / { quantity } x { sku } / confirmation saved locally|.
         notice = order_summary.
       WHEN `COMMAND`.
         simulate( ui->get_event_arg( ) ).
@@ -852,19 +877,19 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       DATA legs TYPE STANDARD TABLE OF ty_leg WITH EMPTY KEY.
       legs = VALUE #(
           ( scene = `CONFIG` title = `Sell a pump`
-            detail = `Release 12 pumps. Sales order 10004717 creates production order 1000117 and delivery 80012117. Open Sales order overview to find the order. Back returns here.` )
+            detail = `Choose a customer, enter a reference and quantity, then release your order. Or resume an existing order below. Follow Next through shipping and controlling.` )
           ( scene = `TWIN` title = `Build the order`
-            detail = `Advance one hour twice with the 5 kW motor. Each run adds six P-100 to plant 1000, location 0001. Check order 1000117 in Confirmation. PM notification 10009117 tracks simulated machine stops.` )
+            detail = |Advance one hour until production is complete. Each run makes up to six pumps (three for 11 kW). Check order { zcerp_cl_99_lab=>plant-production } in Confirmation. PM notification 10009117 tracks simulated machine stops.| )
           ( scene = `VISION` title = `Decide on quality`
-            detail = `Inspect a scratched part and hold the lot. Picking and dispatch stop. Inspect a clean part and release it before continuing. Check inspection lot 040000000117 in Inspection lots.` )
+            detail = |Inspect a scratched part and hold the lot. Picking and dispatch stop. Inspect a clean part and release it before continuing. Check inspection lot { zcerp_cl_99_lab=>plant-lot } in Inspection lots.| )
           ( scene = `FLEET` title = `Pick from stock`
-            detail = `Start the fleet. Block A12 to reroute 20 robots. Watch available stock fall as picks fill delivery 80012117. IM and WM show unrestricted stock. EWM also includes blocked units.` )
+            detail = |Start the fleet. Block A12 to reroute 20 robots. Watch available stock fall as picks fill delivery { zcerp_cl_99_lab=>plant-delivery }. IM and WM show unrestricted stock. EWM also includes blocked units.| )
           ( scene = `TRUCK` title = `Pack and dispatch`
-            detail = `Use Auto-load and Stage load. Picks move onto the truck without a second stock deduction. Open Packing desk with 80012117 to inspect the delivery. Dispatch once.` )
+            detail = |Use Auto-load and Stage load. Picks move onto the truck without a second stock deduction. Open Packing desk with { zcerp_cl_99_lab=>plant-delivery } to inspect the delivery. Dispatch and repeat for any remaining pallets.| )
           ( scene = `GLOBE` title = `Follow the freight`
             detail = `Check the port and last dispatch. Closing Hamburg blocks future shipments. Via Rotterdam reopens the route at EUR 13 instead of EUR 8 per unit.` )
           ( scene = `BI` title = `Reconcile the shift`
-            detail = `Group by action and measure cost. Compare stock, dispatch and maintenance in the event log. Internal order 400102 receives the operating costs. Use Previous step to revisit the route.` ) ).
+            detail = `Compare order value, quantity shipped and operating costs for each order. Group by order and measure cost. Internal order 400102 receives the operating costs. Use Previous step to revisit the route.` ) ).
       DATA(leg) = line_index( legs[ scene = tab ] ).
       IF leg > 0.
         nav->tag( `Title` )->a( n = `text` v = |{ leg } / { lines( legs ) }   { legs[ leg ]-title }| ).
@@ -882,6 +907,9 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF tab <> `HOME`.
+      IF tab <> `CONFIG`.
+        button( parent = nav key = `CONFIG` title = `Sales orders` ).
+      ENDIF.
       button( parent = nav key = `HOME` title = `Warehouse overview` ).
       DATA(next_key) = SWITCH string( tab
         WHEN `CONFIG` THEN `TWIN`

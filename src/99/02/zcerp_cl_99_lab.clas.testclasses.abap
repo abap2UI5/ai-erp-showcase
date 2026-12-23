@@ -135,6 +135,13 @@ CLASS ltcl_lab IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 114 act = zabaputil_cl_bus_mock=>shift_stock( ) ).
     DATA(co) = zabaputil_cl_bus_mock=>co_get( ).
     cl_abap_unit_assert=>assert_equals( exp = 96 act = co-t_coep[ sgtxt = 'W100-17 warehouse operations' ]-wkgbtr ).
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 3 sold_to = `0000300020` reference = `PO-22` ).
+    sd = zabaputil_cl_bus_mock=>sd_get( ).
+    cl_abap_unit_assert=>assert_equals( exp = '0000300020' act = sd-t_vbak[ vbeln = '0010004718' ]-kunnr ).
+    cl_abap_unit_assert=>assert_equals( exp = 'PO-22' act = sd-t_vbak[ vbeln = '0010004718' ]-bstnk ).
+    cl_abap_unit_assert=>assert_equals( exp = 'C' act = sd-t_likp[ vbeln = '0080012117' ]-wbstk ).
+    cl_abap_unit_assert=>assert_equals( exp = '0010004718' act = sd-t_lips[ vbeln = '0080012118' ]-vgbel ).
+    cl_abap_unit_assert=>assert_initial( lab->plant-order_cost ).
     zcerp_cl_99_app_source=>reset( ).
     sd = zabaputil_cl_bus_mock=>sd_get( ).
     cl_abap_unit_assert=>assert_false( xsdbool( line_exists( sd-t_likp[ vbeln = '0080012117' ] ) ) ).

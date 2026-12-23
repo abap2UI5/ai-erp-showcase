@@ -13,23 +13,66 @@ export const stationUrl = code => {
   return url.href;
 };
 function fresh(plant) {
-  return {plant,revision:0,log:[],layout:floor(),vehicle:"Trailer",cargo:[],lock:null,
+  return {plant,orders:[],revision:0,log:[],layout:floor(),vehicle:"Trailer",cargo:[],lock:null,
     product:{motor:5,color:"#0070f2",steel:false},shipment:null,queued:[],charts:[["action","units"]],
     sensor:[2.1,2.4,2.3,2.6,2.7,2.8],speed:.35,completed:0};
 }
 let memory, lab, last, channel, pending=Promise.resolve();
 const readPlant=()=>Object.fromEntries(Object.entries(lab.plant.get()).map(([k,v])=>[k,v.get()===" "?"":v.get()]));
 function applyPlant(p) {
+  const switched=lab.plant.get().sequence.get()!==p.sequence;
   for(const [k,v] of Object.entries(lab.plant.get())) if(Object.hasOwn(p,k) && typeof v.get()===typeof p[k]) v.set(p[k]);
+  if(switched){lab.history.clear();lab.history.appendInitial().set(lab.plant);lab.cursor.set(1);}
   last=JSON.stringify(readPlant());
 }
+// Inventory, the clock, equipment and the cost ledger belong to the warehouse.
+const individual="sequence buyer po_ref lead_days order_cost net_value sales production delivery lot last_doc configured demand ordered pending motor hold picked loaded packed sku".split(" ");
+const attachments=["product","cargo","vehicle","shipment","queued","lock","completed"];
+function remember(s){
+  const p=s.plant;
+  if(!p.configured)return;
+  const entry={};
+  for(const name of individual)entry[name]=p[name];
+  for(const name of attachments)entry[name]=structuredClone(s[name]);
+  const index=s.orders.findIndex(o=>o.sequence===p.sequence);
+  if(index<0)s.orders.unshift(entry);
+  else s.orders[index]=entry;
+}
+function resetLoad(s){
+  const defaults=fresh(s.plant);
+  for(const name of attachments)s[name]=defaults[name];
+}
+export function resume(sequence){
+  return modify("RESUME",async s=>{
+    const order=s.orders.find(o=>o.sequence===sequence);
+    if(!order)return "Order no longer available.";
+    for(const name of individual)s.plant[name]=order[name];
+    for(const name of attachments)s[name]=structuredClone(order[name]);
+    s.plant.activity="RESUME";
+    applyPlant(s.plant);
+    await documents.prepare(s);
+  });
+}
+function upgrade(s){
+  if(!s||s.orders)return s;
+  s.orders=[];
+  const p=s.plant;
+  if(p.configured){
+    Object.assign(p,{sequence:17,highwater:17,buyer:"0000300010",po_ref:"W100-17",lead_days:0,
+      sales:"10004717",production:"1000117",delivery:"80012117",lot:"040000000117",
+      net_value:p.ordered*(120*s.product.motor+(s.product.steel?596:346)),order_cost:p.billed_cost});
+    remember(s);
+  }
+  return s;
+}
 export function state(){
-  try {return JSON.parse(localStorage.getItem(key)) || memory;}catch{return memory;}
+  try {return upgrade(JSON.parse(localStorage.getItem(key)) || memory);}catch{return memory;}
 }
 function publish(s, action, previous, units){
+  remember(s);
   if(action){
     const p=s.plant;
-    s.log.unshift({action,operator,hour:p.step,at:Date.now(),stock:p.stock,
+    s.log.unshift({action,order:p.sales||"—",operator,hour:p.step,at:Date.now(),stock:p.stock,
       units:units??Math.abs(p.stock-previous.stock)+Math.max(0,p.shipped-previous.shipped),
       cost:p.cost-previous.cost,port:p.detour?"Rotterdam":"Hamburg",shipped:p.shipped-previous.shipped});
     s.log.length=Math.min(300,s.log.length);
@@ -47,8 +90,10 @@ export function locked(fn){
   return pending;
 }
 export function modify(action,edit){
+  const expected=memory.plant.sequence;
   return locked(async()=>{
     const s=structuredClone(state()),before={...s.plant};
+    if(before.sequence!==expected)return "Active order changed. Review it before retrying.";
     applyPlant(s.plant);
     await documents.prepare(s);
     const message=await edit(s);
@@ -61,7 +106,7 @@ export function modify(action,edit){
 export function owner(s){
   return s.lock && s.lock.until>Date.now()?s.lock.by:null;
 }
-export async function execute(s,command,amount=0){
+export async function execute(s,command,amount=0,order={}){
   const p=s.plant;
   if(["PICK","DISPATCH","LOAD"].includes(command)){
     if(owner(s)&&owner(s)!==operator)return "Another operator owns this order. Ask them to release it.";
@@ -71,11 +116,13 @@ export async function execute(s,command,amount=0){
     if(command==="LOAD"&&amount>p.stock+p.picked+p.loaded)return "Not enough available stock for this load.";
     if(command==="DISPATCH"&&(!p.loaded||p.closed&&!p.detour))return "Load a truck and choose an open port first.";
   }
-  if(command==="CONFIGURE"&&p.loaded)return "Dispatch or clear the staged load before releasing another order.";
+  if(command==="CONFIGURE"){resetLoad(s);s.product=order.product;}
   if(command==="LOAD"&&p.configured&&amount>p.demand)return "This load exceeds the remaining order. Reduce the pallet count.";
   if(command==="SERVICE"&&p.repair)return "Maintenance already scheduled.";
   applyPlant(p);
-  await lab.record({command:new abap.types.String().set(command),amount:new abap.types.Integer().set(amount),motor:new abap.types.Integer().set(s.product.motor),steel:new abap.types.Character(1).set(s.product.steel?"X":" ")});
+  await lab.record({sold_to:new abap.types.String().set(order.buyer||"0000300010"),
+    reference:new abap.types.String().set(order.reference||""),lead_days:new abap.types.Integer().set(order.days||0),
+    command:new abap.types.String().set(command),amount:new abap.types.Integer().set(amount),motor:new abap.types.Integer().set(s.product.motor),steel:new abap.types.Character(1).set(s.product.steel?"X":" ")});
   s.plant=readPlant();
   last=JSON.stringify(s.plant);
   return "";
@@ -92,8 +139,9 @@ async function changed(){
   {
     let s=structuredClone(state());
     const before=s.plant;
+    if(p.sequence!==before.sequence)resetLoad(s);
     if(p.activity==="SD ISSUE"&&p.shipped>before.shipped){
-      s.shipment={items:s.cargo.length?s.cargo:Array(p.shipped-before.shipped).fill(null),vehicle:"SD 80012117",via:p.detour?"Rotterdam":"Hamburg",hour:p.step};
+      s.shipment={items:s.cargo.length?s.cargo:Array(p.shipped-before.shipped).fill(null),vehicle:"SD "+p.delivery,via:p.detour?"Rotterdam":"Hamburg",hour:p.step};
     }
     if(p.generation!==before.generation)s=fresh(p);
     // A timeline rewind can restore staged units from before dispatch.

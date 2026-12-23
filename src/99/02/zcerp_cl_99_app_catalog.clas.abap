@@ -720,7 +720,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Product configurator`
         description = `Configure a pump, calculate its price and release production`
         icon = `sap-icon://product`
-        example = `Choose a motor, change the housing and release an order for 12 pumps.`
+        example = `Try Customer 002, reference PO-2048 and three pumps. Release the order or resume one from the list.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=CONFIG` )
       ( module = `EWM` topic = `Digital Warehouse`
         title = `Warehouse layout designer`

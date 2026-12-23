@@ -4,13 +4,13 @@ import {chart} from "./graphics.mjs";
 
 export function ledger(s){
   const events=s.log.slice(0,24);
-  return events.length?table(["Hour","Action","Operator","Stock","Shipped","Cost"],events.map(e=>[e.hour,e.action,e.operator,e.stock,e.shipped,"€ "+e.cost])):"<p>No events yet. Run production or pick two units to start your shift.</p>";
+  return events.length?table(["Order","Hour","Action","Operator","Stock","Shipped","Cost"],events.map(e=>[e.order||"—",e.hour,e.action,e.operator,e.stock,e.shipped,"€ "+e.cost])):"<p>No events yet. Run production or pick two units to start your shift.</p>";
 }
 export function HOME(u){
   u.view('<div id="detail"></div>');
   u.changed=()=>{
     const s=state(),p=s.plant;
-    u.$("detail").innerHTML=columns(box("Order W100-17 · "+esc(p.sku),metrics([["Demand",p.demand],["Production",p.broken?"Stopped":p.configured?p.pending+" pending":"Ready"],["Lot",p.hold?"On hold":"Released"],["In truck",p.loaded],["Destination",p.detour?"Rotterdam":p.closed?"Closed":"Hamburg"]])+
+    u.$("detail").innerHTML=columns(box("Sales "+esc(p.sales||"—")+" · "+esc(p.sku),metrics([["Demand",p.demand],["Production",p.broken?"Stopped":p.configured?p.pending+" pending":"Ready"],["Lot",p.hold?"On hold":"Released"],["In truck",p.loaded],["Destination",p.detour?"Rotterdam":p.closed?"Closed":"Hamburg"]])+
       actions(btn("pick","Pick 2 units"),btn("shift","Run one hour"))),
       box("Handover",`<p>${esc(p.last_doc||"Start with Product configurator. Use Next to follow the order.")}</p><small>${s.queued.length} pending offline · ${p.documents} business updates</small>`))+
       (s.log.length?box("Recent activity",ledger({...s,log:s.log.slice(0,4)})):"");
@@ -19,11 +19,16 @@ export function HOME(u){
 }
 export function BI(u){
   const {act,$}=u;
-  const dims=["action","hour","port","operator"],values=["units","cost","shipped","events"];
-  u.view(actions(field("Group by",select("dimension",dims)),field("Measure",select("metric",values)),btn("add","Add chart",true),btn("shift","Advance an hour"),btn("export","Export CSV"))+
+  const dims=["action","order","hour","port","operator"],values=["units","cost","shipped","events"];
+  u.view('<div id="costs"></div>'+actions(field("Group by",select("dimension",dims)),field("Measure",select("metric",values)),btn("add","Add chart",true),btn("shift","Advance an hour"),btn("export","Export CSV"))+
     '<div class="list" id="charts"></div><div id="events"></div>');
   function draw(){
     const s=state();
+    $("costs").innerHTML=s.orders.length?box("Order controlling · EUR",table(
+      ["Sales order","Reference","Delivery","Shipped","Order value","Operating costs","CO line item"],
+      s.orders.map(o=>[o.sales+(o.sequence===s.plant.sequence?" · active":""),o.po_ref,o.delivery,
+        (o.ordered-o.demand)+" / "+o.ordered,o.net_value,o.order_cost,"W100-"+o.sequence]))+
+        "<small>CO 400102 includes dispatch and maintenance. Order value is the full quote, not invoiced revenue.</small>"):"";
     $("charts").innerHTML=s.charts.map(([dim,value],i)=>{
       if(!dims.includes(dim)||!values.includes(value))return "";
       const groups=new Map();
@@ -40,8 +45,8 @@ export function BI(u){
   act.add=()=>modify("",s=>{if(s.charts.length>=6)return "Remove a chart first.";s.charts.push([$("dimension").value,$("metric").value]);});
   act.export=()=>{
     const a=document.createElement("a");
-    const rows=state().log.map(e=>[e.hour,e.action,e.operator,e.stock,e.shipped,e.cost].map(v=>String(v).replace(/[^a-zA-Z0-9 ._]/g,"")).join(","));
-    a.href=URL.createObjectURL(new Blob([["hour,action,operator,stock,shipped,cost",...rows].join("\n")],{type:"text/csv"}));a.download="W100.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    const rows=state().log.map(e=>[e.order||"—",e.hour,e.action,e.operator,e.stock,e.shipped,e.cost].map(v=>String(v).replace(/[^a-zA-Z0-9 ._]/g,"")).join(","));
+    a.href=URL.createObjectURL(new Blob([["order,hour,action,operator,stock,shipped,cost",...rows].join("\n")],{type:"text/csv"}));a.download="W100.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   u.changed=draw;draw();
 }
@@ -89,7 +94,7 @@ export function OFFLINE(u){
 }
 export function TEAM(u){
   const {$,act}=u;
-  u.view(box("Shared work order · W100-17",'<div id="lock"></div>'+actions(btn("claim","Claim order",true),btn("pick","Pick 2 units"),btn("free","Release order"),link("TEAM","Open second operator"))+
+  u.view(box("Shared work order · "+esc(u.s.plant.sales||"W100"),'<div id="lock"></div>'+actions(btn("claim","Claim order",true),btn("pick","Pick 2 units"),btn("free","Release order"),link("TEAM","Open second operator"))+
     "<small>Two tabs on this browser share one order. Ownership expires after 90 seconds of inactivity.</small>")+'<div id="ledger"></div>');
   function draw(){
     const s=state(),who=owner(s);
@@ -124,7 +129,7 @@ export function COPILOT(u){
     const cmd=rules.find(([re])=>re.test(text))?.[1];
     if(!cmd)return answer("Choose a supported prompt. No changes were made.");
     proposal={cmd,rev:s.revision};
-    answer("Preview · "+cmd+(cmd==="PICK"?" · "+p.stock+" → "+(p.stock-2)+" units":"")+" · W100-17");
+    answer("Preview · "+cmd+(cmd==="PICK"?" · "+p.stock+" → "+(p.stock-2)+" units":"")+" · "+(p.sales||"W100"));
     $("response").insertAdjacentHTML("beforeend",actions(btn("confirm","Confirm",true),btn("cancel","Cancel")));
   }
   act.send=ask;$("ask").onkeydown=e=>{if(e.key==="Enter")ask();};

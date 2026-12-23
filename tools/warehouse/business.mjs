@@ -56,7 +56,7 @@ function distribute({bins,ledger}){
   }
 }
 function delivery(m){
-  const sd=m.ms_sd.get(),id="0080012117";
+  const sd=m.ms_sd.get(),id=code(m.active.get().delivery);
   const head=rows(sd.t_likp).find(r=>code(r.vbeln)===id);
   if(!head)return null;
   const picked=rows(sd.t_vbfa).filter(r=>code(r.vbelv)===id&&code(r.vbtyp_n)==="Q")
@@ -128,15 +128,15 @@ export function business(key){
           p.shipped.set(Math.max(0,p.shipped.get()+delta));
           p.loaded.set(0);
           p.picked.set(next.issued?0:next.picked);
-          p.cost.set(p.cost.get()+cost);p.billed_cost.set(p.cost);
+          p.cost.set(p.cost.get()+cost);p.billed_cost.set(p.cost);p.order_cost.set(p.order_cost.get()+cost);
           await m.shift_cost({cost:new abap.types.Integer().set(cost)});
-          const order=rows(m.ms_sd.get().t_vbak).find(r=>code(r.vbeln)==="0010004717");
+          const order=rows(m.ms_sd.get().t_vbak).find(r=>code(r.vbeln)===code(m.active.get().sales));
           order?.gbstk.set(next.issued?"C":"B");
           p.activity.set(next.issued?"SD ISSUE":"SD REVERSAL");
         }
       }
       if(area==="qm"){
-        const decision=rows(m.ms_qm.get().t_qave).find(r=>code(r.prueflos)==="040000000117");
+        const decision=rows(m.ms_qm.get().t_qave).find(r=>code(r.prueflos)===code(m.active.get().lot));
         if(decision)lab.plant.get().hold.set(code(decision.vbewertung)==="R"?"X":" ");
       }
       if(area==="mm"){
@@ -180,6 +180,7 @@ export function business(key){
     }
     generation=s.plant.generation;
     flags(s.plant);
+    await m.select_shift({number:new abap.types.Integer().set(s.plant.sequence||17)});
     if(!s.domains)return;
     const changed=areas.filter(a=>s.domains[a]&&seen[a]!==s.domains[a]);
     if(!changed.length)return;
@@ -197,6 +198,12 @@ export function business(key){
     align("ewm");align("wm");
   }
   async function flush(s){
+    if(dirty.has("qm")&&s.orders?.length){
+      const decisions=new Map(rows(m.ms_qm.get().t_qave).map(r=>[code(r.prueflos),code(r.vbewertung)]));
+      for(const order of s.orders){
+        if(decisions.has(order.lot))order.hold=decisions.get(order.lot)==="R"?"X":"";
+      }
+    }
     flags(s.plant);
     if(!reset&&!dirty.size)return "";
     const action=[...dirty].map(a=>a.toUpperCase()).join(" + ");

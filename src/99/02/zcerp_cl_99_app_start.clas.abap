@@ -172,6 +172,7 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           `<span><b>23</b>Connected stations</span></div>` ).
       DATA(row) = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
       row->tag( `Title` )->a( n = `text` v = `Warehouse in action` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
+      link( parent = row title = `Sales orders` key = `GUIDE` ).
       link( parent = row title = `Start guided tour` key = `GUIDE` ).
       DATA(picks) = root->ele( `VBox` )->a( n = `class` v = `erpGrid erpPicks` ).
       DATA(item) = picks->ele( `List`

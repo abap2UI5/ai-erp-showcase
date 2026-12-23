@@ -2,6 +2,14 @@
 
 [Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 120 units and demand for 12. Use **Next** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
 
+## Run your own orders
+
+Choose **Sales orders** on the start page or **Create or resume sales order** in the SD sales order overview. Select a customer, enter a purchase order reference, choose the planned shipping offset in days and configure one P-100 line. Try three pumps for Customer 002 with reference PO-2048. The 11 kW motor requires stainless steel. Check the quote and choose **Release order** once per new order.
+
+The active order appears above the form. Use **Next** to run its production, inspect the lot, pick, load and dispatch. Repeat loading for quantities larger than one truck. Open **Sales orders** from a station to switch orders. **Resume** restores the selected order, including a quality hold, picks and staged cargo. Navigate through completed steps with **Next** without posting them again. The warehouse stock, clock, equipment, port and active selection are shared across tabs in one browser profile.
+
+In the last step compare each order’s quoted value with its operating costs. Group by order and measure cost to compare events. The CO line item key identifies the order on shared internal order 400102. Three units via Hamburg add EUR 24 freight. This exercise does not post an invoice or calculate profit.
+
 ## Follow the guided tour
 
 On the start page choose **Start guided tour**. The seven steps follow one training order. Choose the business app on a step to check its document. Use Back to return, **Previous step** to review a station and **Finish tour** to return to the start page. The tour continues the shared shift, so reset first if you want the exact figures below.
@@ -48,7 +56,7 @@ The [shared mock](../src/98/02/zabaputil_cl_bus_mock.clas.abap) holds the busine
 
 The [browser adapter](../tools/warehouse/business.mjs) persists changed service data in IndexedDB and coordinates tabs with the same origin and browser profile. WM and EWM are alternative bin views of matching inventory balances. Avoid adding the two views together. The status strip tracks P-100 at plant 1000, storage location 0001. It is not the total of every material displayed in a report.
 
-This is a single-order training scenario. A new configuration replaces the W100-17 order and its linked training documents. The time machine navigates local simulation frames only. Use **Reset warehouse** for a fresh business dataset. App-local filters, unsaved forms, camera streams and active simulation timers remain local to the view. A separate browser profile starts an independent shift.
+Each release adds a sales order, production order, inspection lot and delivery. The browser keeps the order list and linked business documents until reset. The time machine navigates local simulation frames only. Use **Reset warehouse** for a fresh business dataset. App-local filters, unsaved forms, camera streams and active simulation timers remain local to the view. A separate browser profile starts an independent shift.
 
 The [browser modules](../tools/warehouse) add twelve interactive stations to the static build. On an ABAP system these stations link to the public browser demo, with a separate session. The browser stores simulation data on this origin and shares it between tabs of the same profile. Offline mode simulates a disconnected scanner and persists the queue. Loading the site still requires connectivity. Use fictional data only.
 

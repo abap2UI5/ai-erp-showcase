@@ -144,12 +144,12 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
     result = body->ele( `VBox` )->a( n = `class` v = `erpSurface` ).
     IF zcerp_cl_99_lab=>plant-configured = abap_true.
       entry-example = SWITCH #( app
-        WHEN `ZCERP_CL_SD_PACK_APP` THEN `Open 80012117 to pack P-100 for W100. Select an HU or create one first.`
-        WHEN `ZCERP_CL_SD_ORD_APP` THEN `Choose Search with Only open cleared. Open 10004717 and follow delivery 80012117.`
-        WHEN `ZCERP_CL_SD_DLV_APP` THEN `Search for 80012117 to check the picks and goods issue for P-100.`
-        WHEN `ZCERP_CL_PP_CONF_APP` THEN `Load 1000117 to check operation 0010 and the confirmations from the digital twin.`
-        WHEN `ZCERP_CL_QM_LOT_APP` THEN `Search for inspection lot 040000000117 to see the visual decision for P-100.`
-        WHEN `ZCERP_CL_CO_ORDER_APP` THEN `Open 400102 and look for W100-17 warehouse operations in the actual costs.`
+        WHEN `ZCERP_CL_SD_PACK_APP` THEN |Open { zcerp_cl_99_lab=>plant-delivery } to pack P-100 for W100. Select an HU or create one first.|
+        WHEN `ZCERP_CL_SD_ORD_APP` THEN |Choose Search with Only open cleared. Open { zcerp_cl_99_lab=>plant-sales } and follow delivery { zcerp_cl_99_lab=>plant-delivery }.|
+        WHEN `ZCERP_CL_SD_DLV_APP` THEN |Search for { zcerp_cl_99_lab=>plant-delivery } to check the picks and goods issue for P-100.|
+        WHEN `ZCERP_CL_PP_CONF_APP` THEN |Load { zcerp_cl_99_lab=>plant-production } to check operation 0010 and the confirmations from the digital twin.|
+        WHEN `ZCERP_CL_QM_LOT_APP` THEN |Search for inspection lot { zcerp_cl_99_lab=>plant-lot } to see the visual decision for P-100.|
+        WHEN `ZCERP_CL_CO_ORDER_APP` THEN |Open 400102 and look for W100-{ zcerp_cl_99_lab=>plant-sequence } warehouse operations in the actual costs.|
         ELSE entry-example ).
     ENDIF.
     hint( parent = result text = entry-example ).

@@ -1,13 +1,18 @@
 import {W,H,aisle,bin,robots,advance,pack,fits,vehicles,balance,freight,clamp,floor} from "./engine.mjs";
-import {state,post,modify,execute,owner,operator,esc} from "./store.mjs";
+import {resume,state,post,modify,execute,owner,operator,esc} from "./store.mjs";
 import {drawFloor,point,truck,plan,pump,hall,globe} from "./graphics.mjs";
 import {canvas,actions,btn,select,field,columns,metrics,box,table,orbit,link,printSheet} from "./ui.mjs";
 
 export function CONFIG(u){
   const {s,$,act}=u,p={...s.product};
-  let split=false,qty=Math.min(s.plant.demand||12,999);
-  u.view(columns(box("Pump assembly · P-100",canvas("pump","Rotatable motor and centrifugal pump")+actions(btn("explode","Exploded view"),btn("quote","Print quote / PDF"))+"<small>Drag to rotate. Use the arrow keys for fine adjustments.</small>"),
-    box("Order W100-17",field("Motor · kW",select("motor",[3,5,11],p.motor))+field("Finish",select("color",["Ocean","Jade","Amber"],({"#0070f2":"Ocean","#00b6a8":"Jade","#e87b00":"Amber"})[p.color]))+
+  let split=false,qty=12;
+  const buyers=["Customer 001 · Kassel","Customer 002 · Leipzig","Customer 003 · Flensburg"];
+  u.view('<div id="register"></div>'+columns(box("Pump assembly · P-100",canvas("pump","Rotatable motor and centrifugal pump")+actions(btn("explode","Exploded view"),btn("quote","Print quote / PDF"))+"<small>Drag to rotate. Use the arrow keys for fine adjustments.</small>"),
+    box("Create sales order",
+    field("Sold to",select("buyer",buyers))+
+    field("Customer reference",'<input id="reference" maxlength="20" placeholder="e.g. PO-2048 (optional)">')+
+    field("Ship in days",'<input id="days" type="number" value="0" min="0" max="365">')+
+    field("Motor · kW",select("motor",[3,5,11],p.motor))+field("Finish",select("color",["Ocean","Jade","Amber"],({"#0070f2":"Ocean","#00b6a8":"Jade","#e87b00":"Amber"})[p.color]))+
     field("Housing",select("housing",["Cast iron","Stainless steel"],p.steel?"Stainless steel":"Cast iron"))+
     field("Quantity",`<input id="qty" type="number" min="1" max="999" value="${qty}">`)+
     '<div id="amount"></div>'+actions(btn("release","Release order",true))) )+'<div id="bill"></div>');
@@ -24,13 +29,29 @@ export function CONFIG(u){
   }
   for(const id of ["qty","motor","color","housing"])$(id).oninput=update;
   act.explode=()=>{split=!split;render();u.actionLabel("explode",split?"Assemble":"Exploded view");};
-  act.quote=()=>update()?printSheet("Quote W100-17",'<img src="'+$("pump").toDataURL()+'">'+$("amount").innerHTML+$("bill").innerHTML):"Correct the configuration first.";
+  act.quote=()=>update()?printSheet("Quote P-100",'<img src="'+$("pump").toDataURL()+'">'+$("amount").innerHTML+$("bill").innerHTML):"Correct the configuration first.";
   act.release=async()=>{
     if(!update())return "Correct the configuration first.";
-    const error=await modify("CONFIGURE",x=>{x.product={...p};return execute(x,"CONFIGURE",qty);});
-    return error||"Order released. Advance the digital twin to produce the configured units.";
+    if(!$("days").value||!$("days").checkValidity())return "Enter 0 to 365 days until shipment.";
+    const order={product:{...p},reference:$("reference").value.trim(),days:+$("days").value,
+      buyer:"00003000"+($("buyer").selectedIndex+1)+"0"};
+    const error=await modify("CONFIGURE",x=>execute(x,"CONFIGURE",qty,order));
+    if(error)return error;
+    $("reference").value="";
+    return "Sales order "+state().plant.sales+" released. Choose Next to run production.";
   };
-  update();
+  u.changed=()=>{
+    const {plant,orders}=state();
+    $("register").innerHTML=orders.length?box("Sales orders · "+orders.length,orders.map(o=>{
+      const active=o.sequence===plant.sequence,key="open"+o.sequence;
+      act[key]=async()=>await resume(o.sequence)||"Resumed "+o.sales+". Choose Next to continue.";
+      const status=!o.demand?"Shipped":o.hold?"Quality hold":o.loaded?"Staged":o.picked?"Picking":o.pending?"In production":"Ready to pick";
+      return actions(active?"<b>Active · "+esc(o.sales)+"</b>":btn(key,"Resume "+o.sales),
+        "<span>"+esc(buyers[Number(o.buyer.slice(-2))/10-1])+" · "+esc(o.po_ref)+"</span>",
+        "<span>"+esc(o.ordered+" × "+o.motor+" kW · "+status+" · "+(o.ordered-o.demand)+" shipped · € "+o.order_cost+" costs")+"</span>");
+    }).join("")):"";
+  };
+  u.changed();update();
 }
 export function LAYOUT(u){
   const {s,$,act}=u;
@@ -168,7 +189,7 @@ export function TRUCK(u){
     }
   });
   act.reserve=async()=>{const error=await stage(false);if(!error)s.cargo=state().cargo;return error||"Staged "+items.length+" pallets. Available stock updated.";};
-  act.dispatch=async()=>{const error=await stage(true);if(!error){s.cargo=[];items=[];selected=null;refresh();}return error||"Truck dispatched. Track the shipment in Global control tower.";};
+  act.dispatch=async()=>{const error=await stage(true);if(!error){s.cargo=[];items=[];selected=null;$("count").value=Math.min(35,state().plant.demand||1);refresh();}return error||"Truck dispatched. Track the shipment in Global control tower.";};
   refresh();
 }
 export function GLOBE(u){

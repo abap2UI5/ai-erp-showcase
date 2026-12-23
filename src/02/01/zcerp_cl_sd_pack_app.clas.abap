@@ -219,7 +219,7 @@ CLASS zcerp_cl_sd_pack_app IMPLEMENTATION.
       packagings_load( ).
       delivery = client->get_start_param( `delivery` ).
       IF delivery IS INITIAL AND from_shift = abap_true AND zcerp_cl_99_lab=>plant-configured = abap_true.
-        delivery = `80012117`.
+        delivery = zcerp_cl_99_lab=>plant-delivery.
       ENDIF.
       IF delivery IS NOT INITIAL.
         delivery_open( ).

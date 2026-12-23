@@ -204,7 +204,7 @@ CLASS zcerp_cl_pp_conf_app IMPLEMENTATION.
       IF order IS INITIAL.
         scan        = client->get_start_param( `order` ).
         IF scan IS INITIAL AND from_shift = abap_true AND zcerp_cl_99_lab=>plant-configured = abap_true.
-          scan = `1000117`.
+          scan = zcerp_cl_99_lab=>plant-production.
         ENDIF.
         scan_split( EXPORTING val       = scan
                     IMPORTING order     = order
@@ -730,7 +730,7 @@ CLASS zcerp_cl_pp_conf_app IMPLEMENTATION.
     ENDTRY.
 
     IF lv_error = abap_false.
-      zcerp_cl_99_lab=>record( command = `PRODUCTION` amount = COND #( WHEN order_title CS `P-100` THEN CONV i( ls_entry-yield ) ELSE 0 )
+      zcerp_cl_99_lab=>record( command = `PRODUCTION` amount = COND #( WHEN order_title CS `P-100` AND ( zcerp_cl_99_lab=>plant-configured = abap_false OR order = zcerp_cl_99_lab=>plant-production ) THEN CONV i( ls_entry-yield ) ELSE 0 )
                                 document = |Confirmation { ls_entry-order } / { ls_entry-operation }| ).
       order_load( ).
     ENDIF.
@@ -770,7 +770,7 @@ CLASS zcerp_cl_pp_conf_app IMPLEMENTATION.
     ENDTRY.
 
     IF lv_error = abap_false.
-      IF order_title CS `P-100`.
+      IF order_title CS `P-100` AND ( zcerp_cl_99_lab=>plant-configured = abap_false OR order = zcerp_cl_99_lab=>plant-production ).
         DATA(previous) = VALUE #( t_confirmation[ id = id ] OPTIONAL ).
         IF previous-yield IS NOT INITIAL.
           zcerp_cl_99_lab=>record( command = `REVERSE YIELD` amount = CONV i( zabaputil_cl_util_util_context=>conv_string_to_number( previous-yield ) )

@@ -333,7 +333,7 @@ CLASS zabaputil_cl_bus_sd_dlv_m IMPLEMENTATION.
                                           iv_vbeln   = iv_vbeln
                                 CHANGING  ct_bapiret = et_bapiret ).
 
-    IF ls_likp-vbeln = '0080012117' AND ( zabaputil_cl_bus_mock=>shift_hold = abap_true OR zabaputil_cl_bus_mock=>shift_closed = abap_true ).
+    IF ls_likp-vbeln = zabaputil_cl_bus_mock=>active-delivery AND ( zabaputil_cl_bus_mock=>shift_hold = abap_true OR zabaputil_cl_bus_mock=>shift_closed = abap_true ).
       zabaputil_cl_util_util_context=>bapi_msg_add_text(
           EXPORTING iv_text = `W100 dispatch blocked. Release quality and select an open port.` CHANGING ct_bapiret = et_bapiret ).
     ENDIF.
@@ -391,6 +391,12 @@ CLASS zabaputil_cl_bus_sd_dlv_m IMPLEMENTATION.
       zabaputil_cl_util_util_context=>bapi_msg_add_text(
         EXPORTING iv_text    = |Delivery { zabaputil_cl_bus_mock=>plain( iv_vbeln ) } does not exist|
         CHANGING  ct_bapiret = et_bapiret ).
+    ELSEIF ls_likp-vbeln <> zabaputil_cl_bus_mock=>active-delivery
+        AND line_exists( ls_sd-t_lips[ vbeln = ls_likp-vbeln arktx = 'W100 pump' ] ).
+      zabaputil_cl_util_util_context=>bapi_msg_add_text(
+        EXPORTING iv_text = `Resume this order in Sales orders before changing its delivery.`
+        CHANGING ct_bapiret = et_bapiret ).
+      CLEAR ls_likp.
     ELSEIF ls_likp-wbstk <> 'C'.
       zabaputil_cl_util_util_context=>bapi_msg_add_text(
         EXPORTING iv_text    = |Delivery { zabaputil_cl_bus_mock=>plain( iv_vbeln ) }: no goods issue posted to reverse|
@@ -630,7 +636,7 @@ CLASS zabaputil_cl_bus_sd_dlv_m IMPLEMENTATION.
                                  CHANGING  ct_bapiret = et_bapiret ).
     ENDIF.
     IF ls_lips IS NOT INITIAL.
-      IF ls_likp-vbeln = '0080012117' AND ( zabaputil_cl_bus_mock=>shift_hold = abap_true
+      IF ls_likp-vbeln = zabaputil_cl_bus_mock=>active-delivery AND ( zabaputil_cl_bus_mock=>shift_hold = abap_true
          OR iv_pikmg > zabaputil_cl_bus_mock=>shift_stock( ) + zabaputil_cl_bus_mock=>sd_dlv_picked( is_sd = ls_sd is_lips = ls_lips ) ).
         zabaputil_cl_util_util_context=>bapi_msg_add_text(
             EXPORTING iv_text = `W100 pick blocked. Check available stock and quality release.` CHANGING ct_bapiret = et_bapiret ).
@@ -1313,6 +1319,12 @@ CLASS zabaputil_cl_bus_sd_dlv_m IMPLEMENTATION.
       zabaputil_cl_util_util_context=>bapi_msg_add_text(
         EXPORTING iv_text    = |Delivery { zabaputil_cl_bus_mock=>plain( iv_vbeln ) } does not exist|
         CHANGING  ct_bapiret = ct_bapiret ).
+    ELSEIF result-vbeln <> zabaputil_cl_bus_mock=>active-delivery
+        AND line_exists( is_sd-t_lips[ vbeln = result-vbeln arktx = 'W100 pump' ] ).
+      zabaputil_cl_util_util_context=>bapi_msg_add_text(
+        EXPORTING iv_text = `Resume this order in Sales orders before changing its delivery.`
+        CHANGING ct_bapiret = ct_bapiret ).
+      CLEAR result.
     ELSEIF result-wbstk = 'C'.
       zabaputil_cl_util_util_context=>bapi_msg_add_text(
         EXPORTING iv_text    = |Delivery { zabaputil_cl_bus_mock=>plain( iv_vbeln ) }: the goods issue is posted - reverse it first|

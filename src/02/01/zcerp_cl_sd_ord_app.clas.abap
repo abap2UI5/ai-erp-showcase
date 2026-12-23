@@ -168,6 +168,13 @@ CLASS zcerp_cl_sd_ord_app IMPLEMENTATION.
   METHOD app_main.
 
     me->client = client.
+    IF client->get_event( ) = `NEW_ORDER`.
+      DATA(lab) = NEW zcerp_cl_99_lab( ).
+      lab->entry_scene = `CONFIG`.
+      lab->guided = abap_true.
+      client->nav_app_call( lab ).
+      RETURN.
+    ENDIF.
 
     IF client->check_on_init( ).
       selection = z2ui5_cl_utk_var_filter=>factory_by_fields(
@@ -233,6 +240,10 @@ CLASS zcerp_cl_sd_ord_app IMPLEMENTATION.
     DATA(box) = zcerp_cl_99_showcase=>workspace( page = page app = `ZCERP_CL_SD_ORD_APP`
         title = `Sales order overview` ).
 
+    box->tag( `Button`
+        )->a( n = `text` v = `Create or resume sales order`
+        )->a( n = `icon` v = `sap-icon://add`
+        )->a( n = `press` v = client->_event( `NEW_ORDER` ) ).
     selection->set_output( client = client
                            view   = box ).
 
