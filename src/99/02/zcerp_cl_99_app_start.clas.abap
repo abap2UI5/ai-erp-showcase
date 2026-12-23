@@ -162,41 +162,17 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           )->a( n = `type` v = `Emphasized`
           )->a( n = `text` v = COND #( WHEN zcerp_cl_99_lab=>plant-configured = abap_true THEN `Manage sales orders` ELSE `Create your first order` )
           )->a( n = `icon` v = `sap-icon://add`
-          )->a( n = `press` v = client->_event( val = `STAGE` arg = `CONFIG` ) ).
-      actions->tag( `Button`
-          )->a( n = `text` v = `Digital Warehouse`
-          )->a( n = `icon` v = `sap-icon://shipping-status`
-          )->a( n = `press` v = client->_event( `LAB` ) ).
+          )->a( n = `press` v = client->_event( val = `ORDER_STAGE` arg = `CONFIG` ) ).
       hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="erpStats"><span><b>{ lines( apps ) }</b>Apps</span><span><b>{ lines( t_tile ) }</b>Modules</span>| &&
           `<span><b>23</b>Connected stations</span></div>` ).
       DATA(row) = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
       row->tag( `Title` )->a( n = `text` v = `Order journey` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
       link( parent = row title = `Start guided tour` key = `GUIDE` ).
-      TYPES: BEGIN OF ty_step,
-               scene TYPE string,
-               label TYPE string,
-               icon TYPE string,
-             END OF ty_step.
-      DATA journey TYPE STANDARD TABLE OF ty_step WITH EMPTY KEY.
-      journey = VALUE #(
-          ( scene = `CONFIG` label = `Sales orders` icon = `sales-order` )
-          ( scene = `TWIN` label = `Production` icon = `factory` )
-          ( scene = `VISION` label = `Quality check` icon = `quality-issue` )
-          ( scene = `FLEET` label = `Picking` icon = `product` )
-          ( scene = `TRUCK` label = `Dispatch` icon = `shipping-status` )
-          ( scene = `GLOBE` label = `Tracking` icon = `world` )
-          ( scene = `BI` label = `Controlling` icon = `bar-chart` ) ).
-      DATA(chain) = root->ele( `HBox` )->a( n = `class` v = `erpJourney` ).
-      LOOP AT journey INTO DATA(stage).
-        chain->tag( `Button`
-            )->a( n = `type` v = `Transparent`
-            )->a( n = `text` t = stage-label
-            )->a( n = `icon` v = |sap-icon://{ stage-icon }|
-            )->a( n = `press` v = client->_event( val = `STAGE` arg = stage-scene ) ).
-      ENDLOOP.
+      zcerp_cl_99_showcase=>journey( parent = root home = abap_true ).
       row = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
       row->tag( `Title` )->a( n = `text` v = `Warehouse in action` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
+      link( parent = row title = `Digital Warehouse` key = `LAB` ).
       DATA(picks) = root->ele( `VBox` )->a( n = `class` v = `erpGrid erpPicks` ).
       DATA(item) = picks->ele( `List`
           )->a( n = `class` v = `erpPick`
@@ -645,7 +621,7 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
         IF sy-subrc = 0.
           zcerp_cl_99_app_module=>launch( client = client module = app-area id = app-id ).
         ENDIF.
-      WHEN `SCENE` OR `GUIDE` OR `STAGE`.
+      WHEN `SCENE` OR `GUIDE`.
         DATA(scene) = COND string( WHEN client->get_event( ) = `GUIDE` THEN `CONFIG` ELSE client->get_event_arg( ) ).
         IF scene = `CONFIG` OR scene = `TWIN` OR scene = `FLOW` OR scene = `NETWORK`
             OR scene = `VISION` OR scene = `FLEET` OR scene = `TRUCK` OR scene = `GLOBE` OR scene = `BI`.

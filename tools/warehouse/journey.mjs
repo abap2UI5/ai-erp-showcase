@@ -1,0 +1,67 @@
+import {state} from "./store.mjs";
+
+const scenes=["CONFIG","TWIN","VISION","FLEET","TRUCK","GLOBE","BI"];
+const moduleScene={SD:"CONFIG",PP:"TWIN",QM:"VISION",WM:"FLEET",EWM:"FLEET",IM:"FLEET",CO:"BI"};
+const appScene={ZCERP_CL_SD_PACK_APP:"TRUCK",ZCERP_CL_SD_DLV_APP:"TRUCK",ZCERP_CL_SD_SHP_APP:"GLOBE",ZCERP_CL_SD_CAR_APP:"GLOBE"};
+
+export function progress(p){
+  const done=Array(7).fill(false);
+  if(!p.configured)return {done,next:0,status:"Choose a customer and release an order"};
+  const shipped=p.ordered-p.demand;
+  const open=Math.max(0,p.demand-p.picked-p.loaded);
+  done[0]=true;
+  done[1]=!p.pending;
+  done[2]=!!p.inspected&&!p.hold;
+  done[3]=!open;
+  done[4]=!p.demand;
+  done[5]=done[4]&&!!p.tracked;
+  done[6]=done[4]&&!!p.reviewed;
+  if(done[4]){
+    const next=!done[5]?5:!done[6]?6:-1;
+    return {done,next,status:shipped+" shipped · € "+p.order_cost+" costs"+(next<0?" · Review complete":"")};
+  }
+  if(p.hold)return {done,next:2,status:"Quality hold · Release the lot before picking"};
+  if(p.pending)return {done,next:1,status:p.pending+" of "+p.ordered+" to produce"+(p.broken?" · Line stopped":"")};
+  if(!p.inspected)return {done,next:2,status:"Inspection pending · Lot "+p.lot};
+  if(p.closed&&!p.detour)return {done,next:5,status:"Port closed · Choose another route"};
+  if(p.loaded||!open||p.picked>=35)return {done,next:4,status:p.loaded+" loaded · "+p.demand+" still to ship"};
+  return {done,next:3,status:open+" left to pick · "+p.stock+" available"};
+}
+
+export function mountProgress(host,signal){
+  const rail=host.closest(".erpProgress").querySelector(".erpRail");
+  const {scene,app,area}=host.dataset;
+  const viewed=scenes.indexOf(scene||appScene[app]||moduleScene[area]);
+  const order=document.createElement("b"),info=document.createElement("span"),go=document.createElement("button");
+  info.setAttribute("aria-live","polite");
+  go.type="button";
+  host.replaceChildren(order,info,go);
+  let target;
+  go.onclick=()=>sap.ui.require("sap/ui/core/Element").getElementById(target.id)?.firePress();
+  function draw(){
+    const buttons=[...rail.querySelectorAll("button")];
+    if(buttons.length!==7)return;
+    const p=state().plant,{done,next,status}=progress(p);
+    order.textContent=p.configured?"Order "+p.sales+" · "+p.po_ref:"Order journey";
+    if(info.textContent!==status)info.textContent=status;
+    buttons.forEach((b,i)=>{
+      b.classList.toggle("isViewed",i===viewed);
+      b.classList.toggle("isDone",done[i]);
+      b.classList.toggle("isHeld",i===2&&!!p.hold);
+      b.classList.toggle("isDue",i===next);
+      b.setAttribute("aria-current",i===viewed?"step":"false");
+      b.title=[b.textContent.trim(),i===viewed?"Viewing":"",done[i]?"Completed":"",i===next?"Next action":""].filter(Boolean).join(" · ");
+    });
+    target=buttons[next<0?0:next];
+    go.hidden=next===viewed&&!!scene;
+    go.textContent=(next<0?"Return to ":"Go to ")+target.textContent.trim()+" →";
+    const focus=buttons[viewed]||target;
+    const bounds=rail.getBoundingClientRect(),at=focus.getBoundingClientRect();
+    rail.scrollLeft+=at.x-bounds.x+(at.width-bounds.width)/2;
+  }
+  const resize=new ResizeObserver(draw);
+  resize.observe(rail);
+  signal.addEventListener("abort",()=>resize.disconnect(),{once:true});
+  window.addEventListener("warehouse-change",draw,{signal});
+  draw();
+}

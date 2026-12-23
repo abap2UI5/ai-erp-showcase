@@ -128,6 +128,9 @@ CLASS zcerp_cl_99_mob_app IMPLEMENTATION.
 
   METHOD roundtrip_begin.
 
+    IF client IS BOUND.
+      handled = zcerp_cl_99_showcase=>prepare_journey( client ).
+    ENDIF.
     z2ui5_cl_mob_exit=>set_instance( ).
     IF iv_first = abap_true.
       zcerp_cl_99_app_source=>join_shift( ).

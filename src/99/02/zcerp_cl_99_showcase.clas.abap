@@ -2,6 +2,11 @@
 CLASS zcerp_cl_99_showcase DEFINITION PUBLIC FINAL CREATE PRIVATE.
   PUBLIC SECTION.
     TYPES ty_view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    CLASS-METHODS prepare_journey IMPORTING client TYPE REF TO z2ui5_if_client
+                                  RETURNING VALUE(handled) TYPE abap_bool.
+    CLASS-METHODS journey IMPORTING parent TYPE ty_view scene TYPE string OPTIONAL area TYPE string OPTIONAL
+                                   app TYPE string OPTIONAL home TYPE abap_bool DEFAULT abap_false
+                                   ui TYPE REF TO z2ui5_if_client OPTIONAL.
     CLASS-METHODS hint IMPORTING parent TYPE ty_view text TYPE string.
     CLASS-METHODS source_link IMPORTING parent TYPE ty_view app TYPE string directory TYPE string OPTIONAL.
     CLASS-METHODS toolbar
@@ -29,10 +34,63 @@ CLASS zcerp_cl_99_showcase DEFINITION PUBLIC FINAL CREATE PRIVATE.
       IMPORTING parent TYPE ty_view title TYPE string detail TYPE string icon TYPE string
                 press TYPE string active TYPE abap_bool DEFAULT abap_true.
   PRIVATE SECTION.
+      TYPES: BEGIN OF ty_step,
+               scene TYPE string,
+               label TYPE string,
+               icon TYPE string,
+               press TYPE string,
+             END OF ty_step.
+      CLASS-DATA steps TYPE STANDARD TABLE OF ty_step WITH EMPTY KEY.
     CLASS-METHODS illustration IMPORTING area TYPE string RETURNING VALUE(result) TYPE string.
 ENDCLASS.
 
 CLASS zcerp_cl_99_showcase IMPLEMENTATION.
+  METHOD prepare_journey.
+    " Store only the event strings of this roundtrip, never a client reference.
+      steps = VALUE #(
+          ( scene = `CONFIG` label = `Sales orders` icon = `sales-order` )
+          ( scene = `TWIN` label = `Production` icon = `factory` )
+          ( scene = `VISION` label = `Quality check` icon = `quality-issue` )
+          ( scene = `FLEET` label = `Picking` icon = `product` )
+          ( scene = `TRUCK` label = `Dispatch` icon = `shipping-status` )
+          ( scene = `GLOBE` label = `Tracking` icon = `world` )
+          ( scene = `BI` label = `Controlling` icon = `bar-chart` ) ).
+    IF client->check_on_event( ) = abap_true AND client->get_event( ) = `ORDER_STAGE`.
+      DATA(target) = client->get_event_arg( ).
+      IF line_exists( steps[ scene = target ] ).
+        DATA(lab) = NEW zcerp_cl_99_lab( ).
+        lab->entry_scene = target.
+        lab->guided = abap_true.
+        client->nav_app_call( lab ).
+      ENDIF.
+      handled = abap_true.
+      RETURN.
+    ENDIF.
+    LOOP AT steps ASSIGNING FIELD-SYMBOL(<step>).
+      <step>-press = client->_event( val = `ORDER_STAGE` arg = <step>-scene ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD journey.
+    DATA(container) = parent.
+    IF home = abap_false.
+      container = parent->ele( `VBox` )->a( n = `class` v = `erpProgress` ).
+      container->tag( n = `HTML` ns = `core` )->a( n = `content` v =
+          |<div class="whProgress" data-scene="{ scene }" data-area="{ area }" data-app="{ app }"></div>| ).
+    ENDIF.
+    DATA(chain) = container->ele( `HBox` )->a( n = `class` v = COND #( WHEN home = abap_true THEN `erpJourney` ELSE `erpRail` ) ).
+    LOOP AT steps INTO DATA(stage).
+      IF ui IS BOUND.
+        stage-press = ui->_event( val = `JUMP_STAGE` arg = stage-scene ).
+      ENDIF.
+      chain->tag( `Button`
+          )->a( n = `type` v = `Transparent`
+          )->a( n = `text` t = stage-label
+          )->a( n = `icon` v = |sap-icon://{ stage-icon }|
+          )->a( n = `press` v = stage-press ).
+    ENDLOOP.
+  ENDMETHOD.
+
   METHOD page.
     DATA(page) = root->ele( `Page` )->a( n = `class` v = `erpPage` ).
     toolbar( page = page title = title icon = icon back = back search = search submit = submit app = app ).
@@ -125,6 +183,7 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         v = COND #( WHEN handheld = abap_true THEN `erpBody erpHandheld` ELSE `erpBody` ) ).
     DATA(catalog) = zcerp_cl_99_app_catalog=>apps( ).
     DATA(entry) = VALUE #( catalog[ class = app start = start ] OPTIONAL ).
+    journey( parent = body area = entry-module app = app ).
     IF handheld = abap_true.
       source_link( parent = body->ele( `HBox` )->a( n = `justifyContent` v = `End`
           )->a( n = `class` v = `sapUiTinyMarginBottom` ) app = app ).
@@ -187,6 +246,21 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         `.erpStats span\{display:flex;align-items:baseline;gap:.375rem\}` &&
         `.erpStats span+span\{border-inline-start:1px solid var(--sapGroup_ContentBorderColor,#d9d9d9);padding-inline-start:1.25rem\}` &&
         `.erpStats b\{font-size:var(--sapFontHeader3Size,1.25rem);color:var(--sapTitleColor,#131e29)\}` &&
+        `.sapMPage .erpProgress\{position:sticky!important;top:0;z-index:5\}` &&
+        `.erpProgress\{margin:0 0 1rem;background:var(--sapTile_Background,#fff);border-radius:1rem;box-shadow:var(--sapContent_Shadow0);padding:.6rem .9rem\}` &&
+        `.sapMPage .sapMPageEnableScrolling:has(.erpProgress)\{scroll-padding-top:8.5rem\}` &&
+        `@media(max-height:30rem)\{.sapMPage .erpProgress\{position:relative!important\}\}` &&
+        `.erpRail\{overflow-x:auto;scrollbar-width:thin;align-items:center;gap:.45rem;padding:.25rem 0\}` &&
+        `.erpRail>.sapMFlexItem\{flex:1 0 auto!important;display:flex;align-items:center;gap:.35rem\}` &&
+        `.erpRail>.sapMFlexItem:not(:last-child):after\{content:"›";font-size:1.35rem;color:var(--sapContent_LabelColor,#556b82);margin-left:auto\}` &&
+        `.erpRail .sapMBtnInner\{border-radius:.5rem\}.erpRail .isViewed .sapMBtnInner\{box-shadow:inset 0 -3px var(--sapLinkColor,#0064d9)\}` &&
+        `.erpRail .isDone .sapMBtnContent:after\{content:" ✓";font-weight:bold;color:var(--sapPositiveTextColor,#18803e)\}` &&
+        `.erpRail .isDue .sapMBtnInner\{background:var(--sapList_SelectionBackgroundColor,#e5f2ff);font-weight:bold\}` &&
+        `.erpRail .isHeld .sapMBtnInner\{background:var(--sapErrorBackground,#ffebeb);color:var(--sapNegativeTextColor,#b00)\}` &&
+        `.whProgress\{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;font-size:.875rem;line-height:1.5;color:var(--sapContent_LabelColor,#556b82)\}` &&
+        `.whProgress b\{color:var(--sapTitleColor,#131e29)\}.whProgress button\{margin-left:auto;background:var(--sapButton_Emphasized_Background,#0064d9);color:white\}` &&
+        `.whProgress button\{border:0;border-radius:.5rem;padding:.4rem .8rem;font:inherit;font-weight:bold;cursor:pointer\}` &&
+        `@media(max-width:46rem)\{.erpProgress\{padding:.5rem .75rem;margin-bottom:.6rem\}.whProgress button\{margin-left:0\}.erpRail\{gap:.15rem\}\}` &&
         `.erpJourney\{background:var(--sapTile_Background,#fff);border-radius:1rem;box-shadow:var(--sapContent_Shadow0);padding:.75rem .5rem\}` &&
         `.erpJourney>.sapMFlexItem\{flex:1 1 0!important;min-width:0;position:relative\}` &&
         `.erpJourney .sapMBtn\{width:100%;height:5.5rem!important;padding:0\}` &&

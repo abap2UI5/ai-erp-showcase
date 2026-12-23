@@ -138,6 +138,9 @@ CLASS zcerp_cl_99_app IMPLEMENTATION.
       zcerp_cl_99_app_source=>join_shift( ).
     ENDIF.
 
+    IF zcerp_cl_99_showcase=>prepare_journey( client ) = abap_true.
+      RETURN.
+    ENDIF.
     " the link of the strip: its messages one by one in a popup - back from
     " it, the app displays its view again as after any popup
     IF client->check_on_event( ) = abap_true AND strip IS BOUND AND strip->main( client ) = abap_true.

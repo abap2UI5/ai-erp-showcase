@@ -124,7 +124,7 @@ export function business(key){
         if(next&&previous.issued!==next.issued){
           const delta=next.issued?p.demand.get():-p.ordered.get();
           const cost=delta*(code(p.detour)?13:8);
-          p.demand.set(p.demand.get()-delta);
+          p.demand.set(p.demand.get()-delta);p.tracked.set(" ");p.reviewed.set(" ");
           p.shipped.set(Math.max(0,p.shipped.get()+delta));
           p.loaded.set(0);
           p.picked.set(next.issued?0:next.picked);
@@ -137,7 +137,10 @@ export function business(key){
       }
       if(area==="qm"){
         const decision=rows(m.ms_qm.get().t_qave).find(r=>code(r.prueflos)===code(m.active.get().lot));
-        if(decision)lab.plant.get().hold.set(code(decision.vbewertung)==="R"?"X":" ");
+        if(decision){
+          lab.plant.get().hold.set(code(decision.vbewertung)==="R"?"X":" ");
+          lab.plant.get().inspected.set(code(decision.vbewertung)==="A"?"X":" ");
+        }
       }
       if(area==="mm"){
         const headers=m.ms_mm.get().t_mkpf.array();
@@ -201,7 +204,10 @@ export function business(key){
     if(dirty.has("qm")&&s.orders?.length){
       const decisions=new Map(rows(m.ms_qm.get().t_qave).map(r=>[code(r.prueflos),code(r.vbewertung)]));
       for(const order of s.orders){
-        if(decisions.has(order.lot))order.hold=decisions.get(order.lot)==="R"?"X":"";
+        if(decisions.has(order.lot)){
+          order.hold=decisions.get(order.lot)==="R"?"X":"";
+          order.inspected=decisions.get(order.lot)==="A"?"X":"";
+        }
       }
     }
     flags(s.plant);

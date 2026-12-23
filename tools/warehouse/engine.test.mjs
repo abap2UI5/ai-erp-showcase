@@ -1,3 +1,4 @@
+import {progress} from "./journey.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {advance,aisle,balance,defects,fits,floor,forecast,pack,robots,route,vehicles} from "./engine.mjs";
@@ -37,4 +38,21 @@ test("inspection marks the changed block only",()=>{
   assert.deepEqual(defects(ref,test,20,10),[]);
   test.fill(255,40,80);
   assert.deepEqual(defects(ref,test,20,10),[[10,0]]);
+});
+
+test("the order journey follows postings and holds independently of the open view",()=>{
+  const p={ordered:5, demand:5, picked:0, loaded:0, pending:5};
+  const step=change=>progress(Object.assign(p,change)).next;
+  assert.equal(step({}),0);
+  assert.equal(step({configured:"X"}),1);
+  assert.equal(step({pending:0}),2);
+  assert.equal(step({inspected:"X"}),3);
+  assert.equal(step({picked:5}),4);
+  assert.equal(step({hold:"X"}),2);
+  assert.equal(step({hold:"",closed:"X"}),5);
+  assert.equal(step({detour:"X"}),4);
+  assert.equal(step({demand:3,picked:3}),4);
+  assert.equal(step({demand:0,picked:0}),5);
+  assert.equal(step({tracked:"X"}),6);
+  assert.equal(step({reviewed:"X"}),-1);
 });

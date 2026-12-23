@@ -427,6 +427,7 @@ CLASS zcerp_cl_ewm_whm_app IMPLEMENTATION.
             )->a( n = `press`   v = client->_event( `REFRESH` ) ).
 
     zcerp_cl_99_showcase=>apply_theme( page ).
+    zcerp_cl_99_showcase=>journey( parent = page area = `EWM` app = `ZCERP_CL_EWM_WHM_APP` ).
     zcerp_cl_99_showcase=>source_link( parent = actions app = `ZCERP_CL_EWM_WHM_APP` ).
     DATA(catalog) = zcerp_cl_99_app_catalog=>apps( ).
     zcerp_cl_99_showcase=>hint( parent = page text = catalog[ class = `ZCERP_CL_EWM_WHM_APP` ]-example ).

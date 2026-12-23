@@ -17,16 +17,18 @@ async function tour(page, url) {
   await click("Start guided tour");
   await action("release");
   await expectState({ configured: "X", demand: 12, stock: 120 });
-  await click("Next: Build the order");
+  await page.locator(".whProgress button").filter({hasText:"Go to Production"}).click();
+  await page.locator(".erpRail .isViewed").filter({hasText:"Production"}).waitFor();
   for (const stock of [126, 132]) {
     await click("Advance one hour");
     await expectState({ stock });
   }
-  await click("Next: Decide on quality");
+  await page.locator(".erpRail .isDue").filter({hasText:"Quality check"}).click();
   await action("scratch");
   await action("inspect");
   await action("hold");
   await expectState({ hold: "X" });
+  await page.locator(".erpRail .isHeld").waitFor();
   await action("clean");
   await action("inspect");
   await action("release");

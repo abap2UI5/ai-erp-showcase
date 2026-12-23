@@ -10,6 +10,10 @@ The active order appears above the form. Use **Next** to run its production, ins
 
 In the last step compare each order’s quoted value with its operating costs. Group by order and measure cost to compare events. The CO line item key identifies the order on shared internal order 400102. Three units via Hamburg add EUR 24 freight. This exercise does not post an invoice or calculate profit.
 
+## Jump between stations
+
+In the browser demo, the strip above each app follows the active order. An underline marks the view, green checks mark completed steps and blue highlights the next action. A quality hold appears in red. Select any step to explore it or use **Go to** to resume work. Opening a step does not post production, release a lot or dispatch goods. Tracking and controlling count as viewed after full dispatch. On phones, swipe the strip sideways for more steps.
+
 ## Follow the guided tour
 
 On the start page choose **Start guided tour**. The seven steps follow one training order. Choose the business app on a step to check its document. Use Back to return, **Previous step** to review a station and **Finish tour** to return to the start page. The tour continues the shared shift, so reset first if you want the exact figures below.

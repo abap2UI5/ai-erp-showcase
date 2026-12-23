@@ -1,3 +1,4 @@
+import {mountProgress} from "./journey.mjs";
 import * as logistics from "./logistics.mjs";
 import * as inspection from "./inspection.mjs";
 import * as office from "./office.mjs";
@@ -36,7 +37,7 @@ function render(host,controller){
       const ready={
         CONFIG:p.configured?`SD ${p.sales} → PP ${p.production} → QM ${p.lot} → Delivery ${p.delivery}`:"Choose Release order to create linked sales, production, quality and delivery documents.",
         TWIN:p.broken?"Machine stopped. Schedule maintenance.":p.pending?p.pending+" still to produce · "+p.stock+" available":"Production complete · "+p.stock+" available in 1000 / 0001.",
-        VISION:p.hold?"Lot on hold · Picking and loading blocked":"Lot released · Ready to pick",
+        VISION:p.hold?"Lot on hold · Picking and loading blocked":p.inspected?"Lot released · Ready to pick":"Inspect a clean part and release the lot",
         FLEET:p.picked+" picked · "+p.loaded+" loaded · "+p.demand+" still to ship",
         TRUCK:p.loaded+" staged · "+p.demand+" still to ship",
         GLOBE:p.configured?(p.ordered-p.demand)+" shipped · Order costs € "+p.order_cost:p.shipped+" shipped",
@@ -84,13 +85,14 @@ const active=new Map();
 function mount(host){
   const controller=new AbortController();
   active.set(host,controller);
-  render(host,controller);
+  if(host.matches(".whProgress"))mountProgress(host,controller.signal);
+  else render(host,controller);
 }
 export function startStations(){
   connect();
   const scan=()=>{
     for(const [host,controller] of active)if(!host.isConnected){controller.abort();active.delete(host);}
-    for(const host of document.querySelectorAll(".whMount,.whInline,.whGuide"))if(!active.has(host))mount(host);
+    for(const host of document.querySelectorAll(".whMount,.whInline,.whGuide,.whProgress"))if(!active.has(host))mount(host);
   };
   new MutationObserver(scan).observe(document,{childList:true,subtree:true});
   scan();

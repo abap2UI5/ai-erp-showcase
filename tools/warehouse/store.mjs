@@ -26,7 +26,7 @@ function applyPlant(p) {
   last=JSON.stringify(readPlant());
 }
 // Inventory, the clock, equipment and the cost ledger belong to the warehouse.
-const individual="sequence buyer po_ref lead_days order_cost net_value sales production delivery lot last_doc configured demand ordered pending motor hold picked loaded packed sku".split(" ");
+const individual="sequence buyer po_ref lead_days order_cost net_value sales production delivery lot last_doc configured demand ordered pending motor hold inspected tracked reviewed picked loaded packed sku".split(" ");
 const attachments=["product","cargo","vehicle","shipment","queued","lock","completed"];
 function remember(s){
   const p=s.plant;
@@ -46,7 +46,7 @@ export function resume(sequence){
   return modify("RESUME",async s=>{
     const order=s.orders.find(o=>o.sequence===sequence);
     if(!order)return "Order no longer available.";
-    for(const name of individual)s.plant[name]=order[name];
+    for(const name of individual)s.plant[name]=order[name]??"";
     for(const name of attachments)s[name]=structuredClone(order[name]);
     s.plant.activity="RESUME";
     applyPlant(s.plant);

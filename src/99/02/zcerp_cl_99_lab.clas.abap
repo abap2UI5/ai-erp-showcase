@@ -33,6 +33,9 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
         lot TYPE string,
         billed_cost TYPE i,
         hold TYPE abap_bool,
+        inspected TYPE abap_bool,
+        tracked TYPE abap_bool,
+        reviewed TYPE abap_bool,
         configured TYPE abap_bool,
         pending TYPE i,
         motor TYPE i,
@@ -239,7 +242,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
            OR ( sold_to <> `0000300010` AND sold_to <> `0000300020` AND sold_to <> `0000300030` ).
           RETURN.
         ENDIF.
-        CLEAR: plant-picked, plant-loaded, plant-hold, plant-packed, plant-order_cost, history, cursor.
+        CLEAR: plant-inspected, plant-tracked, plant-reviewed, plant-picked, plant-loaded, plant-hold, plant-packed, plant-order_cost, history, cursor.
         plant-highwater = nmax( val1 = 16 val2 = plant-highwater ) + 1.
         plant-sequence = plant-highwater.
         zabaputil_cl_bus_mock=>select_shift( plant-sequence ).
@@ -281,8 +284,10 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         plant-demand = nmax( val1 = 0 val2 = plant-demand - plant-loaded ).
         CLEAR plant-loaded.
       WHEN `HOLD`.
+        CLEAR plant-inspected.
         plant-hold = abap_true.
       WHEN `RELEASE`.
+        plant-inspected = abap_true.
         CLEAR plant-hold.
       WHEN `SERVICE`.
         plant-broken = abap_true.
@@ -605,6 +610,13 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           CLEAR running.
         ENDIF.
         tab = key.
+        IF plant-configured = abap_true AND plant-demand = 0.
+          IF tab = `GLOBE`.
+            plant-tracked = abap_true.
+          ELSEIF tab = `BI`.
+            plant-reviewed = abap_true.
+          ENDIF.
+        ENDIF.
         notice = `Simulation / local sample data only`.
         IF tab = `FACTORY`.
           photo = |data:image/jpeg;base64,{ photo_base64( ) }|.
@@ -805,6 +817,14 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         RETURN.
       ENDIF.
       DATA(key) = ui->get_event( ).
+      IF key = `JUMP_STAGE`.
+        key = ui->get_event_arg( ).
+        IF key <> `CONFIG` AND key <> `TWIN` AND key <> `VISION` AND key <> `FLEET`
+            AND key <> `TRUCK` AND key <> `GLOBE` AND key <> `BI`.
+          RETURN.
+        ENDIF.
+        guided = abap_true.
+      ENDIF.
       IF key = `HOME`.
         CLEAR guided.
       ENDIF.
@@ -860,6 +880,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         back = COND #( WHEN entry_scene IS NOT INITIAL THEN ui->_event( `FINISH` )
                        WHEN tab <> `HOME` THEN ui->_event( `HOME` )
                        WHEN ui->check_app_prev_stack( ) = abap_true THEN ui->_event_nav_app_leave( ) ) ).
+    zcerp_cl_99_showcase=>journey( parent = box scene = tab ui = ui ).
     IF tab = `HOME`.
       home( box ).
       ui->view_display( view->stringify( ) ).
@@ -907,9 +928,6 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       ENDIF.
     ENDIF.
     IF tab <> `HOME`.
-      IF tab <> `CONFIG`.
-        button( parent = nav key = `CONFIG` title = `Sales orders` ).
-      ENDIF.
       button( parent = nav key = `HOME` title = `Warehouse overview` ).
       DATA(next_key) = SWITCH string( tab
         WHEN `CONFIG` THEN `TWIN`

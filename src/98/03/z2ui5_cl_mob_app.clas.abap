@@ -266,7 +266,8 @@ CLASS z2ui5_cl_mob_app DEFINITION
     METHODS roundtrip_begin
       IMPORTING
         client   TYPE REF TO z2ui5_if_client ##NEEDED
-        iv_first TYPE abap_bool ##NEEDED.
+        iv_first TYPE abap_bool ##NEEDED
+      RETURNING VALUE(handled) TYPE abap_bool.
 
     "! The app works on sample data: the header says so where the host does
     "! not, and the network status pings no system. By default no.
@@ -592,8 +593,9 @@ CLASS z2ui5_cl_mob_app IMPLEMENTATION.
 
   METHOD z2ui5_if_app~main.
 
-    roundtrip_begin( client   = client
-                     iv_first = client->check_on_init( ) ).
+    IF roundtrip_begin( client = client iv_first = client->check_on_init( ) ) = abap_true.
+      RETURN.
+    ENDIF.
     CLEAR mv_menu_fresh.
 
     " the authorization is checked per process: the host says which of them
