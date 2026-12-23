@@ -57,6 +57,12 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
     IF search IS NOT INITIAL.
       nav->tag( `SearchField` )->a( n = `class` v = `erpSearch` )->a( n = `placeholder` v = `Find apps`
           )->a( n = `value` v = search )->a( n = `search` v = submit ).
+      IF back IS INITIAL.
+        nav->tag( `Link` )->a( n = `text` v = `GitHub` )->a( n = `target` v = `_blank`
+            )->a( n = `href` v = `https://github.com/abap2UI5/ai-erp-showcase`
+            )->a( n = `tooltip` v = `Open the showcase repository in a new tab`
+            )->a( n = `class` v = `erpRepo` ).
+      ENDIF.
     ENDIF.
   ENDMETHOD.
 
@@ -149,6 +155,10 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         `.erpPage .erpWrap\{width:min(76rem,92%)!important;margin:2rem auto 3rem\}` &&
         `.erpPage .erpNav\{height:3rem!important;background:var(--sapShellColor,var(--sapPageHeader_Background,#fff));box-shadow:var(--sapContent_HeaderShadow,0 1px ` &&
         `4px #0002);padding-inline:max(4%,50% - 38rem)\}` &&
+        `.erpNav .erpRepo\{flex:none;margin-inline-start:.75rem;font-weight:bold\}` &&
+        `.erpNav:has(.erpRepo) .erpSearch\{max-width:min(45%,100% - 12.5rem)\}` &&
+        `.erpNav .sapMSFI:placeholder-shown+.sapMSFR\{display:none\}` &&
+        `@media(max-width:21rem)\{.erpNav .sapMSFI::placeholder\{font-size:.75rem\}\}` &&
         `.erpNav .erpSearch\{width:20rem!important;max-width:45%\}` &&
         `.erpNav .erpHomeIcon\{color:var(--sapBrandColor,#0070f2);margin-inline-end:.375rem\}` &&
         `.erpHero\{position:relative;isolation:isolate;overflow:hidden;padding:1.875rem 2rem;border-radius:var(--sapTile_BorderCornerRadius,1rem);box-shadow:var(--sa` &&

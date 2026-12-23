@@ -51,6 +51,19 @@ With Node.js 22, run `npm ci` and `npm run build:static`. Serve the generated
 `../site/` directory on a static web server. The build downloads public
 dependencies. Visitors need no account.
 
+### First warehouse visit
+
+The static build runs the warehouse calculation on a fresh mock and verifies that the
+prepared data survives a round trip through the pinned runtime. The browser restores
+the typed model on demand and shifts sample dates to the visitor’s day. The ABAP
+cache only uses it for the original warehouse and the default 90-day threshold.
+Changes to stock or master data trigger the regular calculation.
+
+With Playwright available, run `node tools/measure-warehouse.cjs http://localhost:3000 5`
+against the served site. Each run uses a fresh browser context. Timing starts at
+the catalog click and ends after the plan and first 25 lane rows render. The
+initial download of the showcase is separate.
+
 ## Experimental ABAP installation
 
 Install [abap2UI5 1.152.0](https://github.com/abap2UI5/abap2UI5/tree/1.152.0),
