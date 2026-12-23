@@ -91,6 +91,6 @@ export function startStations(){
     for(const [host,controller] of active)if(!host.isConnected){controller.abort();active.delete(host);}
     for(const host of document.querySelectorAll(".whMount,.whInline,.whGuide"))if(!active.has(host))mount(host);
   };
-  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
+  new MutationObserver(scan).observe(document,{childList:true,subtree:true});
   scan();
 }
