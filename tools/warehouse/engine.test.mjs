@@ -1,3 +1,4 @@
+import {truck} from "./truck.mjs";
 import {progress} from "./journey.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -55,4 +56,19 @@ test("the order journey follows postings and holds independently of the open vie
   assert.equal(step({demand:0,picked:0}),5);
   assert.equal(step({tracked:"X"}),6);
   assert.equal(step({reviewed:"X"}),-1);
+});
+
+test("3D picking follows visible pallets and inverts the floor at every yaw",()=>{
+  const canvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData(){}})};
+  for(const vehicle of Object.keys(vehicles)){
+    const p={id:35,x:5,y:2,w:3,h:2,z:5};
+    for(const angle of [-.56,0,1.57,3.8]){
+      const view=truck(canvas,{vehicle,cargo:[p]},angle);
+      const [x,y]=view.deck(...view.project([6.5,3,0]));
+      assert.ok(Math.abs(x-6.5)<1e-8&&Math.abs(y-3)<1e-8);
+      const top=view.project([6.5,3,5.375]);
+      assert.equal(view.hit(...top),35);
+      assert.equal(truck(canvas,{vehicle,cargo:[]},angle).hit(...top),0);
+    }
+  }
 });

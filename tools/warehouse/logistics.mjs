@@ -128,8 +128,10 @@ export function FLEET(u){
 export function TRUCK(u){
   const {$,act,s}=u;
   let vehicle=s.vehicle,items=s.cargo.map(p=>({...p})),selected=items[0]?.id,grab=null;
-  u.view(columns(box("Loading bay · W100",canvas("truck","Truck and freight in 3D")+
-    '<small>Drag to orbit. Move a pallet in the loading plan below. The red dot marks the center of mass.</small>'+
+  u.view(columns(box("Loading bay · W100",`<div id="bay">${canvas("truck","Drag pallets to load or move them. Use arrow keys to turn the truck.")}
+    <span id="dragTag" hidden></span>
+    <div id="dock"></div></div>`+
+    '<small>Drag pallets onto the truck or tap to auto-place. Drag a loaded pallet to move it. Drag the background to turn the truck.</small><h3>Loading plan</h3><small>Red dot · center of mass</small>'+
     canvas("plan","Interactive top-down cargo plan","flat")+actions(btn("rotate","Rotate pallet"),btn("remove","Remove"),btn("clear","Clear deck"))),
     box("Load planner",field("Vehicle",select("vehicle",Object.keys(vehicles),vehicle))+
     field("Strategy",select("strategy",["Balanced","Front to back"]))+
@@ -138,8 +140,90 @@ export function TRUCK(u){
     '<div id="balance"></div>'+actions(btn("reserve","Stage load"),btn("dispatch","Dispatch",true),btn("print","PDF"))+
     "<small>Illustrative end supports and sample weights. Not suitable for actual vehicle loading.</small>"))+'<div id="manifest"></div>');
   const model=()=>({vehicle,cargo:items});
-  const spin=orbit(u,$("truck"),a=>truck($("truck"),model(),a,selected),-.56);
+  const scene=$("truck"),dock=$("dock"),tag=$("dragTag");
+  let angle=-.56,view,drag;
+  function spin(candidate,valid){
+    const cargo=candidate?[...items.filter(p=>p.id!==candidate.id),candidate]:items;
+    view=truck(scene,{vehicle,cargo},angle,selected,candidate&&{id:candidate.id,valid});
+  }
+  function showDock(){
+    const available=freight.filter(a=>!items.some(b=>b.id===a.id)).slice(0,4);
+    dock.innerHTML=available.map(p=>`<button type="button" data-pallet="${p.id}" title="Load P${p.id}">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path fill="#ba7738" d="M1 25L20 16 39 25V30L20 40 1 30Z"/>
+        <path fill="#0064c8" d="M3 9L20 1 37 9V26L20 35 3 26Z"/>
+        <path fill="#65c6ff" d="M3 9L20 1 37 9 20 18Z"/>
+        <path fill="#238af0" d="M3 9L20 18V35L3 26Z"/>
+        <path fill="none" stroke="white" stroke-width="2" d="M11 30V13L28 5M29 30V13L12 5"/>
+      </svg><span>P${p.id}<small>${p.kg} kg</small></span></button>`).join("")||"All pallets loaded";
+  }
+  const pixel=e=>point(scene,e,scene.width,scene.height);
+  scene.tabIndex=0;
+  scene.onkeydown=e=>{
+    if(!drag&&["ArrowLeft","ArrowRight"].includes(e.key)){
+      angle+=e.key==="ArrowRight"?.25:-.25;spin();e.preventDefault();
+    }
+  };
+  dock.onclick=e=>{
+    const button=e.target.closest("[data-pallet]");
+    if(button&&e.detail===0)place(freight[+button.dataset.pallet-1]);
+  };
+  $("bay").onpointerdown=e=>{
+    if(drag||e.button!==0||!e.isPrimary)return;
+    const button=e.target.closest("[data-pallet]");
+    if(!button&&e.target!==scene)return;
+    const pos=pixel(e),id=view.hit(...pos);
+    const p=button?freight[+button.dataset.pallet-1]:items.find(q=>q.id===id);
+    drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,angle,p,start:view.deck(...pos)};
+    scene.setPointerCapture(e.pointerId);
+  };
+  function target(e){
+    const {p,start}=drag,[w,h]=vehicles[vehicle];
+    let [x,y]=view.deck(...pixel(e));
+    // Keep the grab offset when moving by the top of a tall pallet.
+    const inside=(a,b)=>a>=0&&a<=w&&b>=0&&b<=h;
+    if(p.x!=null&&(!inside(x,y)||inside(...start))){
+      x+=p.x+p.w/2-start[0];y+=p.y+p.h/2-start[1];
+    }
+    if(!inside(x,y))return;
+    return {...p,x:clamp(Math.round(x-p.w/2),0,w-p.w),y:clamp(Math.round(y-p.h/2),0,h-p.h)};
+  }
+  const allowed=p=>fits(items.filter(q=>q.id!==p.id),p,vehicle);
+  scene.onpointermove=e=>{
+    if(drag?.pointer!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+    drag.moved=true;
+    if(!drag.p){angle=drag.angle+dx*.009;spin();return;}
+    const next=target(e),valid=next&&allowed(next);
+    spin(next,valid);
+    const r=$("bay").getBoundingClientRect();
+    tag.hidden=false;
+    tag.style.left=clamp(e.clientX-r.left,64,r.width-64)+"px";
+    tag.style.top=e.clientY-r.top+"px";
+    tag.textContent="P"+drag.p.id+" · "+(!next?"Aim at deck":valid?"Place here":"Cannot load");
+  };
+  scene.onpointerup=e=>{
+    if(drag?.pointer!==e.pointerId)return;
+    const {p,moved}=drag,next=p&&moved&&target(e);
+    drag=null;tag.hidden=true;
+    if(!p)return;
+    if(!moved&&p.x==null){place(p);return;}
+    if(next&&allowed(next)){
+      items=p.x==null?[...items,next]:items.map(q=>q.id===p.id?next:q);
+      selected=p.id;u.say("");
+    }else if(!moved)selected=p.id;
+    else u.say(next?"Position occupied or payload exceeded.":"Drop on the load floor.");
+    refresh();
+  };
+  function cancel(){
+    if(!drag)return;
+    drag=null;tag.hidden=true;spin();
+  }
+  scene.onpointercancel=scene.onlostpointercapture=cancel;
+  window.addEventListener("keydown",e=>{if(e.key==="Escape")cancel();},{signal:u.signal});
   function refresh(){
+    cancel();showDock();
     const b=balance(items,vehicle);spin();plan($("plan"),model(),selected);
     $("balance").innerHTML=metrics([["Pallets",items.length],["Floor",b.fill+"%"],["Payload",b.kg+" kg"],["Limit",vehicles[vehicle][2]+" kg"],["Front",b.front+" kg"],["Rear",b.rear+" kg"]]);
     $("manifest").innerHTML=box("Cargo manifest · "+(selected?"P"+selected:"No selection"),table(["Pallet","kg","Length × width (m)","Position"],items.map(p=>["P"+p.id,p.kg,(p.w*.4).toFixed(1)+" × "+(p.h*.4).toFixed(1),p.x+" / "+p.y])));
@@ -151,11 +235,12 @@ export function TRUCK(u){
     items=pack(vehicle,count,$("strategy").value);selected=items[0]?.id;refresh();
     return items.length+" loaded · "+(count-items.length)+" left on the dock. Stage to reserve inventory.";
   };
-  act.add=()=>{
-    const p=freight.find(a=>!items.some(b=>b.id===a.id));if(!p)return "All 35 pallets loaded.";
+  act.add=()=>place(freight.find(a=>!items.some(b=>b.id===a.id)));
+  function place(p){
+    if(!p)return "All 35 pallets loaded.";
     for(let x=0;x<vehicles[vehicle][0];x++)for(let y=0;y<vehicles[vehicle][1];y++){
-      const n={...p,x,y};if(fits(items,n,vehicle)){items.push(n);selected=n.id;refresh();return;}
-    }return "No free position within payload.";
+      const n={...p,x,y};if(fits(items,n,vehicle)){items.push(n);selected=n.id;u.say("");refresh();return;}
+    }u.say("No free position within payload.");
   };
   function change(p){
     if(!fits(items.filter(q=>q.id!==selected),p,vehicle)){u.say("Collision or outside the truck. Previous position retained.");return;}

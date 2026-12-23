@@ -9,11 +9,12 @@ function renderer(canvas,yaw,length,width,front,roof,ground){
   let buf=buffers.get(canvas);
   if(!buf){
     canvas.width=W;canvas.height=H;
-    buf={image:ctx.createImageData(W,H),depth:new Float32Array(W*H)};
+    buf={ids:new Uint8Array(W*H),image:ctx.createImageData(W,H),depth:new Float32Array(W*H)};
     buffers.set(canvas,buf);
   }
-  const {image,depth}=buf,pixels=new Uint32Array(image.data.buffer);
-  pixels.fill(0);depth.fill(-Infinity);
+  let id=0;
+  const {image,depth,ids}=buf,pixels=new Uint32Array(image.data.buffer);
+  ids.fill(0);pixels.fill(0);depth.fill(-Infinity);
   const c=Math.cos(yaw),s=Math.sin(yaw),pitch=.36,cp=Math.cos(pitch),sp=Math.sin(pitch);
   const L=length-front,B=width+1;
   const scale=Math.min(1640/(L*Math.abs(c)+B*Math.abs(s)),
@@ -23,6 +24,13 @@ function renderer(canvas,yaw,length,width,front,roof,ground){
     const d=x*s+y*c;
     return [W/2+(x*c-y*s)*scale,H/2+(d*sp-z*cp)*scale,d*cp+z*sp];
   }
+  // Invert the orthographic projection on the load floor (z = 0).
+  const [ox,oy]=project([0,0,0]);
+  function deck(px,py){
+    const a=(px-ox)/scale,b=(py-oy)/(scale*sp);
+    return [a*c+b*s,b*c-a*s];
+  }
+  const hit=(x,y)=>x>=0&&y>=0&&x<W&&y<H?ids[Math.floor(y)*W+Math.floor(x)]:0;
   const rgba=new Uint8ClampedArray(4),packed=new Uint32Array(rgba.buffer);
   function face(points,color,light=1,alpha=255){
     const verts=points.map(project);
@@ -44,7 +52,7 @@ function renderer(canvas,yaw,length,width,front,roof,ground){
       const start=Math.max(0,Math.ceil(left)),end=Math.min(W,Math.ceil(right)),dz=(z1-z0)/(right-left);
       let z=z0+(start-left)*dz;
       for(let k=y*W+start,stop=y*W+end;k<stop;k++,z+=dz){
-        if(z>depth[k]){depth[k]=z;pixels[k]=ink;}
+        if(z>depth[k]){depth[k]=z;pixels[k]=ink;ids[k]=id;}
       }
     }
   }
@@ -63,14 +71,14 @@ function renderer(canvas,yaw,length,width,front,roof,ground){
   function round(x,y,z,r,span,color,n=36){
     profile(Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),z+r*Math.sin(i*2*Math.PI/n)]),y,span,color);
   }
-  return {box,face,profile,round,finish:()=>ctx.putImageData(image,0,0)};
+  return {box,face,profile,round,identify:n=>{id=n;},project,deck,hit,finish:()=>ctx.putImageData(image,0,0)};
 }
 
-export function truck(canvas,{vehicle,cargo},angle,selected){
+export function truck(canvas,{vehicle,cargo},angle,selected,preview){
   // One grid cell is 40 cm. The top of the usable load floor is z=0.
   const [w,h]=vehicles[vehicle],van=vehicle==="Van",container=vehicle==="Container";
   const front=van?-5.7:-7.5,roof=van?4.65:6.25,ground=van?-2.65:-3.55;
-  const {box,face,profile,round,finish}=renderer(canvas,angle,w,h,front,Math.max(roof,...cargo.map(p=>p.z+.5)),ground);
+  const {box,face,profile,round,finish,identify,project,deck,hit}=renderer(canvas,angle,w,h,front,Math.max(roof,5.5),ground);
   const navy="#16345a",steel="#7691ab",silver="#c2d6e5",white="#f5fbff",blue="#0675ec",glass="#123450",tire="#202d40";
   const radius=van?.94:1.26,axles=van?[front+2.35,w-2.7]:[front+2.85,2.1,w-9.6,w-6.3,w-3];
   // Soft contact shadows on the ground, independent of the canvas background.
@@ -158,8 +166,13 @@ export function truck(canvas,{vehicle,cargo},angle,selected){
       profile([arc(a,radius+.03),arc(a,radius+.22),arc(b,radius+.22),arc(b,radius+.03)],y-.09,.18,navy);
     }
   }
+  if(preview){
+    for(let i=1;i<h;i++)box(0,i-.015,0,w,.03,.01,"#effaff");
+  }
   for(const p of cargo){
-    const color=p.id===selected?"#f49320":["#126fdf","#0ab4aa","#7161d7","#168dcc"][p.id%4];
+    identify(p.id);
+    const color=preview?.id===p.id?(preview.valid?"#069967":"#df374d"):
+      p.id===selected?"#f49320":["#126fdf","#0ab4aa","#7161d7","#168dcc"][p.id%4];
     const x=p.x+.055,y=p.y+.055,l=p.w-.11,b=p.h-.11;
     for(const dx of [0,l/2-.14,l-.28])box(x+dx,y,0,.28,b,.22,"#996133");
     box(x,y,.22,l,b,.13,"#edbc7e");
@@ -168,4 +181,5 @@ export function truck(canvas,{vehicle,cargo},angle,selected){
     box(x+.015,y+b/2-.05,.35,l-.03,.1,p.z+.025,white);
   }
   finish();
+  return {project,deck,hit};
 }
