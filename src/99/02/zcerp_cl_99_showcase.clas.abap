@@ -143,6 +143,10 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
     ENDIF.
     result = body->ele( `VBox` )->a( n = `class` v = `erpSurface` ).
     hint( parent = result text = entry-example ).
+    IF entry-module IS NOT INITIAL.
+      result->tag( n = `HTML` ns = `core` )->a( n = `content` v =
+          |<div class="whInline" data-area="{ entry-module }" data-app="{ entry-class }"></div>| ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD apply_theme.

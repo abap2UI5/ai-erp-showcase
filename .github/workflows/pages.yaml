@@ -25,6 +25,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: node --test tools/warehouse/engine.test.mjs
       - run: npm run check:simulation
       - run: node tools/check-source-links.mjs
       - run: npm run build:static -- "$RUNNER_TEMP/site"

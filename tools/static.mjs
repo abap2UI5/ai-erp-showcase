@@ -67,6 +67,7 @@ execFileSync(process.execPath, [join(root, "tools", "build-warehouse.mjs"),
 const entrySource = readFileSync(join(lib, "static-site", "entry.mjs"), "utf8")
   + "\n" + readFileSync(join(root, "tools", "navigation.js"), "utf8")
   + '\nimport { installWarehouse } from "../../tools/warehouse.mjs";\n'
+  + '\nimport { startStations } from "../../tools/warehouse/index.mjs";\nstartStations();\n'
   + "installWarehouse(" + JSON.stringify(readFileSync(warehouse, "utf8")) + ");\n";
 if (!entrySource.includes(ONE_LOAD)) fail("bundle", `the entry of @abap2ui5/mcp-server ${MCP_SERVER} loads its scripts another way - tools/static.mjs has to follow`);
 // Stylesheets of the custom controls (Util.loadStyle: a <link> to

@@ -727,6 +727,8 @@ CLASS zcerp_cl_pp_conf_app IMPLEMENTATION.
     ENDTRY.
 
     IF lv_error = abap_false.
+      zcerp_cl_99_lab=>record( command = `PRODUCTION` amount = CONV i( ls_entry-yield )
+                                document = |Confirmation { ls_entry-order } / { ls_entry-operation }| ).
       order_load( ).
     ENDIF.
     strip->set_texts( val  = lt_message

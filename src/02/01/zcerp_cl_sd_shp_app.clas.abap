@@ -1001,6 +1001,7 @@ CLASS zcerp_cl_sd_shp_app IMPLEMENTATION.
         INSERT |{ ls_row-shipment }: { concat_lines_of( table = lt_message
                                                         sep   = ` ` ) }| INTO TABLE lt_text.
       ELSE.
+        zcerp_cl_99_lab=>record( command = `SHIPMENT` document = |Shipment { ls_row-shipment } / { lv_status }| ).
         lv_done = lv_done + 1.
         INSERT |{ ls_row-shipment }: { zcerp_cl_sd_shp_progress=>stage_text( ls_shipment-stage + 1 ) }| INTO TABLE lt_text.
       ENDIF.

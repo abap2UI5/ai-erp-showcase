@@ -4,6 +4,7 @@ CLASS ltcl_lab DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
   PRIVATE SECTION.
     DATA lab TYPE REF TO zcerp_cl_99_lab.
     METHODS setup.
+    METHODS connected_shift FOR TESTING.
     METHODS rewind_and_branch FOR TESTING.
     METHODS repair FOR TESTING.
     METHODS thresholds FOR TESTING.
@@ -91,10 +92,34 @@ CLASS ltcl_lab IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lab->notice CS `quantity 6` ) ).
   ENDMETHOD.
 
+  METHOD connected_shift.
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 8 motor = 11 ).
+    lab->simulate( `STEP` ).
+    cl_abap_unit_assert=>assert_equals( exp = 51 act = lab->plant-stock ).
+    lab->simulate( `PICK` ).
+    zcerp_cl_99_lab=>record( `HOLD` ).
+    zcerp_cl_99_lab=>record( command = `LOAD` amount = 8 ).
+    cl_abap_unit_assert=>assert_initial( lab->plant-loaded ).
+    zcerp_cl_99_lab=>record( `RELEASE` ).
+    zcerp_cl_99_lab=>record( command = `LOAD` amount = 8 ).
+    cl_abap_unit_assert=>assert_equals( exp = 43 act = lab->plant-stock ).
+    lab->simulate( `CLOSE PORT` ).
+    zcerp_cl_99_lab=>record( `DISPATCH` ).
+    cl_abap_unit_assert=>assert_initial( lab->plant-shipped ).
+    lab->simulate( `REROUTE` ).
+    zcerp_cl_99_lab=>record( `DISPATCH` ).
+    zcerp_cl_99_lab=>record( `DISPATCH` ).
+    cl_abap_unit_assert=>assert_equals( exp = 8 act = lab->plant-shipped ).
+    cl_abap_unit_assert=>assert_initial( lab->plant-demand ).
+    cl_abap_unit_assert=>assert_initial( lab->plant-loaded ).
+  ENDMETHOD.
+
   METHOD render_scenes.
     DATA(session) = z2ui5_cl_ui5_test=>start( NEW zcerp_cl_99_lab( ) ).
     DATA(tabs) = VALUE string_table( ( `TWIN` ) ( `NETWORK` ) ( `TIME` ) ( `FLOW` ) ( `FACTORY` )
-        ( `MINE` ) ( `ROOM` ) ( `BUILDER` ) ( `BRIDGE` ) ( `VOICE` ) ( `INBOX` ) ).
+        ( `MINE` ) ( `ROOM` ) ( `BUILDER` ) ( `BRIDGE` ) ( `VOICE` ) ( `INBOX` )
+        ( `CONFIG` ) ( `LAYOUT` ) ( `FLEET` ) ( `TRUCK` ) ( `GLOBE` ) ( `AR` ) ( `HEALTH` )
+        ( `VISION` ) ( `BI` ) ( `OFFLINE` ) ( `TEAM` ) ( `COPILOT` ) ).
     LOOP AT tabs INTO DATA(tab).
       session->event( tab ).
       cl_abap_unit_assert=>assert_bound( session->app( ) ).

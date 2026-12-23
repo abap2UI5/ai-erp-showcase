@@ -1,4 +1,4 @@
-"! Shared simulation for the interactive technology lab. One instance per visit.
+"! One shared training warehouse in the current ABAP session.
 CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CREATE PUBLIC.
   PUBLIC SECTION.
     DATA entry_scene TYPE string.
@@ -17,6 +17,17 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
         downtime TYPE i,
         picked TYPE i,
         activity TYPE string,
+        generation TYPE i,
+        demand TYPE i,
+        hold TYPE abap_bool,
+        configured TYPE abap_bool,
+        pending TYPE i,
+        motor TYPE i,
+        loaded TYPE i,
+        packed TYPE i,
+        documents TYPE i,
+        last_doc TYPE string,
+        sku TYPE string,
       END OF ty_state,
       BEGIN OF ty_cells,
         col1 TYPE string,
@@ -79,18 +90,20 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     DATA new_field TYPE string.
     DATA grid TYPE z2ui5_cl_cci_gridstack=>ty_t_item.
     DATA fields TYPE STANDARD TABLE OF ty_field WITH EMPTY KEY.
-    METHODS initialize.
+    CLASS-DATA plant TYPE ty_state.
+    CLASS-METHODS record IMPORTING command TYPE string amount TYPE i DEFAULT 0 document TYPE string OPTIONAL motor TYPE i DEFAULT 5.
+    METHODS initialize IMPORTING resume TYPE abap_bool DEFAULT abap_false.
     METHODS simulate IMPORTING command TYPE string.
     METHODS approve IMPORTING amount TYPE i RETURNING VALUE(result) TYPE string.
     METHODS mining RETURNING VALUE(result) TYPE ty_stages.
   PROTECTED SECTION.
-    DATA events TYPE STANDARD TABLE OF ty_event WITH EMPTY KEY.
-    DATA plant TYPE ty_state.
+    CLASS-DATA events TYPE STANDARD TABLE OF ty_event WITH EMPTY KEY.
+
     METHODS app_main REDEFINITION.
     DATA ui TYPE REF TO z2ui5_if_client.
     DATA tab TYPE string.
-    DATA history TYPE STANDARD TABLE OF ty_state WITH EMPTY KEY.
-    DATA cursor TYPE i.
+    CLASS-DATA history TYPE STANDARD TABLE OF ty_state WITH EMPTY KEY.
+    CLASS-DATA cursor TYPE i.
     DATA running TYPE abap_bool.
     DATA preview TYPE abap_bool.
     TYPES:
@@ -101,15 +114,16 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
         customer TYPE string,
         confirmation TYPE string,
       END OF ty_order.
-    DATA orders TYPE STANDARD TABLE OF ty_order WITH EMPTY KEY.
+    CLASS-DATA orders TYPE STANDARD TABLE OF ty_order WITH EMPTY KEY.
     DATA customer TYPE string.
-    DATA next_order TYPE i.
+    CLASS-DATA next_order TYPE i.
     DATA route_info TYPE string.
     DATA selected_order TYPE i.
     DATA new_step TYPE i.
     DATA voice_step TYPE i.
     METHODS display.
     METHODS action IMPORTING key TYPE string.
+    METHODS checkpoint IMPORTING command TYPE string.
     METHODS refresh.
     METHODS flow_reset.
     METHODS log_order IMPORTING path TYPE string.
@@ -133,19 +147,26 @@ ENDCLASS.
 
 CLASS zcerp_cl_99_lab IMPLEMENTATION.
   METHOD initialize.
-    CLEAR: orders, customer, history, events, cursor, running, selected_order, voice_step, part, scan,
-           next_order, codes, submitted, preview, new_field, sku, heard, listen, new_step,
+    CLEAR: customer, running, selected_order, voice_step, part, scan,
+           codes, submitted, preview, new_field, sku, heard, listen, new_step,
            order_summary, cells, entities, validation, valid, entry, speech_id, spoken, tour_id.
-    plant = VALUE #( stock = 48 activity = `Shift start` ).
-    INSERT plant INTO TABLE history.
-    cursor = 1.
+    IF resume = abap_false OR plant-generation = 0.
+      CLEAR: history, orders, events, next_order.
+      plant = VALUE #( stock = 48 demand = 12 sku = `P-17` generation = plant-generation + 1 activity = `Shift start` ).
+    ENDIF.
+    IF history IS INITIAL.
+      INSERT plant INTO TABLE history.
+      cursor = 1.
+    ENDIF.
     tab = `HOME`.
-    notice = `One simulated plant. Actions stay in this lab until you reset it.`.
+    notice = `W100 / One shared warehouse. Open another station to continue the same shift.`.
     policy = `limit: 5000`.
     flow_reset( ).
-    log_order( `REQ > RULE > BUYER > PO` ).
-    log_order( `REQ > RULE > CFO > PO` ).
-    log_order( `REQ > RULE > BUYER > PO` ).
+    IF events IS INITIAL.
+      log_order( `REQ > RULE > BUYER > PO` ).
+      log_order( `REQ > RULE > CFO > PO` ).
+      log_order( `REQ > RULE > BUYER > PO` ).
+    ENDIF.
     mail = `Please deliver 12 pumps to Customer 101 in London by Friday. Budget USD 7200. Email contact@example.invalid.`.
     reply = `<p>Thank you for your order. We will confirm dispatch after inspection.</p>`.
     quantity = `12`.
@@ -166,6 +187,65 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     form_title = `Pump inspection`.
     fields = VALUE #( ( label = `Asset ID` ) ( label = `Finding` ) ).
     refresh( ).
+  ENDMETHOD.
+
+  METHOD record.
+    DATA(session) = NEW zcerp_cl_99_lab( ).
+    IF plant-generation = 0.
+      session->initialize( ).
+    ENDIF.
+    IF document IS NOT INITIAL.
+      plant-last_doc = document.
+      plant-documents = plant-documents + 1.
+    ENDIF.
+    CASE command.
+      WHEN `PRODUCTION`.
+        IF amount > 0 AND amount <= 9999.
+          plant-stock = plant-stock + amount.
+          plant-pending = nmax( val1 = 0 val2 = plant-pending - amount ).
+        ENDIF.
+      WHEN `SHIPMENT`.
+        session->checkpoint( command ).
+        RETURN.
+      WHEN `PACKED`.
+        plant-packed = plant-packed + 1.
+      WHEN `CONFIGURE`.
+        plant-configured = abap_true.
+        plant-motor = motor.
+        plant-pending = amount.
+        IF amount BETWEEN 1 AND 999.
+          plant-demand = amount.
+        ENDIF.
+      WHEN `LOAD`.
+        IF amount < 0 OR amount > 35 OR amount > plant-stock + plant-picked + plant-loaded OR plant-hold = abap_true.
+          RETURN.
+        ENDIF.
+        DATA(delta) = amount - plant-loaded.
+        DATA(from_pick) = nmin( val1 = plant-picked val2 = delta ).
+        plant-picked = plant-picked - from_pick.
+        plant-stock = plant-stock - ( delta - from_pick ).
+        plant-loaded = amount.
+      WHEN `DISPATCH`.
+        IF plant-loaded = 0 OR plant-hold = abap_true OR ( plant-closed = abap_true AND plant-detour = abap_false ).
+          RETURN.
+        ENDIF.
+        plant-shipped = plant-shipped + plant-loaded.
+        plant-cost = plant-cost + plant-loaded * COND i( WHEN plant-detour = abap_true THEN 13 ELSE 8 ).
+        plant-demand = nmax( val1 = 0 val2 = plant-demand - plant-loaded ).
+        CLEAR plant-loaded.
+      WHEN `HOLD`.
+        plant-hold = abap_true.
+      WHEN `RELEASE`.
+        CLEAR plant-hold.
+      WHEN `SERVICE`.
+        plant-broken = abap_true.
+        plant-repair = 2.
+        plant-cost = plant-cost + 180.
+      WHEN OTHERS.
+        session->simulate( command ).
+        RETURN.
+    ENDCASE.
+    session->checkpoint( command ).
   ENDMETHOD.
 
   METHOD simulate.
@@ -200,6 +280,10 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         plant-repair = 2.
         plant-cost = plant-cost + 180.
       WHEN `PICK`.
+        IF plant-hold = abap_true.
+          notice = `Quality hold. Release the lot in Visual quality inspection first.`.
+          RETURN.
+        ENDIF.
         IF plant-stock < 2.
           notice = `Insufficient stock. Advance production first.`.
           RETURN.
@@ -217,9 +301,15 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
             ENDIF.
           ENDIF.
         ELSE.
-          plant-stock = plant-stock + 6.
+          IF plant-configured = abap_true.
+            DATA(output_qty) = nmin( val1 = plant-pending val2 = COND i( WHEN plant-motor = 11 THEN 3 ELSE 6 ) ).
+            plant-stock = plant-stock + output_qty.
+            plant-pending = plant-pending - output_qty.
+          ELSE.
+            plant-stock = plant-stock + 6.
+          ENDIF.
         ENDIF.
-        DATA(load) = COND i( WHEN plant-closed = abap_true AND plant-detour = abap_false THEN 0
+        DATA(load) = COND i( WHEN plant-configured = abap_true OR plant-hold = abap_true OR ( plant-closed = abap_true AND plant-detour = abap_false ) THEN 0
                              WHEN plant-blocked = abap_true THEN 2
                              WHEN plant-detour = abap_true THEN 4 ELSE 6 ).
         IF load > plant-stock.
@@ -233,6 +323,10 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         notice = `Commands: block A12, open A12, step, close port, open port, reroute, back, forward.`.
         RETURN.
     ENDCASE.
+    checkpoint( command ).
+  ENDMETHOD.
+
+  METHOD checkpoint.
     " A new decision after rewind starts a new branch.
     IF cursor < lines( history ).
       DATA(branch) = cursor + 1.
@@ -250,7 +344,11 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     route_info = COND #( WHEN plant-closed = abap_false THEN `Hamburg open / 6 units per hour / EUR 8 per unit`
                          WHEN plant-detour = abap_true THEN `Via Rotterdam / 4 units per hour / EUR 13 per unit`
                          ELSE `Hamburg closed / dispatch suspended` ).
-    route_info = |{ route_info } / Backlog { plant-step * 6 - plant-shipped }|.
+    route_info = |{ route_info } / Backlog { nmax( val1 = 0 val2 = plant-step * 6 - plant-shipped ) }|.
+    IF plant-configured = abap_true.
+      stats = |{ stats } / { plant-motor } kW / { plant-pending } to produce|.
+      route_info = |Manual dispatch via 3D truck loading / Demand { plant-demand } / Loaded { plant-loaded }|.
+    ENDIF.
     warehouse( ).
     spots = VALUE #( ( key = `P17` pitch = -10 yaw = -100 state = COND #( WHEN plant-broken = abap_true THEN `Error` ELSE `Information` )
                        text = `Pump P17 / simulate leak` ) ).
@@ -420,7 +518,9 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
   METHOD action.
     CASE key.
       WHEN `FACTORY` OR `TWIN` OR `NETWORK` OR `FLOW` OR `INBOX` OR `ROOM` OR `BRIDGE`
-          OR `VOICE` OR `MINE` OR `TIME` OR `BUILDER` OR `HOME`.
+          OR `VOICE` OR `MINE` OR `TIME` OR `BUILDER` OR `HOME`
+          OR `CONFIG` OR `LAYOUT` OR `FLEET` OR `TRUCK` OR `GLOBE` OR `AR`
+          OR `HEALTH` OR `VISION` OR `BI` OR `OFFLINE` OR `TEAM` OR `COPILOT`.
         IF running = abap_true.
           ui->timer_stop( ).
           CLEAR running.
@@ -438,6 +538,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
                            WHEN 1 THEN `Pick two units. Say two.` ELSE `Say confirm to post.` ) ).
         ENDIF.
       WHEN `RESET`.
+        zcerp_cl_99_app_source=>reset( ).
         ui->timer_stop( ).
         initialize( ).
       WHEN `RUN`.
@@ -491,6 +592,9 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           notice = `Use a material such as P-17 and a quantity of 1 to 999.`.
           RETURN.
         ENDIF.
+        plant-demand = quantity.
+        plant-sku = sku.
+        checkpoint( `ORDER` ).
         log_order( `INBOX > REVIEW > SALES` ).
         INSERT VALUE #( id = next_order product = sku amount = quantity customer = customer confirmation = reply ) INTO TABLE orders.
         order_summary = |SO { next_order } / { customer } / { quantity } x { sku } / confirmation saved locally|.
@@ -586,7 +690,14 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
   METHOD app_main.
     ui = client.
     IF ui->check_on_init( ).
-      initialize( ).
+      initialize( resume = abap_true ).
+      IF entry_scene IS INITIAL.
+        entry_scene = to_upper( ui->get_start_param( `scene` ) ).
+        DATA(options) = zcerp_cl_99_app_catalog=>apps( ).
+        IF NOT line_exists( options[ start = |scene={ entry_scene }| ] ).
+          CLEAR entry_scene.
+        ENDIF.
+      ENDIF.
       IF entry_scene IS NOT INITIAL.
         action( entry_scene ).
       ENDIF.
@@ -600,6 +711,16 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         ui->nav_app_call( zcerp_cl_sd_car_app=>label_studio( ) ).
         RETURN.
       ENDIF.
+      IF ui->get_event( ) = `BUSINESS`.
+        DATA(related) = ui->get_event_arg( ).
+        LOOP AT zcerp_cl_99_app_catalog=>apps( ) INTO DATA(entry) WHERE class = related AND start IS INITIAL.
+          DATA(all) = zcerp_cl_99_app_catalog=>apps( entry-module ).
+          DATA(idx) = line_index( all[ class = related ] ).
+          zcerp_cl_99_app_module=>launch( client = ui module = entry-module id = |{ idx }| connected = abap_true ).
+          RETURN.
+        ENDLOOP.
+        RETURN.
+      ENDIF.
       DATA(key) = ui->get_event( ).
       action( key ).
       CASE key.
@@ -608,6 +729,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           RETURN.
       ENDCASE.
     ENDIF.
+    refresh( ).
     display( ).
   ENDMETHOD.
 
@@ -642,19 +764,12 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         )->a( n = `height` v = `100%` ).
     root->a( n = `xmlns:core` v = `sap.ui.core` ).
     z2ui5_cl_cci=>xmlns( root ).
-    DATA(caption) = SWITCH string( tab
-        WHEN `FACTORY` THEN `Demo Lab / 360° inspection`
-        WHEN `TWIN` THEN `Demo Lab / Digital twin`
-        WHEN `NETWORK` THEN `Demo Lab / Supply chain`
-        WHEN `TIME` THEN `Demo Lab / Time machine`
-        WHEN `ROOM` THEN `Demo Lab / Control room`
-        WHEN `VOICE` THEN `Demo Lab / Voice picking`
-        WHEN `FLOW` THEN `Demo Lab / Workflow designer`
-        WHEN `MINE` THEN `Demo Lab / Process mining`
-        WHEN `INBOX` THEN `Demo Lab / Order inbox`
-        WHEN `BUILDER` THEN `Demo Lab / App builder`
-        WHEN `BRIDGE` THEN `Demo Lab / Companion clients`
-        ELSE `AI ERP Showcase` ).
+    DATA(caption) = `Connected warehouse`.
+    DATA(stations) = zcerp_cl_99_app_catalog=>apps( ).
+    DATA(station) = VALUE #( stations[ start = |scene={ tab }| ] OPTIONAL ).
+    IF station-title IS NOT INITIAL.
+      caption = |{ station-module } / { station-title }|.
+    ENDIF.
     DATA(box) = zcerp_cl_99_showcase=>page( root = root app = `ZCERP_CL_99_LAB` title = caption icon = `sap-icon://lab`
         back = COND #( WHEN entry_scene IS NOT INITIAL THEN ui->_event( `FINISH` )
                        WHEN tab <> `HOME` THEN ui->_event( `HOME` )
@@ -665,18 +780,77 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       RETURN.
     ENDIF.
     box = box->ele( `VBox` )->a( n = `class` v = `erpScene` ).
-    zcerp_cl_99_showcase=>hint( parent = box text = SWITCH string( tab
-        WHEN `FACTORY` THEN `Find the pump leak in the panorama. Select the seal and schedule a repair, then advance two hours to see it finish.`
-        WHEN `TWIN` THEN `Block A12 and advance one hour. Watch the forklift change its route and compare the cost.`
-        WHEN `NETWORK` THEN `Close Hamburg, advance one hour and reroute via Rotterdam. Compare the backlog and freight cost.`
-        WHEN `TIME` THEN `Advance twice and rewind one hour. Try another decision to see how the warehouse changes.`
-        WHEN `ROOM` THEN `Run the warehouse from the command line. Enter block A12, then step to see the next hour.`
-        WHEN `VOICE` THEN `Pick two units. Type A12, then two, then confirm. You can also use Listen before each answer.`
-        WHEN `FLOW` THEN `Change the approval limit to 5000 and run both orders. Which one needs approval?`
-        WHEN `MINE` THEN `Compare the latest case with all cases. Find the stage where orders spend the most time.`
-        WHEN `INBOX` THEN `Turn a message into an order. Check the quantity, enter P-17 and review the confirmation.`
-        WHEN `BUILDER` THEN `Add a field called Bin, drag it to the top and run the form. Enter A12 and submit the result.`
-        WHEN `BRIDGE` THEN `Load the sample rows and scan HU-4711 to match a pallet to the spreadsheet.` ) ).
+    zcerp_cl_99_showcase=>hint( parent = box text = station-example ).
+    IF guided = abap_false.
+      DATA(nav) = row( box ).
+      button( parent = nav key = `HOME` title = `Warehouse overview` ).
+      DATA(next_key) = SWITCH string( tab
+        WHEN `CONFIG` THEN `TWIN`
+        WHEN `LAYOUT` THEN `FLEET`
+        WHEN `FLEET` THEN `TRUCK`
+        WHEN `TRUCK` THEN `GLOBE`
+        WHEN `GLOBE` THEN `BI`
+        WHEN `AR` THEN `VOICE`
+        WHEN `HEALTH` THEN `FACTORY`
+        WHEN `VISION` THEN `FLEET`
+        WHEN `BI` THEN `MINE`
+        WHEN `OFFLINE` THEN `TEAM`
+        WHEN `TEAM` THEN `TRUCK`
+        WHEN `COPILOT` THEN `BI`
+        WHEN `TWIN` THEN `VISION`
+        WHEN `NETWORK` THEN `GLOBE`
+        WHEN `INBOX` THEN `CONFIG`
+        WHEN `FACTORY` THEN `HEALTH`
+        WHEN `FLOW` THEN `CONFIG`
+        WHEN `MINE` THEN `BI`
+        WHEN `VOICE` THEN `TRUCK`
+        WHEN `BRIDGE` THEN `OFFLINE`
+        WHEN `TIME` THEN `BI`
+        WHEN `ROOM` THEN `FLEET`
+        WHEN `BUILDER` THEN `VISION`
+        ELSE `HOME` ).
+      DATA(target) = SWITCH string( tab
+        WHEN `CONFIG` THEN `ZCERP_CL_PP_ORD_APP`
+        WHEN `LAYOUT` THEN `ZCERP_CL_EWM_BIN_APP`
+        WHEN `FLEET` THEN `ZCERP_CL_EWM_WHM_APP`
+        WHEN `TRUCK` THEN `ZCERP_CL_SD_PACK_APP`
+        WHEN `GLOBE` THEN `ZCERP_CL_SD_SHP_APP`
+        WHEN `AR` THEN `ZCERP_CL_EWM_STK_APP`
+        WHEN `HEALTH` THEN `ZCERP_CL_PM_NOTIF_APP`
+        WHEN `VISION` THEN `ZCERP_CL_QM_NOTIF_APP`
+        WHEN `BI` THEN `ZCERP_CL_CO_CC_APP`
+        WHEN `OFFLINE` THEN `ZCERP_CL_EWM_STK_APP`
+        WHEN `TEAM` THEN `ZCERP_CL_EWM_WHM_APP`
+        WHEN `COPILOT` THEN `ZCERP_CL_IM_STOCK_APP`
+        WHEN `TWIN` THEN `ZCERP_CL_PP_CONF_APP`
+        WHEN `NETWORK` THEN `ZCERP_CL_SD_SHP_APP`
+        WHEN `INBOX` THEN `ZCERP_CL_SD_ORD_APP`
+        WHEN `FACTORY` THEN `ZCERP_CL_PM_NOTIF_APP`
+        WHEN `FLOW` THEN `ZCERP_CL_MM_PO_APP`
+        WHEN `MINE` THEN `ZCERP_CL_CO_ORDER_APP`
+        WHEN `VOICE` THEN `ZCERP_CL_EWM_STK_APP`
+        WHEN `BRIDGE` THEN `ZCERP_CL_EWM_STK_APP`
+        WHEN `TIME` THEN `ZCERP_CL_EWM_WHM_APP`
+        WHEN `ROOM` THEN `ZCERP_CL_EWM_WHM_APP`
+        WHEN `BUILDER` THEN `ZCERP_CL_QM_LOT_APP`
+        ELSE `` ).
+      DATA(business) = VALUE #( stations[ class = target ] OPTIONAL ).
+      IF business-title IS NOT INITIAL.
+        nav->tag( `Button`
+            )->a( n = `text` v = business-title
+            )->a( n = `class` v = `sapUiTinyMarginEnd`
+            )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = target ) ).
+      ENDIF.
+      DATA(follow) = VALUE #( stations[ start = |scene={ next_key }| ] OPTIONAL ).
+      button( parent = nav key = next_key title = |Next: { follow-title }| primary = abap_true ).
+    ENDIF.
+    IF tab = `CONFIG` OR tab = `LAYOUT` OR tab = `FLEET` OR tab = `TRUCK` OR tab = `GLOBE` OR tab = `AR`
+        OR tab = `HEALTH` OR tab = `VISION` OR tab = `BI` OR tab = `OFFLINE` OR tab = `TEAM` OR tab = `COPILOT`.
+      box->tag( n = `HTML` ns = `core` )->a( n = `content` v =
+          |<div class="whMount" data-station="{ tab }"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene={ tab }" target="_blank" rel="noopener">Open interactive browser station</a></div>| ).
+      ui->view_display( view->stringify( ) ).
+      RETURN.
+    ENDIF.
     IF guided = abap_true.
       CASE tab.
         WHEN `TWIN`.
@@ -705,17 +879,45 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD home.
-    DATA(hero) = zcerp_cl_99_showcase=>banner( parent = box area = `LAB` title = `Demo Lab`
-        label = `12 technology demos` icon = `sap-icon://lab`
-        detail = `Explore one simulated plant. Your changes stay in this lab until you reset it.` ).
+    DATA(hero) = zcerp_cl_99_showcase=>banner( parent = box area = `W100` title = `Connected warehouse`
+        label = `W100 / 23 stations` icon = `sap-icon://lab`
+        detail = `Configure an order, inspect production, pick stock and load a truck. Follow Next to continue across modules.` ).
     hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
         |<div class="erpStats"><span><b>{ plant-step }</b>{ COND string( WHEN plant-step = 1 THEN `Hour` ELSE `Hours` ) }</span>| &&
         |<span><b>{ plant-stock }</b>Stock</span>| &&
         |<span><b>{ plant-shipped }</b>Shipped</span><span><b>{ plant-picked }</b>Picked</span><span><b>{ plant-cost }</b>EUR</span></div>| ).
     DATA(actions) = hero->ele( `HBox` )->a( n = `class` v = `erpActions` )->a( n = `wrap` v = `Wrap` ).
     button( parent = actions key = `STEP` title = `Advance one hour` primary = abap_true ).
-    button( parent = actions key = `RESET` title = `Reset all lab data` ).
-    DATA(group) = zcerp_cl_99_showcase=>section( parent = box title = `Explore the plant` lab = abap_true ).
+    button( parent = actions key = `RESET` title = `Reset warehouse` ).
+    box->tag( n = `HTML` ns = `core` )->a( n = `content` v = `<div class="whMount" data-station="HOME"></div>` ).
+    DATA(group) = zcerp_cl_99_showcase=>section( parent = box title = `Plan, build and inspect` lab = abap_true ).
+    tile( parent = group key = `CONFIG` title = `Product configurator`
+          detail = `Configure a pump, calculate its price and release production` icon = `sap-icon://product` ).
+    tile( parent = group key = `LAYOUT` title = `Warehouse layout designer`
+          detail = `Build a rack layout and turn it into a 3D warehouse` icon = `sap-icon://grid` ).
+    tile( parent = group key = `HEALTH` title = `Predictive maintenance`
+          detail = `Monitor vibration and forecast a pump failure` icon = `sap-icon://wrench` ).
+    tile( parent = group key = `VISION` title = `Visual quality inspection`
+          detail = `Compare a part with its reference and put damaged stock on hold` icon = `sap-icon://quality-issue` ).
+    group = zcerp_cl_99_showcase=>section( parent = box title = `Pick, pack and ship` lab = abap_true ).
+    tile( parent = group key = `AR` title = `Augmented reality warehouse`
+          detail = `Identify bins and overlay live warehouse data on a camera image` icon = `sap-icon://camera` ).
+    tile( parent = group key = `FLEET` title = `Autonomous warehouse`
+          detail = `Dispatch 20 robots through the aisles you designed` icon = `sap-icon://shipping-status` ).
+    tile( parent = group key = `TRUCK` title = `3D truck loading`
+          detail = `Fit freight, balance axle loads and dispatch a truck` icon = `sap-icon://shipping-status` ).
+    tile( parent = group key = `GLOBE` title = `Global control tower`
+          detail = `Trace port closures and freight routes around the globe` icon = `sap-icon://world` ).
+    group = zcerp_cl_99_showcase=>section( parent = box title = `Coordinate the shift` lab = abap_true ).
+    tile( parent = group key = `BI` title = `Interactive BI studio`
+          detail = `Group warehouse activity and build a dashboard` icon = `sap-icon://bar-chart` ).
+    tile( parent = group key = `OFFLINE` title = `Offline warehouse`
+          detail = `Queue picks, reconnect and resolve competing stock changes` icon = `sap-icon://disconnected` ).
+    tile( parent = group key = `TEAM` title = `Multiplayer ERP`
+          detail = `Coordinate an order and claim picking work across tabs` icon = `sap-icon://group` ).
+    tile( parent = group key = `COPILOT` title = `ERP copilot`
+          detail = `Ask about inventory and preview a warehouse action` icon = `sap-icon://discussion` ).
+    group = zcerp_cl_99_showcase=>section( parent = box title = `Explore the plant` lab = abap_true ).
     tile( parent = group key = `FACTORY` title = `360° inspection` detail = `Find a leak and schedule a repair` icon = `sap-icon://camera` ).
     tile( parent = group key = `TWIN` title = `Digital twin` detail = `Run the 3D production line` icon = `sap-icon://factory` ).
     tile( parent = group key = `NETWORK` title = `Supply chain` detail = `Close Hamburg and redirect freight` icon = `sap-icon://world` ).
@@ -768,7 +970,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     button( parent = bar key = `OPEN A12` title = `Open A12` ).
     IF tab = `TWIN`.
       button( parent = bar key = `RUN` title = COND #( WHEN running = abap_true THEN `Pause` ELSE `Run shift` ) primary = abap_true ).
-      text_line( parent = box val = `Each tick advances one hour. The forklift follows the active route. The conveyor moves finished goods. Block A12 to reduce throughput.` ).
+      text_line( parent = box val = `Each tick advances one hour. Configured orders wait for dispatch in 3D truck loading. In automatic mode, block A12 to reduce throughput.` ).
     ENDIF.
     DATA(map) = box->ele( `VBox` )->a( n = `id` v = `mapArea` ).
     z2ui5_cl_cci_hall_3d=>render( view = map boxes = ui->_bind( boxes ) routes = ui->_bind( routes )

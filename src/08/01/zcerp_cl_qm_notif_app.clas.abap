@@ -705,6 +705,7 @@ CLASS zcerp_cl_qm_notif_app IMPLEMENTATION.
     strip->set_texts( val  = lt_message
                       type = COND string( WHEN lv_error = abap_true THEN `Error` ELSE `Success` ) ).
     IF lv_error = abap_false.
+      zcerp_cl_99_lab=>record( command = `HOLD` document = |Quality notification { lv_notif }| ).
       create_open = abap_false.
       CLEAR: new_text, new_batch, new_lot, new_quantity.
       notif = lv_notif.

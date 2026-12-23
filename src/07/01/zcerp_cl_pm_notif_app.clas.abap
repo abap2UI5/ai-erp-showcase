@@ -704,6 +704,7 @@ CLASS zcerp_cl_pm_notif_app IMPLEMENTATION.
                                THEN ` The photo is not yet filed as an attachment.` )
                 type = `Success` ).
     report_reset( ).
+    zcerp_cl_99_lab=>record( command = `LEAK` document = |Maintenance notification { lv_notif }| ).
     client->message_toast_display( |Notification { lv_notif } created| ).
 
   ENDMETHOD.

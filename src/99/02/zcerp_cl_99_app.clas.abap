@@ -32,6 +32,7 @@ CLASS zcerp_cl_99_app DEFINITION
     DATA strip TYPE REF TO z2ui5_cl_utk_msg_strip.
 
     METHODS constructor.
+    METHODS continue_shift.
 
   PROTECTED SECTION.
 
@@ -117,6 +118,10 @@ ENDCLASS.
 
 
 CLASS zcerp_cl_99_app IMPLEMENTATION.
+
+  METHOD continue_shift.
+    source_kind = zcerp_cl_99_app_source=>c_demo.
+  ENDMETHOD.
 
   METHOD constructor.
 

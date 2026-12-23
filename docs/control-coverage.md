@@ -1,6 +1,6 @@
-# Demo Lab
+# Connected warehouse
 
-Choose **Technology demos** on the showcase start page. The back arrow inside a scene returns to the lab. For featured demos and the guided tour, it returns directly to the start page. Use **Advance one hour** to simulate the next hour and **Reset all lab data** to restore the initial values. The warehouse, ports, picking and inspection share one simulated plant. The lab is independent of the business modules. Shipping labels opens the actual SD app.
+Choose **Connected warehouse** on the start page. Open any station from its business module or use the [W100 walkthrough](connected-warehouse.md) to follow an order. Use **Reset warehouse** to restore the initial values. Shipping labels opens the SD app.
 
 | Scene | Try it |
 |---|---|
@@ -23,23 +23,23 @@ All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/
 
 | Builder | Calls | First location |
 |---|---:|---|
-| `animate_css` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:799` |
+| `animate_css` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1001` |
 | `barcode` | 2 | `src/02/01/zcerp_cl_sd_prt_app.clas.abap:295` |
 | `barcode_scan` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:947` |
 | `chartjs` | 35 | `src/01/01/03/zcerp_cl_ewm_outb_app.clas.abap:230` |
-| `clock` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:740` |
-| `code_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:798` |
+| `clock` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:942` |
+| `code_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1000` |
 | `data_grid` | 15 | `src/01/03/03/zcerp_cl_ewm_bin_app.clas.abap:302` |
-| `diagram` | 1 | `src/99/02/zcerp_cl_99_app_module.clas.abap:201` |
+| `diagram` | 1 | `src/99/02/zcerp_cl_99_app_module.clas.abap:202` |
 | `diff_view` | 1 | `src/99/04/zcerp_cl_99_menu_app.clas.abap:233` |
 | `doc_flow` | 3 | `src/02/01/zcerp_cl_sd_dlv_app.clas.abap:745` |
 | `doc_preview` | 6 | `src/01/02/04/zcerp_cl_ewm_sign_app.clas.abap:444` |
-| `driverjs` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:780` |
-| `excel_bridge` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:869` |
+| `driverjs` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:982` |
+| `excel_bridge` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1071` |
 | `fill_level` | 2 | `src/01/04/zcerp_cl_ewm_ana_app.clas.abap:396` |
 | `floor_plan` | 6 | `src/01/01/02/zcerp_cl_ewm_rsrc_app.clas.abap:264` |
-| `flow_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:801` |
-| `font_awesome` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:777` |
+| `flow_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1003` |
+| `font_awesome` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:979` |
 | `formula` | 1 | `src/09/01/zcerp_cl_co_val_app.clas.abap:330` |
 | `gantt` | 1 | `src/06/01/zcerp_cl_pp_ord_app.clas.abap:318` |
 | `gauge` | 1 | `src/01/04/zcerp_cl_ewm_kpi_app.clas.abap:418` |
@@ -48,29 +48,29 @@ All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/
 | `heatmap` | 2 | `src/01/04/zcerp_cl_ewm_ana_app.clas.abap:415` |
 | `image_crop` | 2 | `src/01/01/05/zcerp_cl_ewm_exc_app.clas.abap:306` |
 | `image_markup` | 2 | `src/01/01/05/zcerp_cl_ewm_exc_app.clas.abap:336` |
-| `imagemapster` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:744` |
+| `imagemapster` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:946` |
 | `kanban` | 7 | `src/01/01/03/zcerp_cl_ewm_outb_app.clas.abap:263` |
-| `key_press` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:779` |
-| `markdown` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:784` |
+| `key_press` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:981` |
+| `markdown` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:986` |
 | `micro_chart` | 2 | `src/01/04/zcerp_cl_ewm_kpi_app.clas.abap:350` |
 | `mind_map` | 1 | `src/07/02/zcerp_cl_pm_cause_app.clas.abap:350` |
 | `model_viewer` | 1 | `src/07/01/zcerp_cl_pm_equi_app.clas.abap:320` |
-| `native_scan` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:871` |
+| `native_scan` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1073` |
 | `net_status` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2477` |
-| `nlp` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:839` |
+| `nlp` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1041` |
 | `ocr` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:981` |
 | `org_chart` | 4 | `src/04/02/zcerp_cl_mm_mat_app.clas.abap:1004` |
-| `panorama` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:742` |
+| `panorama` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:944` |
 | `pdf_designer` | 1 | `src/02/01/zcerp_cl_sd_car_app.clas.abap:922` |
 | `proj_gantt` | 1 | `src/09/01/zcerp_cl_co_order_app.clas.abap:474` |
-| `rich_text` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:845` |
+| `rich_text` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1047` |
 | `scan_input` | 16 | `src/01/01/07/zcerp_cl_ewm_stk_app.clas.abap:256` |
 | `scheduler` | 5 | `src/01/01/02/zcerp_cl_ewm_shift_app.clas.abap:298` |
 | `signature` | 1 | `src/01/02/04/zcerp_cl_ewm_sign_app.clas.abap:401` |
 | `speech` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2498` |
 | `spreadsheet` | 1 | `src/02/01/zcerp_cl_sd_car_app.clas.abap:450` |
 | `survey` | 1 | `src/08/01/zcerp_cl_qm_lot_app.clas.abap:550` |
-| `terminal` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:782` |
-| `validator` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:843` |
+| `terminal` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:984` |
+| `validator` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1045` |
 | `wake_lock` | 3 | `src/01/01/zcerp_cl_ewm_whm_app_mobile.clas.abap:179` |
 | `world_map` | 3 | `src/01/01/08/zcerp_cl_ewm_net_app.clas.abap:163` |

@@ -163,14 +163,14 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           )->a( n = `icon` v = `sap-icon://grid`
           )->a( n = `press` v = client->_event( `APPS` ) ).
       actions->tag( `Button`
-          )->a( n = `text` v = `Technology demos`
-          )->a( n = `icon` v = `sap-icon://lab`
+          )->a( n = `text` v = `Connected warehouse`
+          )->a( n = `icon` v = `sap-icon://shipping-status`
           )->a( n = `press` v = client->_event( `LAB` ) ).
       hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="erpStats"><span><b>{ lines( apps ) }</b>Apps</span><span><b>{ lines( t_tile ) }</b>Modules</span>| &&
-          `<span><b>51</b>Custom controls</span></div>` ).
+          `<span><b>23</b>Connected stations</span></div>` ).
       DATA(row) = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
-      row->tag( `Title` )->a( n = `text` v = `Featured demos` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
+      row->tag( `Title` )->a( n = `text` v = `Warehouse in action` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
       link( parent = row title = `Start guided tour` key = `GUIDE` ).
       DATA(picks) = root->ele( `VBox` )->a( n = `class` v = `erpGrid erpPicks` ).
       DATA(item) = picks->ele( `List`

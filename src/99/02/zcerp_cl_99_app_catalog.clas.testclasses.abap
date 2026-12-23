@@ -79,8 +79,10 @@ CLASS ltcl_catalog IMPLEMENTATION.
       INSERT ls_app-id INTO TABLE lt_class.
       cl_abap_unit_assert=>assert_subrc( exp = 0
                                          msg = |{ ls_app-id } is listed twice| ).
-      " only the scanner app takes start parameters
-      IF ls_app-start IS NOT INITIAL.
+      " scanners and warehouse scenes take start parameters
+      IF ls_app-class = `ZCERP_CL_99_LAB`.
+        cl_abap_unit_assert=>assert_true( xsdbool( ls_app-start CP `scene=+*` ) ).
+      ELSEIF ls_app-start IS NOT INITIAL.
         cl_abap_unit_assert=>assert_equals( exp = `ZCERP_CL_99_MOB_APP`
                                             act = ls_app-class ).
       ENDIF.
@@ -115,7 +117,7 @@ CLASS ltcl_catalog IMPLEMENTATION.
     zcerp_cl_99_app_catalog=>app_count( EXPORTING module = `MM`
                                 IMPORTING built  = lv_built
                                           total  = lv_total ).
-    cl_abap_unit_assert=>assert_equals( exp = 11
+    cl_abap_unit_assert=>assert_equals( exp = 12
                                         act = lv_built ).
     cl_abap_unit_assert=>assert_equals( exp = lv_built
                                         act = lv_total ).

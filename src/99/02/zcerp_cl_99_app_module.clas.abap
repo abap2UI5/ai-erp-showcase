@@ -72,7 +72,8 @@ CLASS zcerp_cl_99_app_module DEFINITION
     CLASS-METHODS launch
       IMPORTING client TYPE REF TO z2ui5_if_client
                 module TYPE string
-                id TYPE string.
+                id TYPE string
+                connected TYPE abap_bool DEFAULT abap_false.
 
     METHODS menu_set
       IMPORTING
@@ -260,6 +261,12 @@ CLASS zcerp_cl_99_app_module IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    IF ls_app-class = `ZCERP_CL_99_LAB`.
+      DATA(station) = NEW zcerp_cl_99_lab( ).
+      station->entry_scene = substring_after( val = ls_app-start sub = `scene=` ).
+      client->nav_app_call( station ).
+      RETURN.
+    ENDIF.
     IF ls_app-start IS NOT INITIAL.
       " the scanner app, on the area or process the entry names
       client->nav_app_call( zcerp_cl_99_mob_app=>factory( ls_app-start ) ).
@@ -274,6 +281,9 @@ CLASS zcerp_cl_99_app_module IMPLEMENTATION.
         RETURN.
     ENDTRY.
 
+    IF connected = abap_true AND li_app IS INSTANCE OF zcerp_cl_99_app.
+      CAST zcerp_cl_99_app( li_app )->continue_shift( ).
+    ENDIF.
     client->nav_app_call( li_app ).
 
   ENDMETHOD.

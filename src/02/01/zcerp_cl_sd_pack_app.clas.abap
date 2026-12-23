@@ -863,6 +863,9 @@ CLASS zcerp_cl_sd_pack_app IMPLEMENTATION.
                     type = `Error` ).
         RETURN.
     ENDTRY.
+    IF lv_error = abap_false.
+      zcerp_cl_99_lab=>record( command = `PACKED` document = |Delivery { ms_header-delivery } / HU { current_hu }| ).
+    ENDIF.
     posted( messages = lt_message
             error    = lv_error ).
 
