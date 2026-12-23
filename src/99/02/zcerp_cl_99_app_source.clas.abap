@@ -1,5 +1,5 @@
 "! Showcase entry points always use the embedded business-api mock.
-"! Sample postings persist between roundtrips until the app resets them.
+"! Apps join one shift. Reset warehouse explicitly clears the shared samples.
 CLASS zcerp_cl_99_app_source DEFINITION
   PUBLIC
   FINAL
@@ -7,6 +7,10 @@ CLASS zcerp_cl_99_app_source DEFINITION
   GLOBAL FRIENDS zcerp_cl_99_app zcerp_cl_99_mob_app.
 
   PUBLIC SECTION.
+
+    CLASS-DATA shared TYPE abap_bool READ-ONLY.
+    CLASS-METHODS join_shift.
+    CLASS-METHODS reset.
 
     "! the value of the start parameter source that asks for the sample data
     CONSTANTS c_demo TYPE string VALUE `demo`.
@@ -51,14 +55,6 @@ CLASS zcerp_cl_99_app_source DEFINITION
       RETURNING
         VALUE(result) TYPE zabaputil_cl_bus_mock=>ty_t_sample_cell.
 
-  PROTECTED SECTION.
-  PRIVATE SECTION.
-
-    "! Brings the sample data back to their initial state - what the common
-    "! entry does when an app starts, so every session begins with the same
-    "! warehouse.
-    CLASS-METHODS reset ##CALLED.
-
 ENDCLASS.
 
 
@@ -70,7 +66,14 @@ CLASS zcerp_cl_99_app_source IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD join_shift.
+    IF shared = abap_false.
+      reset( ).
+    ENDIF.
+  ENDMETHOD.
+
   METHOD reset.
+    shared = abap_true.
 
     zabaputil_cl_bus_mock=>reset( ).
 

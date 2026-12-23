@@ -543,7 +543,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Stock display`
         description = `Stock by bin, material or storage unit`
         icon = `sap-icon://search`
-        example = `Type P-100 and press Enter to see stock by bin, including 120 PC unrestricted and 10 PC in inspection.`
+        example = `Type P-100 and press Enter to see stock by bin, starting with 120 PC unrestricted and 10 PC in inspection.`
         class = `ZCERP_CL_99_MOB_APP` source_dir = `99/03`
         start = `area=WM&process=WM_STOCK_INFO` )
       ( module = `PP` topic = `Work center`
@@ -716,139 +716,139 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         icon = `sap-icon://org-chart`
         example = `Choose Expand all. Search for W100 and follow its link to storage location 0001.`
         class = `ZCERP_CL_99_ORG_APP` source_dir = `99/07` )
-      ( module = `PP` topic = `Connected warehouse`
+      ( module = `PP` topic = `Digital Warehouse`
         title = `Product configurator`
         description = `Configure a pump, calculate its price and release production`
         icon = `sap-icon://product`
         example = `Choose a motor, change the housing and release an order for 12 pumps.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=CONFIG` )
-      ( module = `EWM` topic = `Connected warehouse`
+      ( module = `EWM` topic = `Digital Warehouse`
         title = `Warehouse layout designer`
         description = `Build a rack layout and turn it into a 3D warehouse`
         icon = `sap-icon://grid`
         example = `Select Rack and draw across the grid. Add a door and inspect the generated bins in 3D.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=LAYOUT` )
-      ( module = `EWM` topic = `Connected warehouse`
-        title = `Autonomous warehouse`
+      ( module = `EWM` topic = `Digital Warehouse`
+        title = `Robot Fleet`
         description = `Dispatch 20 robots through the aisles you designed`
         icon = `sap-icon://shipping-status`
         example = `Start the fleet. Block A12 while the robots move and watch them replan their routes.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=FLEET` )
-      ( module = `SD` topic = `Connected warehouse`
+      ( module = `SD` topic = `Digital Warehouse`
         title = `3D truck loading`
         description = `Fit freight, balance axle loads and dispatch a truck`
         icon = `sap-icon://shipping-status`
         example = `Choose Auto-load. Drag a pallet, check the axle loads and dispatch via the open port.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TRUCK` )
-      ( module = `SD` topic = `Connected warehouse`
+      ( module = `SD` topic = `Digital Warehouse`
         title = `Global control tower`
         description = `Trace port closures and freight routes around the globe`
         icon = `sap-icon://world`
         example = `Rotate the globe, close Hamburg, reroute via Rotterdam and advance the shipment.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=GLOBE` )
-      ( module = `EWM` topic = `Connected warehouse`
+      ( module = `EWM` topic = `Digital Warehouse`
         title = `Augmented reality warehouse`
         description = `Identify bins and overlay live warehouse data on a camera image`
         icon = `sap-icon://camera`
         example = `Try the sample rack, or scan a bin QR code with the camera. Select a bin to see its stock.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=AR` )
-      ( module = `PM` topic = `Connected warehouse`
+      ( module = `PM` topic = `Digital Warehouse`
         title = `Predictive maintenance`
         description = `Monitor vibration and forecast a pump failure`
         icon = `sap-icon://wrench`
         example = `Increase vibration and run the sensor. Schedule maintenance before the pump stops.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=HEALTH` )
-      ( module = `QM` topic = `Connected warehouse`
+      ( module = `QM` topic = `Digital Warehouse`
         title = `Visual quality inspection`
         description = `Compare a part with its reference and put damaged stock on hold`
         icon = `sap-icon://quality-issue`
         example = `Try the scratched part, inspect the highlighted region, then pass the clean part.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=VISION` )
-      ( module = `CO` topic = `Connected warehouse`
+      ( module = `CO` topic = `Digital Warehouse`
         title = `Interactive BI studio`
         description = `Group warehouse activity and build a dashboard`
         icon = `sap-icon://bar-chart`
         example = `Choose a dimension and a measure. Add a chart and compare the latest warehouse events.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=BI` )
-      ( module = `WM` topic = `Connected warehouse`
+      ( module = `WM` topic = `Digital Warehouse`
         title = `Offline warehouse`
         description = `Queue picks, reconnect and resolve competing stock changes`
         icon = `sap-icon://disconnected`
         example = `Disconnect, queue a pick and simulate a competing pick. Reconnect and resolve the conflict.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=OFFLINE` )
-      ( module = `EWM` topic = `Connected warehouse`
+      ( module = `EWM` topic = `Digital Warehouse`
         title = `Multiplayer ERP`
         description = `Coordinate an order and claim picking work across tabs`
         icon = `sap-icon://group`
         example = `Open a second tab. Claim the order in one tab and watch the lock and picks in the other.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TEAM` )
-      ( module = `UTIL` topic = `Connected warehouse`
+      ( module = `UTIL` topic = `Digital Warehouse`
         title = `ERP copilot`
         description = `Ask about inventory and preview a warehouse action`
         icon = `sap-icon://discussion`
         example = `Ask how much stock is left. Try pick 2 and review the proposal before you confirm.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=COPILOT` )
-      ( module = `PP` topic = `Connected warehouse`
+      ( module = `PP` topic = `Digital Warehouse`
         title = `Digital twin`
         description = `Run the 3D production line`
         icon = `sap-icon://factory`
         example = `Block A12 and advance one hour. Watch the forklift change its route and compare the cost.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TWIN` )
-      ( module = `SD` topic = `Connected warehouse`
+      ( module = `SD` topic = `Digital Warehouse`
         title = `Supply chain`
         description = `Close Hamburg and redirect freight`
         icon = `sap-icon://world`
         example = `Close Hamburg, advance one hour and reroute via Rotterdam. Compare the backlog and freight cost.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=NETWORK` )
-      ( module = `SD` topic = `Connected warehouse`
+      ( module = `SD` topic = `Digital Warehouse`
         title = `Order inbox`
         description = `Turn a message into a sales order`
         icon = `sap-icon://email`
-        example = `Turn a message into an order. Check the quantity, enter P-17 and review the confirmation.`
+        example = `Turn a message into an order. Check the quantity, enter P-100 and review the confirmation.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=INBOX` )
-      ( module = `PM` topic = `Connected warehouse`
+      ( module = `PM` topic = `Digital Warehouse`
         title = `360° inspection`
         description = `Find a leak and schedule a repair`
         icon = `sap-icon://camera`
         example = `Find the pump leak in the panorama. Select the seal and schedule a repair, then advance two hours to see it finish.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=FACTORY` )
-      ( module = `MM` topic = `Connected warehouse`
+      ( module = `MM` topic = `Digital Warehouse`
         title = `Workflow designer`
         description = `Wire an approval graph and run it`
         icon = `sap-icon://workflow-tasks`
         example = `Change the approval limit to 5000 and run both orders. Which one needs approval?`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=FLOW` )
-      ( module = `CO` topic = `Connected warehouse`
+      ( module = `CO` topic = `Digital Warehouse`
         title = `Process mining`
         description = `Discover delays in the event log`
         icon = `sap-icon://bar-chart`
         example = `Compare the latest case with all cases. Find the stage where orders spend the most time.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=MINE` )
-      ( module = `EWM` topic = `Connected warehouse`
+      ( module = `EWM` topic = `Digital Warehouse`
         title = `Voice picking`
         description = `Pick two units by voice`
         icon = `sap-icon://microphone`
         example = `Pick two units. Type A12, then two, then confirm. You can also use Listen before each answer.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=VOICE` )
-      ( module = `WM` topic = `Connected warehouse`
+      ( module = `WM` topic = `Digital Warehouse`
         title = `Companion clients`
         description = `Spreadsheet rows and pallet scans`
         icon = `sap-icon://bar-code`
         example = `Load the sample rows and scan HU-4711 to match a pallet to the spreadsheet.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=BRIDGE` )
-      ( module = `EWM` topic = `Connected warehouse`
+      ( module = `EWM` topic = `Digital Warehouse`
         title = `Time machine`
         description = `Rewind and try a different decision`
         icon = `sap-icon://history`
         example = `Advance twice and rewind one hour. Try another decision to see how the warehouse changes.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TIME` )
-      ( module = `EWM` topic = `Connected warehouse`
+      ( module = `EWM` topic = `Digital Warehouse`
         title = `Control room`
         description = `Drive the warehouse by command`
         icon = `sap-icon://sys-monitor`
         example = `Run the warehouse from the command line. Enter block A12, then step to see the next hour.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=ROOM` )
-      ( module = `QM` topic = `Connected warehouse`
+      ( module = `QM` topic = `Digital Warehouse`
         title = `App builder`
         description = `Build and run an inspection form`
         icon = `sap-icon://create-form`

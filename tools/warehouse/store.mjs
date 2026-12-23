@@ -1,6 +1,8 @@
+import {business} from "./business.mjs";
+let documents;
 import {floor} from "./engine.mjs";
 
-const key = "showcase.w100.3";
+const key = "showcase.w100.4";
 const lockKey = key + ".write";
 export const operator = crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
 export const esc = text => String(text).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -47,8 +49,11 @@ export function locked(fn){
 export function modify(action,edit){
   return locked(async()=>{
     const s=structuredClone(state()),before={...s.plant};
+    applyPlant(s.plant);
+    await documents.prepare(s);
     const message=await edit(s);
     if(message)return message;
+    await documents.flush(s);
     publish(s,action,before);
     return "";
   });
@@ -61,13 +66,16 @@ export async function execute(s,command,amount=0){
   if(["PICK","DISPATCH","LOAD"].includes(command)){
     if(owner(s)&&owner(s)!==operator)return "Another operator owns this order. Ask them to release it.";
     if(p.hold)return "Lot on hold. Inspect and release the part in Quality.";
-    if(command==="PICK"&&p.stock<2)return "Insufficient stock. Run production first.";
+    if(command==="PICK"&&p.configured&&p.demand<=p.loaded+p.picked)return "Order covered. Dispatch the truck or release another order.";
+    if(command==="PICK"&&p.stock<(p.configured?Math.min(2,p.demand-p.picked-p.loaded):2))return "Insufficient stock. Run production first.";
     if(command==="LOAD"&&amount>p.stock+p.picked+p.loaded)return "Not enough available stock for this load.";
     if(command==="DISPATCH"&&(!p.loaded||p.closed&&!p.detour))return "Load a truck and choose an open port first.";
   }
+  if(command==="CONFIGURE"&&p.loaded)return "Dispatch or clear the staged load before releasing another order.";
+  if(command==="LOAD"&&p.configured&&amount>p.demand)return "This load exceeds the remaining order. Reduce the pallet count.";
   if(command==="SERVICE"&&p.repair)return "Maintenance already scheduled.";
   applyPlant(p);
-  await lab.record({command:new abap.types.String().set(command),amount:new abap.types.Integer().set(amount),motor:new abap.types.Integer().set(s.product.motor)});
+  await lab.record({command:new abap.types.String().set(command),amount:new abap.types.Integer().set(amount),motor:new abap.types.Integer().set(s.product.motor),steel:new abap.types.Character(1).set(s.product.steel?"X":" ")});
   s.plant=readPlant();
   last=JSON.stringify(s.plant);
   return "";
@@ -77,43 +85,53 @@ export const post=(command,amount,update)=>modify(command,async s=>{
   if(!msg)update?.(s);
   return msg;
 });
-function changed(){
+async function changed(){
   const p=readPlant();
-  if(!p.generation || JSON.stringify(p)===last)return;
+  if(!documents.pending()&&JSON.stringify(p)===last)return;
   last=JSON.stringify(p);
-  return locked(()=>{
-    let s=state();
+  {
+    let s=structuredClone(state());
     const before=s.plant;
+    if(p.activity==="SD ISSUE"&&p.shipped>before.shipped){
+      s.shipment={items:s.cargo.length?s.cargo:Array(p.shipped-before.shipped).fill(null),vehicle:"SD 80012117",via:p.detour?"Rotterdam":"Hamburg",hour:p.step};
+    }
     if(p.generation!==before.generation)s=fresh(p);
     // A timeline rewind can restore staged units from before dispatch.
     if(p.loaded!==s.cargo.length){
-      const manifest=s.shipment?.items||[];
+      const manifest=s.shipment?.items.filter(Boolean)||[];
       s.cargo=(p.loaded>s.cargo.length?manifest:s.cargo).slice(0,p.loaded);
     }
     if(p.shipped<before.shipped||s.shipment?.hour>p.step)s.shipment=null;
     s.plant=p;
-    publish(s,p.activity,before);
-  });
+    const areas=await documents.flush(s);
+    const label=document.querySelector(".erpWorkHead .erpTitle")?.innerText;
+    const event=areas&&before.activity===p.activity&&p.step===before.step?(label||areas)+" · "+areas:p.activity;
+    publish(s,event,before);
+  }
 }
 export function connect(){
   lab=abap.Classes.ZCERP_CL_99_LAB;
   const fromDisk=state();
-  memory=fromDisk || fresh({...readPlant(),generation:1,stock:48,demand:12,sku:"P-17",activity:"Shift start"});
+  memory=fromDisk || fresh({...readPlant(),generation:1,stock:120,demand:12,sku:"P-100",activity:"Shift start"});
   // A new tab has no ABAP event history yet. Its first visit seeds the history.
-  if(fromDisk) applyPlant(memory.plant);
-  else last=JSON.stringify(readPlant());
+  applyPlant(memory.plant);
+  documents=business(key);
   function sync(){
     const s=state();
     if(s){memory=s;applyPlant(s.plant);window.dispatchEvent(new Event("warehouse-change"));}
   }
   if("BroadcastChannel" in window){
     channel=new BroadcastChannel(key);
-    channel.onmessage=sync;
-  }else window.addEventListener("storage",e=>{if(e.key===key)sync();});
+    channel.onmessage=()=>locked(sync);
+  }else window.addEventListener("storage",e=>{if(e.key===key)locked(sync);});
   const send=window.fetch;
   window.fetch=function(input,opts){
     if((opts?.method||input?.method)?.toUpperCase()!=="POST")return send.call(this,input,opts);
-    return send.call(this,input,opts).then(async response=>{
+    return locked(async()=>{
+      const s=state();
+      applyPlant(s.plant);
+      await documents.prepare(s);
+      const response=await send.call(this,input,opts);
       await changed();
       return response;
     });

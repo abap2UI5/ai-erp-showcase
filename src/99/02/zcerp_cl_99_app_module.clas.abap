@@ -105,6 +105,7 @@ ENDCLASS.
 CLASS zcerp_cl_99_app_module IMPLEMENTATION.
 
   METHOD app_main.
+    zcerp_cl_99_app_source=>join_shift( ).
 
     me->client = client.
 

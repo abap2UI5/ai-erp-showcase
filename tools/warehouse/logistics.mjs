@@ -6,7 +6,7 @@ import {canvas,actions,btn,select,field,columns,metrics,box,table,orbit,link,pri
 export function CONFIG(u){
   const {s,$,act}=u,p={...s.product};
   let split=false,qty=Math.min(s.plant.demand||12,999);
-  u.view(columns(box("Pump assembly · P-17",canvas("pump","Rotatable motor and centrifugal pump")+actions(btn("explode","Exploded view"),btn("quote","Print quote / PDF"))+"<small>Drag to rotate. Use the arrow keys for fine adjustments.</small>"),
+  u.view(columns(box("Pump assembly · P-100",canvas("pump","Rotatable motor and centrifugal pump")+actions(btn("explode","Exploded view"),btn("quote","Print quote / PDF"))+"<small>Drag to rotate. Use the arrow keys for fine adjustments.</small>"),
     box("Order W100-17",field("Motor · kW",select("motor",[3,5,11],p.motor))+field("Finish",select("color",["Ocean","Jade","Amber"],({"#0070f2":"Ocean","#00b6a8":"Jade","#e87b00":"Amber"})[p.color]))+
     field("Housing",select("housing",["Cast iron","Stainless steel"],p.steel?"Stainless steel":"Cast iron"))+
     field("Quantity",`<input id="qty" type="number" min="1" max="999" value="${qty}">`)+
@@ -90,7 +90,7 @@ export function FLEET(u){
       const latest=state();
       if(latest.layout.join()!==s.layout.join()){running=false;u.reload();return;}
       backlog+=advance(bots,s.layout,latest.plant.blocked,tick++);
-      if(backlog && latest.plant.picked<latest.plant.demand && latest.plant.stock>=2 && !latest.plant.hold){
+      if(backlog && latest.plant.picked+latest.plant.loaded<latest.plant.demand && latest.plant.stock>=1 && !latest.plant.hold){
         const err=await post("PICK",0,x=>{x.completed++;});
         if(err)u.say(err);else backlog--;
       }

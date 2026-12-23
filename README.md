@@ -5,12 +5,12 @@
 **From 3D warehouses to mobile scanners. See how far AI can push ABAP and abap2UI5.**
 
 Explore AI-generated business apps with simulated data. The browser build runs
-in the visitor's tab. All 53 business services use in-memory simulations. A URL parameter cannot switch them to a live backend.
+in the visitor's browser. All 53 business services use the same local mock. A URL parameter cannot switch them to a live backend.
 
-Start with **Start guided tour** to explore the digital twin, workflow designer and supply chain in one simulation. Open a featured demo directly to try just one scene.
+Choose **Start guided tour** to follow twelve P-100 pumps through sales, production, quality, picking, loading, shipping and cost analysis. Open a business app from a step and use Back to continue. Changes survive switching apps and reloading the browser. **Reset warehouse** starts a fresh shift for this browser profile.
 
-Choose [**Connected warehouse**](docs/connected-warehouse.md) on the start page or use `?app_start=zcerp_cl_99_lab`.
-Try closing Hamburg in Supply chain, advancing one hour and rewinding the decision in Time machine.
+Choose [**Digital Warehouse**](docs/connected-warehouse.md) on the start page or use `?app_start=zcerp_cl_99_lab`.
+Try a mobile transfer, then look up its material document in Inventory Management.
 **Shipping labels** opens the parcel designer on sample delivery 80013001.
 See the [walkthrough and control inventory](docs/control-coverage.md).
 
@@ -18,7 +18,7 @@ On the [start page](docs/start.png) (`?app_start=zcerp_cl_99_app_start`), choose
 
 Follow the blue tip in each app for a first action with sample data. On scanner screens you can type a barcode and press Enter. Use the back arrow to return to the same place in the catalog.
 
-Choose **ABAP Code** inside an app or in Connected warehouse to open its ABAP class on GitHub in a new tab. Scanner processes share one entry class.
+Choose **ABAP Code** inside an app or in Digital Warehouse to open its ABAP class on GitHub in a new tab. Scanner processes share one entry class.
 
 ## Modules
 

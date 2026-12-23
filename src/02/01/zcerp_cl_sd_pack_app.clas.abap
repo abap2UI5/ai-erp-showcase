@@ -218,6 +218,9 @@ CLASS zcerp_cl_sd_pack_app IMPLEMENTATION.
       mo_source = NEW zcerp_cl_sd_pack_source_live( ).
       packagings_load( ).
       delivery = client->get_start_param( `delivery` ).
+      IF delivery IS INITIAL AND from_shift = abap_true AND zcerp_cl_99_lab=>plant-configured = abap_true.
+        delivery = `80012117`.
+      ENDIF.
       IF delivery IS NOT INITIAL.
         delivery_open( ).
       ELSE.

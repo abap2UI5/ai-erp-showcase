@@ -15,7 +15,7 @@ function objects(model) {
   return [master.FRIENDS_ACCESS_INSTANCE.mo_source.get(), master, calc.get(), advice.get()];
 }
 
-function pack(value) {
+export function pack(value) {
   if (value.array) return value.array().map(pack);
   if (value instanceof abap.types.Structure) return Object.values(value.get()).map(pack);
   return value.get();
@@ -31,7 +31,7 @@ function utc(day) {
   return Date.UTC(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6));
 }
 
-function unpack(target, data, offset) {
+export function unpack(target, data, offset) {
   if (target.array) {
     target.clear();
     for (const row of data) {

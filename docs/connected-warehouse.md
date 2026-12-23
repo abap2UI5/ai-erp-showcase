@@ -1,14 +1,37 @@
 # A shift in warehouse W100
 
-[Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 48 units and demand for 12. Use **Next** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
+[Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 120 units and demand for 12. Use **Next** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
 
-## Get twelve pumps out the door
+## Follow the guided tour
+
+On the start page choose **Start guided tour**. The seven steps follow one training order. Choose the business app on a step to check its document. Use Back to return, **Previous step** to review a station and **Finish tour** to return to the start page. The tour continues the shared shift, so reset first if you want the exact figures below.
+
+| Step | Try it | Check the result |
+|---|---|---|
+| 1. Sell | Release 12 pumps with the default 5 kW motor | SD order 10004717, PP order 1000117, QM lot 040000000117 and delivery 80012117 |
+| 2. Build | Advance two hours | Two confirmations of six. Unrestricted stock rises from 120 to 132 |
+| 3. Inspect | Hold the scratched part, inspect a clean part and release it | The lot changes from rejected to accepted. Picking resumes |
+| 4. Pick | Start the fleet and wait for 12 picks | 120 available and 12 picked. EWM can also include blocked stock |
+| 5. Load | Auto-load, stage, visit Packing desk, then return and dispatch | 12 loaded replaces 12 picked. Available stock stays at 120 |
+| 6. Track | Follow the shipment before trying a port closure | 12 shipped via Hamburg at EUR 8 per unit |
+| 7. Reconcile | Compare the BI event log with internal order 400102 | EUR 96 freight in the default run. Search for W100-17 in actual costs |
+
+## Check a scanner posting in other apps
+
+From a fresh shift, choose **Transfer between storage locations** under MM. Select **Transfer to storage location**, then enter 0002, P-100 and 5. Confirm with OK and **Post (F4)**. Note the material document. Reopen other apps from the catalog.
+
+- **IM / Stock overview** shows 115 unrestricted units at 1000 / 0001 and 40 at 1000 / 0002.
+- **WM / Stock display** shows 115 unrestricted units and 10 in inspection after scanning P-100.
+- **IM / Material documents** shows movement 311. Open the document number from the scanner.
+- **EWM / Warehouse stock** includes the five blocked units in its total. Filter by P-100 and check the stock types.
+
+## Try a different route
 
 1. **Product configurator**. Select the 11 kW motor. The quote requires a stainless housing. Select it, review the parts list and release the order. The print dialog can save a PDF.
-2. **Digital twin**. Advance one hour. The 11 kW assembly produces three units per hour, so stock rises to 51 and nine remain to produce. Advance three more hours to complete the order. A configured order waits for manual dispatch. The standard unconfigured shift simulates ongoing production and outbound traffic.
+2. **Digital twin**. Advance one hour. The 11 kW assembly produces three units per hour, so stock rises to 123 and nine remain to produce. Advance three more hours to complete the order. A configured order waits for manual dispatch. The standard unconfigured shift simulates ongoing production and outbound traffic.
 3. **Visual quality inspection**. Select the scratched part, inspect it and hold the lot. Try staging a load. Picking and staging should stop. Return to inspection, inspect a clean part and release the lot.
 4. **Warehouse layout designer**. Add racks away from the doors, inspect the 3D view and apply the layout. **Augmented reality warehouse** uses the saved bins. Locate C04 in the default layout or tap a rack. Pick two units. Camera access is optional. QR detection depends on the browser.
-5. **Autonomous warehouse**. Start the fleet and block A12. Watch 20 vehicles replan around occupied cells and visit chargers. Completed trips post picks in pairs while the order needs stock. Reopen A12.
+5. **Robot Fleet**. Start the fleet and block A12. Watch 20 vehicles replan around occupied cells and visit chargers. Completed trips post picks in pairs while the order needs stock. Reopen A12.
 6. **3D truck loading**. Choose Auto-load. Drag pallets in the plan and inspect the weight distribution. Stage the load. Each pallet consumes one unit, using picks before available stock. To test a blocked dispatch, close Hamburg in **Global control tower**, return to the truck and try Dispatch. Route via Rotterdam, then dispatch. The globe shows the last shipment.
 7. **Interactive BI studio**. Group events by port or action, add a chart and export the log as CSV.
 
@@ -21,9 +44,11 @@
 
 ## What is shared
 
-The [ABAP simulation](../src/99/02/zcerp_cl_99_lab.clas.abap) holds stock, picking, quality, production, machine condition, freight and costs. Business actions feed the simulation. PP confirmations add yield, PM notifications stop the machine, QM notifications hold the lot, and SD packing and shipment progression record document references. To see the handover, open Packing desk from the truck, open delivery 80012007 and pack item 10. Return to the overview to see the delivery and handling unit.
+The [shared mock](../src/98/02/zabaputil_cl_bus_mock.clas.abap) holds the business documents, master data and stock. The [shift](../src/99/02/zcerp_cl_99_lab.clas.abap) tracks production, picking, quality, machine state, dispatch and costs. The 91 original catalog entries and 23 stations use one shift. The 53 services still distinguish materials, batches, storage locations and stock types. Unrelated documents keep their own identifiers. A quality notification for a shaft does not block the pump delivery.
 
-The original 91 entries retain their own sample documents and units. A reference in W100 does not convert an unrelated sample delivery into the pump order. The time machine rewinds ABAP plant frames in the current session. It cannot undo separate business documents or browser settings.
+The [browser adapter](../tools/warehouse/business.mjs) persists changed service data in IndexedDB and coordinates tabs with the same origin and browser profile. WM and EWM are alternative bin views of matching inventory balances. Avoid adding the two views together. The status strip tracks P-100 at plant 1000, storage location 0001. It is not the total of every material displayed in a report.
+
+This is a single-order training scenario. A new configuration replaces the W100-17 order and its linked training documents. The time machine navigates local simulation frames only. Use **Reset warehouse** for a fresh business dataset. App-local filters, unsaved forms, camera streams and active simulation timers remain local to the view. A separate browser profile starts an independent shift.
 
 The [browser modules](../tools/warehouse) add twelve interactive stations to the static build. On an ABAP system these stations link to the public browser demo, with a separate session. The browser stores simulation data on this origin and shares it between tabs of the same profile. Offline mode simulates a disconnected scanner and persists the queue. Loading the site still requires connectivity. Use fictional data only.
 

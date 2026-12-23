@@ -130,7 +130,7 @@ CLASS zcerp_cl_99_mob_app IMPLEMENTATION.
 
     z2ui5_cl_mob_exit=>set_instance( ).
     IF iv_first = abap_true.
-      zcerp_cl_99_app_source=>reset( ).
+      zcerp_cl_99_app_source=>join_shift( ).
     ENDIF.
 
   ENDMETHOD.

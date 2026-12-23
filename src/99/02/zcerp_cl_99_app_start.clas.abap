@@ -77,6 +77,7 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
 
   METHOD app_main.
 
+    zcerp_cl_99_app_source=>join_shift( ).
     me->client = client.
 
     IF client->check_on_init( ).
@@ -163,7 +164,7 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           )->a( n = `icon` v = `sap-icon://grid`
           )->a( n = `press` v = client->_event( `APPS` ) ).
       actions->tag( `Button`
-          )->a( n = `text` v = `Connected warehouse`
+          )->a( n = `text` v = `Digital Warehouse`
           )->a( n = `icon` v = `sap-icon://shipping-status`
           )->a( n = `press` v = client->_event( `LAB` ) ).
       hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
@@ -621,8 +622,8 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           zcerp_cl_99_app_module=>launch( client = client module = app-area id = app-id ).
         ENDIF.
       WHEN `SCENE` OR `GUIDE`.
-        DATA(scene) = COND string( WHEN client->get_event( ) = `GUIDE` THEN `TWIN` ELSE client->get_event_arg( ) ).
-        IF scene = `TWIN` OR scene = `FLOW` OR scene = `NETWORK`.
+        DATA(scene) = COND string( WHEN client->get_event( ) = `GUIDE` THEN `CONFIG` ELSE client->get_event_arg( ) ).
+        IF scene = `CONFIG` OR scene = `TWIN` OR scene = `FLOW` OR scene = `NETWORK`.
           DATA(lab) = NEW zcerp_cl_99_lab( ).
           lab->entry_scene = scene.
           lab->guided = xsdbool( client->get_event( ) = `GUIDE` ).

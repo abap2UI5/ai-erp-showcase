@@ -5,6 +5,7 @@ CLASS ltcl_lab DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
     DATA lab TYPE REF TO zcerp_cl_99_lab.
     METHODS setup.
     METHODS connected_shift FOR TESTING.
+    METHODS shared_documents FOR TESTING.
     METHODS rewind_and_branch FOR TESTING.
     METHODS repair FOR TESTING.
     METHODS thresholds FOR TESTING.
@@ -15,6 +16,7 @@ ENDCLASS.
 
 CLASS ltcl_lab IMPLEMENTATION.
   METHOD setup.
+    zcerp_cl_99_app_source=>reset( ).
     lab = NEW #( ).
     lab->initialize( ).
   ENDMETHOD.
@@ -22,14 +24,14 @@ CLASS ltcl_lab IMPLEMENTATION.
   METHOD rewind_and_branch.
     lab->simulate( `CLOSE PORT` ).
     lab->simulate( `STEP` ).
-    cl_abap_unit_assert=>assert_equals( exp = 54 act = lab->plant-stock ).
+    cl_abap_unit_assert=>assert_equals( exp = 126 act = lab->plant-stock ).
     lab->simulate( `BACK` ).
     lab->simulate( `FORWARD` ).
-    cl_abap_unit_assert=>assert_equals( exp = 54 act = lab->plant-stock ).
+    cl_abap_unit_assert=>assert_equals( exp = 126 act = lab->plant-stock ).
     lab->simulate( `BACK` ).
     lab->simulate( `REROUTE` ).
     lab->simulate( `STEP` ).
-    cl_abap_unit_assert=>assert_equals( exp = 50 act = lab->plant-stock ).
+    cl_abap_unit_assert=>assert_equals( exp = 122 act = lab->plant-stock ).
     cl_abap_unit_assert=>assert_equals( exp = 52 act = lab->plant-cost ).
     cl_abap_unit_assert=>assert_equals( exp = 4 act = lines( lab->history ) ).
     lab->simulate( `BLOCK A12` ).
@@ -79,7 +81,7 @@ CLASS ltcl_lab IMPLEMENTATION.
     lab->entities = VALUE #( ( kind = `Organization` text = `Customer 101` )
                              ( kind = `Number` text = `14` ) ).
     lab->action( `ANALYZED` ).
-    lab->sku = `P-17`.
+    lab->sku = `P-100`.
     lab->action( `VALIDATE` ).
     cl_abap_unit_assert=>assert_equals( exp = `Customer 101` act = lab->orders[ 1 ]-customer ).
     cl_abap_unit_assert=>assert_equals( exp = `14` act = lab->orders[ 1 ]-amount ).
@@ -95,14 +97,14 @@ CLASS ltcl_lab IMPLEMENTATION.
   METHOD connected_shift.
     zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 8 motor = 11 ).
     lab->simulate( `STEP` ).
-    cl_abap_unit_assert=>assert_equals( exp = 51 act = lab->plant-stock ).
+    cl_abap_unit_assert=>assert_equals( exp = 123 act = lab->plant-stock ).
     lab->simulate( `PICK` ).
     zcerp_cl_99_lab=>record( `HOLD` ).
     zcerp_cl_99_lab=>record( command = `LOAD` amount = 8 ).
     cl_abap_unit_assert=>assert_initial( lab->plant-loaded ).
     zcerp_cl_99_lab=>record( `RELEASE` ).
     zcerp_cl_99_lab=>record( command = `LOAD` amount = 8 ).
-    cl_abap_unit_assert=>assert_equals( exp = 43 act = lab->plant-stock ).
+    cl_abap_unit_assert=>assert_equals( exp = 115 act = lab->plant-stock ).
     lab->simulate( `CLOSE PORT` ).
     zcerp_cl_99_lab=>record( `DISPATCH` ).
     cl_abap_unit_assert=>assert_initial( lab->plant-shipped ).
@@ -112,6 +114,31 @@ CLASS ltcl_lab IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 8 act = lab->plant-shipped ).
     cl_abap_unit_assert=>assert_initial( lab->plant-demand ).
     cl_abap_unit_assert=>assert_initial( lab->plant-loaded ).
+  ENDMETHOD.
+
+  METHOD shared_documents.
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 12 ).
+    DATA(sd) = zabaputil_cl_bus_mock=>sd_get( ).
+    cl_abap_unit_assert=>assert_equals( exp = '0010004717' act = sd-t_lips[ vbeln = '0080012117' ]-vgbel ).
+    lab->simulate( `STEP` ).
+    cl_abap_unit_assert=>assert_equals( exp = 126 act = zabaputil_cl_bus_mock=>shift_stock( ) ).
+    DATA(pp) = zabaputil_cl_bus_mock=>pp_get( ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = pp-t_afpo[ aufnr = '000001000117' ]-wemng ).
+    zcerp_cl_99_lab=>record( `HOLD` ).
+    DATA(qm) = zabaputil_cl_bus_mock=>qm_get( ).
+    cl_abap_unit_assert=>assert_equals( exp = 'R' act = qm-t_qave[ prueflos = '040000000117' ]-vbewertung ).
+    zcerp_cl_99_lab=>record( `RELEASE` ).
+    zcerp_cl_99_lab=>record( command = `LOAD` amount = 12 ).
+    zcerp_cl_99_lab=>record( `DISPATCH` ).
+    sd = zabaputil_cl_bus_mock=>sd_get( ).
+    cl_abap_unit_assert=>assert_equals( exp = 'C' act = sd-t_likp[ vbeln = '0080012117' ]-wbstk ).
+    cl_abap_unit_assert=>assert_equals( exp = 114 act = zabaputil_cl_bus_mock=>shift_stock( ) ).
+    DATA(co) = zabaputil_cl_bus_mock=>co_get( ).
+    cl_abap_unit_assert=>assert_equals( exp = 96 act = co-t_coep[ sgtxt = 'W100-17 warehouse operations' ]-wkgbtr ).
+    zcerp_cl_99_app_source=>reset( ).
+    sd = zabaputil_cl_bus_mock=>sd_get( ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( sd-t_likp[ vbeln = '0080012117' ] ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 120 act = zabaputil_cl_bus_mock=>shift_stock( ) ).
   ENDMETHOD.
 
   METHOD render_scenes.

@@ -6,7 +6,7 @@ import {canvas,actions,btn,field,columns,metrics,box,table,link} from "./ui.mjs"
 export function HEALTH(u){
   const {s,$,act}=u;
   let running=false,pending=false;
-  u.view(columns(box("Pump P-17 · Bearing vibration",canvas("series","Vibration trend in millimeters per second")+
+  u.view(columns(box("Pump P-100 · Bearing vibration",canvas("series","Vibration trend in millimeters per second")+
     "<small>Red line at 9 mm/s · linear forecast over the last 12 simulated hours. Training data only.</small>"+actions(btn("run","Run sensor",true),btn("read","Take reading"))),
     box("Condition monitoring",field("Hourly increase · mm/s",`<input type="range" id="speed" min="-0.4" max="1.5" step=".05" value="${s.speed}"><b id="rate"></b>`)+
     '<div id="risk"></div>'+actions(btn("service","Schedule maintenance"),btn("hour","Advance one hour")))));
@@ -87,7 +87,10 @@ export function AR(u){
     else{const [x,y]=point(el,e,W,14).map(Math.floor);if(bins.includes(x+y*W))selected=x+y*W;}
     draw();
   };
-  act.pick=async()=>await post("PICK")||"Picked two units from the W100 pool.";
+  act.pick=async()=>{
+    const before=state().plant.picked;
+    return await post("PICK")||"Picked "+(state().plant.picked-before)+" PC from W100.";
+  };
   act.sample=()=>{if(stream)stream.srcObject.getTracks().forEach(t=>t.stop());stream=null;draw();};
   let detector;
   act.camera=async()=>{

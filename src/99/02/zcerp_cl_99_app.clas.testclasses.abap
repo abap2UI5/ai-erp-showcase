@@ -89,8 +89,8 @@ CLASS ltcl_entry DEFINITION FINAL FOR TESTING
 
     METHODS source_set_every_roundtrip FOR TESTING RAISING cx_static_check.
     METHODS called_app_keeps_the_data FOR TESTING RAISING cx_static_check.
-    METHODS app_may_begin_anew FOR TESTING RAISING cx_static_check.
-    METHODS demo_begins_on_fresh_data FOR TESTING RAISING cx_static_check.
+    METHODS scanner_keeps_the_shift FOR TESTING RAISING cx_static_check.
+    METHODS demo_reuses_the_shift FOR TESTING RAISING cx_static_check.
     METHODS start_values FOR TESTING RAISING cx_static_check.
 
     "! the sample data with a mark the initial state does not have
@@ -127,6 +127,7 @@ CLASS ltcl_entry IMPLEMENTATION.
   METHOD data_marked.
 
     zabaputil_cl_bus_mock=>reset( ).
+    zcerp_cl_99_app_source=>join_shift( ).
     DATA(ls_ewm) = zabaputil_cl_bus_mock=>ewm_get( ).
     ls_ewm-last_guid = 4711.
     zabaputil_cl_bus_mock=>ewm_set( is_ewm    = ls_ewm
@@ -147,21 +148,20 @@ CLASS ltcl_entry IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD app_may_begin_anew.
+  METHOD scanner_keeps_the_shift.
 
-    " an app that redefines begins_anew( ) - the scanner app - starts on the
-    " initial sample data although another app gave it the source
+    " an app that redefines begins_anew( ) - the scanner app - also keeps the current shift
     data_marked( ).
 
     z2ui5_cl_ui5_test=>start( NEW ltd_app( source = zcerp_cl_99_app_source=>c_demo
                                            always = abap_true ) ).
 
-    cl_abap_unit_assert=>assert_differs( exp = 4711
+    cl_abap_unit_assert=>assert_equals( exp = 4711
                                          act = zabaputil_cl_bus_mock=>ewm_get( )-last_guid ).
 
   ENDMETHOD.
 
-  METHOD demo_begins_on_fresh_data.
+  METHOD demo_reuses_the_shift.
 
     DATA lo_app TYPE REF TO ltd_app.
 
@@ -169,13 +169,13 @@ CLASS ltcl_entry IMPLEMENTATION.
     DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltd_app( `` ) ).
     lo_app ?= lo_test->app( ).
     cl_abap_unit_assert=>assert_true( lo_app->demo ).
-    cl_abap_unit_assert=>assert_differs( exp = 4711
+    cl_abap_unit_assert=>assert_equals( exp = 4711
                                         act = zabaputil_cl_bus_mock=>ewm_get( )-last_guid ).
 
     lo_test->event( `DEMO` ).
     lo_app ?= lo_test->app( ).
     cl_abap_unit_assert=>assert_true( lo_app->demo ).
-    cl_abap_unit_assert=>assert_differs( exp = 4711
+    cl_abap_unit_assert=>assert_equals( exp = 4711
                                          act = zabaputil_cl_bus_mock=>ewm_get( )-last_guid ).
 
     " the next roundtrip stays on the sample data

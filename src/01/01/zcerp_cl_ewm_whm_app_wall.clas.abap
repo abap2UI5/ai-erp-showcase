@@ -117,6 +117,8 @@ CLASS zcerp_cl_ewm_whm_app_wall IMPLEMENTATION.
     zcerp_cl_99_showcase=>source_link( parent = actions app = `ZCERP_CL_EWM_WHM_APP_WALL` ).
     DATA(catalog) = zcerp_cl_99_app_catalog=>apps( ).
     zcerp_cl_99_showcase=>hint( parent = page text = catalog[ class = `ZCERP_CL_EWM_WHM_APP_WALL` ]-example ).
+    page->tag( n = `HTML` ns = `core` )->a( n = `content` v =
+        `<div class="whInline" data-area="EWM" data-app="ZCERP_CL_EWM_WHM_APP"></div>` ).
     DATA(failure) = page->ele( `HBox`
         )->a( n = `visible`    v = client->_bind( failed )
         )->a( n = `alignItems` v = `Center`

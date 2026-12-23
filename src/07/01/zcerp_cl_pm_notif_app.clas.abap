@@ -703,8 +703,9 @@ CLASS zcerp_cl_pm_notif_app IMPLEMENTATION.
                        COND #( WHEN marked IS NOT INITIAL OR photo IS NOT INITIAL
                                THEN ` The photo is not yet filed as an attachment.` )
                 type = `Success` ).
+    zcerp_cl_99_lab=>record( command = COND #( WHEN s_equipment-equipment CS `10000101` THEN `LEAK` ELSE `DOCUMENT` )
+                                document = |Maintenance notification { lv_notif }| ).
     report_reset( ).
-    zcerp_cl_99_lab=>record( command = `LEAK` document = |Maintenance notification { lv_notif }| ).
     client->message_toast_display( |Notification { lv_notif } created| ).
 
   ENDMETHOD.
@@ -788,6 +789,9 @@ CLASS zcerp_cl_pm_notif_app IMPLEMENTATION.
     ENDIF.
     strip->set( val  = |Notification { notif } completed.|
                 type = `Success` ).
+    IF notif CS `10009117`.
+      zcerp_cl_99_lab=>record( command = `RESTORED` document = |Notification { notif } closed| ).
+    ENDIF.
     CLEAR notif.
     list_load( ).
 

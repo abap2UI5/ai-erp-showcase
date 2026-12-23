@@ -3,7 +3,7 @@
 "!
 "! <ul>
 "! <li>Each roundtrip selects the embedded mock before any business call.</li>
-"! <li>A standalone launch restores the initial data. Every
+"! <li>A standalone launch joins the current shift. Every
 "! session begins with the same data. An app another app opens with a source
 "! (its factory sets source_kind) goes on with the data of that one. An app
 "! that decides this otherwise redefines begins_anew( ).</li>
@@ -32,6 +32,7 @@ CLASS zcerp_cl_99_app DEFINITION
     DATA strip TYPE REF TO z2ui5_cl_utk_msg_strip.
 
     METHODS constructor.
+    DATA from_shift TYPE abap_bool.
     METHODS continue_shift.
 
   PROTECTED SECTION.
@@ -47,7 +48,7 @@ CLASS zcerp_cl_99_app DEFINITION
     "! On the sample data: whether they go back to their initial state when
     "! the app starts - by default when it was started on its own. A start
     "! page leaves them as they are (it opens apps, it changes nothing); the
-    "! scanner app always begins anew.
+    "! scanner app joins the same shift.
     "! @parameter on_its_own | the app was started on its own and read the
     "!                         start parameter source - else another app
     "!                         gave it its source
@@ -57,8 +58,7 @@ CLASS zcerp_cl_99_app DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    "! From now on the app works on the sample data, from their initial
-    "! state - the button of an app that offers them where the system has
+    "! Join the shared sample data - the button of an app that offers them where the system has
     "! nothing to show
     METHODS demo_begin.
 
@@ -120,6 +120,7 @@ ENDCLASS.
 CLASS zcerp_cl_99_app IMPLEMENTATION.
 
   METHOD continue_shift.
+    from_shift = abap_true.
     source_kind = zcerp_cl_99_app_source=>c_demo.
   ENDMETHOD.
 
@@ -134,7 +135,7 @@ CLASS zcerp_cl_99_app IMPLEMENTATION.
     DATA(lv_on_its_own) = xsdbool( source_kind IS INITIAL ).
     source_kind = zcerp_cl_99_app_source=>c_demo.
     IF client->check_on_init( ) = abap_true AND begins_anew( lv_on_its_own ) = abap_true.
-      zcerp_cl_99_app_source=>reset( ).
+      zcerp_cl_99_app_source=>join_shift( ).
     ENDIF.
 
     " the link of the strip: its messages one by one in a popup - back from
@@ -156,7 +157,7 @@ CLASS zcerp_cl_99_app IMPLEMENTATION.
   METHOD demo_begin.
 
     source_kind = zcerp_cl_99_app_source=>c_demo.
-    zcerp_cl_99_app_source=>reset( ).
+    zcerp_cl_99_app_source=>join_shift( ).
 
   ENDMETHOD.
 

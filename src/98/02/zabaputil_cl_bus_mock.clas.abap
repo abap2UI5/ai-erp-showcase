@@ -179,6 +179,15 @@ CLASS zabaputil_cl_bus_mock DEFINITION
     " Readers can access large tables without copying the complete warehouse.
     CLASS-DATA ms_ewm TYPE ty_s_ewm READ-ONLY.
     CLASS-METHODS ensure_ewm.
+    CLASS-METHODS shift_order IMPORTING quantity TYPE i motor TYPE i steel TYPE abap_bool DEFAULT abap_false.
+    CLASS-METHODS shift_inspect IMPORTING decision TYPE string quantity TYPE i.
+    CLASS-METHODS shift_service IMPORTING stopped TYPE abap_bool.
+    CLASS-METHODS shift_delivery IMPORTING picked TYPE i issued TYPE abap_bool.
+    CLASS-METHODS shift_output IMPORTING quantity TYPE i.
+    CLASS-METHODS shift_cost IMPORTING cost TYPE i.
+    CLASS-METHODS shift_stock IMPORTING quantity TYPE i OPTIONAL RETURNING VALUE(result) TYPE i.
+    CLASS-DATA shift_hold TYPE abap_bool.
+    CLASS-DATA shift_closed TYPE abap_bool.
     " Only an explicitly reset, unmodified sample may reuse monitor results.
     CLASS-DATA warehouse_pristine TYPE abap_bool READ-ONLY.
 
@@ -1996,6 +2005,163 @@ ENDCLASS.
 
 CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
 
+  METHOD shift_stock.
+    " Only unrestricted own stock in the W100 picking location is available.
+    IF mv_mm_loaded = abap_false.
+      DATA(initial_mm) = mm_get( ).
+    ENDIF.
+    LOOP AT ms_mm-t_stock ASSIGNING FIELD-SYMBOL(<stock>)
+        WHERE matnr = 'P-100' AND werks = '1000' AND lgort = '0001' AND sobkz IS INITIAL.
+      IF quantity IS SUPPLIED AND quantity >= 0 AND quantity <> <stock>-labst.
+        <stock>-labst = quantity.
+        mm_set( is_mm = ms_mm iv_commit = abap_true ).
+      ENDIF.
+      result = <stock>-labst.
+      RETURN.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD shift_order.
+    " One configurable training order per shift. Never reuse an unrelated delivery.
+    DATA(today) = zabaputil_cl_util_util_context=>time_get_utc_now( )-date.
+    DATA(price) = motor * 120 + COND i( WHEN steel = abap_true THEN 596 ELSE 346 ).
+    DATA(sd) = sd_get( ).
+    DELETE sd-t_vbak WHERE vbeln = '0010004717'.
+    DELETE sd-t_vbap WHERE vbeln = '0010004717'.
+    DELETE sd-t_likp WHERE vbeln = '0080012117'.
+    DELETE sd-t_lips WHERE vbeln = '0080012117'.
+    DELETE sd-t_vbfa WHERE vbelv = '0010004717' OR vbelv = '0080012117'.
+    INSERT VALUE #( BASE sd-t_vbak[ vbeln = '0010004711' ] vbeln = '0010004717' audat = today erdat = today
+                    bstnk = 'W100-17' gbstk = 'B' netwr = quantity * price ) INTO TABLE sd-t_vbak.
+    INSERT VALUE #( BASE sd-t_vbap[ vbeln = '0010004711' posnr = 10 ] vbeln = '0010004717'
+                    arktx = |W100 pump { motor } kW| kwmeng = quantity netwr = quantity * price ) INTO TABLE sd-t_vbap.
+    sd_dlv_add( EXPORTING iv_vbeln = '0080012117' iv_kunag = '0000300010' iv_kunnr = '0000300010' iv_days = 0
+                CHANGING cs_sd = sd ).
+    sd_dlv_item_add( EXPORTING iv_vbeln = '0080012117' iv_posnr = 10 iv_matnr = 'P-100' iv_arktx = 'W100 pump'
+                              iv_lfimg = CONV #( quantity ) iv_vgbel = '0010004717' iv_vgpos = 10 CHANGING cs_sd = sd ).
+    sd_set( is_sd = sd iv_commit = abap_true ).
+
+    DATA(pp) = pp_get( ).
+    DELETE pp-t_aufk WHERE aufnr = '000001000117'.
+    DELETE pp-t_afko WHERE aufnr = '000001000117'.
+    DELETE pp-t_afpo WHERE aufnr = '000001000117'.
+    DELETE pp-t_afvc WHERE aufpl = '0000000117'.
+    DELETE pp-t_afru WHERE aufnr = '000001000117'.
+    DELETE pp-t_status WHERE objnr = 'OR000001000117'.
+    INSERT VALUE #( BASE pp-t_aufk[ aufnr = '000001000101' ] aufnr = '000001000117'
+                    objnr = 'OR000001000117' erdat = today idat1 = today ) INTO TABLE pp-t_aufk.
+    INSERT VALUE #( BASE pp-t_afko[ aufnr = '000001000101' ] aufnr = '000001000117' gstrp = today gltrp = today + 1
+                    gamng = quantity aufpl = '0000000117' rsnum = '0000001017' ) INTO TABLE pp-t_afko.
+    INSERT VALUE #( BASE pp-t_afpo[ aufnr = '000001000101' ] aufnr = '000001000117' psmng = quantity
+                    wemng = 0 dgltp = today + 1 ) INTO TABLE pp-t_afpo.
+    INSERT VALUE #( BASE pp-t_afvc[ aufpl = '0000000101' vornr = '0020' ] aufpl = '0000000117'
+                    aplzl = '00000001' vornr = '0010' rueck = '0000004817' ) INTO TABLE pp-t_afvc.
+    INSERT VALUE #( objnr = 'OR000001000117' stat = 'I0002' txt04 = 'REL' ) INTO TABLE pp-t_status.
+    pp_set( is_pp = pp iv_commit = abap_true ).
+    shift_inspect( decision = `` quantity = quantity ).
+  ENDMETHOD.
+
+  METHOD shift_service.
+    DATA(pm) = pm_get( ).
+    DATA(today) = zabaputil_cl_util_util_context=>time_get_utc_now( )-date.
+    READ TABLE pm-t_qmel ASSIGNING FIELD-SYMBOL(<message>) WITH KEY qmnum = '000010009117'.
+    IF sy-subrc <> 0 AND stopped = abap_true.
+      INSERT VALUE #( qmnum = '000010009117' qmart = 'M2' qmtxt = 'W100 pump vibration / line stopped'
+                      artpr = 'PM' priok = '1' ernam = 'W100' erdat = today qmdat = today strmn = today ltrmn = today + 1
+                      objnr = 'QM000010009117' mawerk = '1000' rbnr = 'PM-PUMP' arbplwerk = '1000' ) INTO TABLE pm-t_qmel.
+      INSERT VALUE #( qmnum = '000010009117' equnr = '000000000010000101' tplnr = '1000-CW-PU1' msaus = 'X' )
+          INTO TABLE pm-t_qmih.
+    ELSEIF sy-subrc = 0.
+      <message>-qmdab = COND #( WHEN stopped = abap_false THEN today ).
+    ELSE.
+      RETURN.
+    ENDIF.
+    pm_set( is_pm = pm iv_commit = abap_true ).
+  ENDMETHOD.
+
+  METHOD shift_inspect.
+    DATA(qm) = qm_get( ).
+    DATA(today) = zabaputil_cl_util_util_context=>time_get_utc_now( )-date.
+    CONSTANTS lot TYPE n LENGTH 12 VALUE '040000000117'.
+    DELETE qm-t_qals WHERE prueflos = lot.
+    DELETE qm-t_qase WHERE prueflos = lot.
+    DELETE qm-t_qamv WHERE prueflos = lot.
+    DELETE qm-t_qave WHERE prueflos = lot.
+    qm_lot_add( EXPORTING is_qals = VALUE #( prueflos = lot werk = '1000' art = '04' herkunft = '04'
+                      objnr = |QL{ lot }| enstehdat = today ersteller = 'W100' ersteldat = today pastrterm = today
+                      paendterm = today + 1 plnty = 'Q' aufnr = '000001000117' matnr = 'P-100' lagortchrg = '0001'
+                      ktextlos = 'W100 visual inspection' ktextmat = 'Pump P-100' losmenge = quantity
+                      mengeneinh = 'PC' gesstichpr = 1 einhprobe = 'PC' insmk = 'X' )
+                 it_qamv = VALUE #( ( vorglfnr = '00000001' merknr = '0010' verwmerkm = 'VISUAL'
+                                      kurztext = 'Surface defects' sollstpumf = 1 sollwert = 0 toleranzob = 0 toleranzun = 0 ) )
+                 iv_measured = 0 iv_drift = 0 CHANGING cs_qm = qm ).
+    IF decision IS NOT INITIAL.
+      DATA(held) = xsdbool( decision = `HOLD` ).
+      INSERT VALUE #( prueflos = lot kzart = 'L' zaehler = '000001' vkatart = '3' vwerks = '1000'
+                      vauswahlmg = 'QM-UD' vcodegrp = 'QM-UD' vcode = COND #( WHEN held = abap_true THEN 'R1' ELSE 'A1' )
+                      vbewertung = COND #( WHEN held = abap_true THEN 'R' ELSE 'A' ) vname = 'W100' vdatum = today ) INTO TABLE qm-t_qave.
+      LOOP AT qm-t_qals ASSIGNING FIELD-SYMBOL(<lot>) WHERE prueflos = lot.
+        <lot>-stat35 = abap_true.
+        <lot>-insmk = held.
+        <lot>-lmenge01 = COND #( WHEN held = abap_false THEN quantity ).
+      ENDLOOP.
+    ENDIF.
+    qm_set( is_qm = qm iv_commit = abap_true ).
+  ENDMETHOD.
+
+  METHOD shift_delivery.
+    DATA(sd) = sd_get( ).
+    READ TABLE sd-t_likp ASSIGNING FIELD-SYMBOL(<delivery>) WITH KEY vbeln = '0080012117'.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    DATA(today) = zabaputil_cl_util_util_context=>time_get_utc_now( )-date.
+    DELETE sd-t_vbfa WHERE vbelv = '0080012117' AND vbtyp_n = 'Q'.
+    IF picked > 0.
+      INSERT VALUE #( vbelv = '0080012117' posnv = 10 vbeln = '0080012117' posnn = 10 vbtyp_n = 'Q' vbtyp_v = 'J'
+                      rfmng = picked meins = 'PC' matnr = 'P-100' erdat = today ) INTO TABLE sd-t_vbfa.
+    ENDIF.
+    IF issued = abap_true AND <delivery>-wbstk <> 'C'.
+      <delivery>-wbstk = 'C'.
+      <delivery>-wadat_ist = today.
+      sd-last_mblnr = sd-last_mblnr + 1.
+      sd_flow_add( EXPORTING iv_vbelv = '0080012117' iv_vbeln = sd-last_mblnr iv_vbtyp_n = 'R' iv_days = 0 CHANGING cs_sd = sd ).
+      LOOP AT sd-t_vbak ASSIGNING FIELD-SYMBOL(<order>) WHERE vbeln = '0010004717'.
+        <order>-gbstk = 'C'.
+      ENDLOOP.
+    ENDIF.
+    sd_set( is_sd = sd iv_commit = abap_true ).
+  ENDMETHOD.
+
+  METHOD shift_output.
+    DATA(pp) = pp_get( ).
+    LOOP AT pp-t_afpo ASSIGNING FIELD-SYMBOL(<item>) WHERE aufnr = '000001000117'.
+      <item>-wemng = <item>-wemng + quantity.
+      <item>-elikz = xsdbool( <item>-wemng >= <item>-psmng ).
+      pp_status_set( EXPORTING iv_objnr = 'OR000001000117' iv_stat = 'I0009' iv_txt04 = 'CNF'
+                               iv_inactive = xsdbool( <item>-elikz = abap_false ) CHANGING cs_pp = pp ).
+      pp_status_set( EXPORTING iv_objnr = 'OR000001000117' iv_stat = 'I0010' iv_txt04 = 'PCNF'
+                               iv_inactive = <item>-elikz CHANGING cs_pp = pp ).
+      DATA(today) = zabaputil_cl_util_util_context=>time_get_utc_now( )-date.
+      INSERT VALUE #( rueck = '0000004817' rmzhl = lines( pp-t_afru ) + 1 aufnr = '000001000117'
+                      aufpl = '0000000117' vornr = '0010' arbid = '10000002' lmnga = quantity aueru = <item>-elikz
+                      werks = '1000' meinh = 'PC' gmein = 'PC' budat = today ersda = today ernam = 'W100' ) INTO TABLE pp-t_afru.
+      pp_set( is_pp = pp iv_commit = abap_true ).
+      RETURN.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD shift_cost.
+    DATA(co) = co_get( ).
+    DATA(today) = zabaputil_cl_util_util_context=>time_get_utc_now( )-date.
+    co-belnr = co-belnr + 1.
+    INSERT VALUE #( kokrs = c_co_kokrs belnr = |{ co-belnr WIDTH = 10 ALIGN = RIGHT PAD = `0` }|
+                    buzei = '001' objnr = 'OR000000400102' gjahr = today(4) perio = today+4(2) budat = today
+                    wrttp = '04' versn = '000' kstar = '0000417000' wkgbtr = cost twaer = 'EUR'
+                    sgtxt = 'W100-17 warehouse operations' ) INTO TABLE co-t_coep.
+    co_set( is_co = co iv_commit = abap_true ).
+  ENDMETHOD.
+
   METHOD ensure_ewm.
 
     IF mv_ewm_loaded = abap_false.
@@ -2042,6 +2208,7 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
 
   METHOD reset.
 
+    CLEAR: shift_hold, shift_closed.
     warehouse_pristine = abap_true.
 
     CLEAR: ms_ewm, mv_ewm_loaded.
@@ -5892,6 +6059,19 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
       mv_pp_loaded = abap_true.
     ENDIF.
     result = ms_pp.
+    " Count unrestricted own stock in the same locations as Inventory Management.
+    DATA(inventory) = mm_get( ).
+    LOOP AT result-t_stock ASSIGNING FIELD-SYMBOL(<component>).
+      DATA(found) = abap_false.
+      LOOP AT inventory-t_stock INTO DATA(balance) WHERE werks = <component>-werks AND lgort = <component>-lgort
+          AND matnr = <component>-matnr AND sobkz IS INITIAL.
+        IF found = abap_false.
+          CLEAR <component>-labst.
+          found = abap_true.
+        ENDIF.
+        <component>-labst = <component>-labst + balance-labst.
+      ENDLOOP.
+    ENDLOOP.
 
   ENDMETHOD.
 

@@ -333,6 +333,10 @@ CLASS zabaputil_cl_bus_sd_dlv_m IMPLEMENTATION.
                                           iv_vbeln   = iv_vbeln
                                 CHANGING  ct_bapiret = et_bapiret ).
 
+    IF ls_likp-vbeln = '0080012117' AND ( zabaputil_cl_bus_mock=>shift_hold = abap_true OR zabaputil_cl_bus_mock=>shift_closed = abap_true ).
+      zabaputil_cl_util_util_context=>bapi_msg_add_text(
+          EXPORTING iv_text = `W100 dispatch blocked. Release quality and select an open port.` CHANGING ct_bapiret = et_bapiret ).
+    ENDIF.
     " every item picked in full, every serial number there
     LOOP AT ls_sd-t_lips INTO DATA(ls_lips) WHERE vbeln = ls_likp-vbeln AND vbeln IS NOT INITIAL.
       DATA(lv_picked) = zabaputil_cl_bus_mock=>sd_dlv_picked( is_sd   = ls_sd
@@ -626,7 +630,11 @@ CLASS zabaputil_cl_bus_sd_dlv_m IMPLEMENTATION.
                                  CHANGING  ct_bapiret = et_bapiret ).
     ENDIF.
     IF ls_lips IS NOT INITIAL.
-      IF iv_pikmg < 0 OR iv_pikmg > ls_lips-lfimg.
+      IF ls_likp-vbeln = '0080012117' AND ( zabaputil_cl_bus_mock=>shift_hold = abap_true
+         OR iv_pikmg > zabaputil_cl_bus_mock=>shift_stock( ) + zabaputil_cl_bus_mock=>sd_dlv_picked( is_sd = ls_sd is_lips = ls_lips ) ).
+        zabaputil_cl_util_util_context=>bapi_msg_add_text(
+            EXPORTING iv_text = `W100 pick blocked. Check available stock and quality release.` CHANGING ct_bapiret = et_bapiret ).
+      ELSEIF iv_pikmg < 0 OR iv_pikmg > ls_lips-lfimg.
         zabaputil_cl_util_util_context=>bapi_msg_add_text(
           EXPORTING iv_text    = |The picked quantity has to be between 0 and the delivery quantity { ls_lips-lfimg } { ls_lips-vrkme }|
           CHANGING  ct_bapiret = et_bapiret ).
