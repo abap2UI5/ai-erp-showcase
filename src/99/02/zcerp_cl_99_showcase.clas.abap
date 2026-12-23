@@ -247,7 +247,17 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         `.erpStats span+span\{border-inline-start:1px solid var(--sapGroup_ContentBorderColor,#d9d9d9);padding-inline-start:1.25rem\}` &&
         `.erpStats b\{font-size:var(--sapFontHeader3Size,1.25rem);color:var(--sapTitleColor,#131e29)\}` &&
         `.sapMPage .erpProgress\{position:sticky!important;top:0;z-index:5\}` &&
-        `.erpProgress\{margin:0 0 1rem;background:var(--sapTile_Background,#fff);border-radius:1rem;box-shadow:var(--sapContent_Shadow0);padding:.6rem .9rem\}` &&
+        `.erpProgress\{margin:0 0 1.25rem;background:var(--sapList_SelectionBackgroundColor,#eaf4ff);border:1px solid var(--sapList_SelectionBorderColor,#91c8f6);border-radius:.875rem;padding:.65rem 1rem\}` &&
+        `.erpAppHeading\{gap:.5rem 1rem;margin-bottom:.35rem\}.erpAppHeading>.sapMFlexItem:first-child\{margin-inline-end:auto\}` &&
+        `.erpAppHeading .sapMTitle\{font-size:1.5rem;font-weight:bold\}.erpScene .erpAppTip\{color:var(--sapContent_LabelColor,#556b82);line-height:1.45;margin-bottom:1rem\}` &&
+        `.erpProgress .erpRail\{border-top:1px solid var(--sapGroup_ContentBorderColor,#c2d7ec);margin-top:.55rem;padding:.4rem 0 0\}` &&
+        `.erpProgress.isFolded .erpRail\{display:none\}.whProgress .guideLabel\{font-weight:bold;letter-spacing:.07em;color:var(--sapLinkColor,#0064d9);font-size:.75rem\}` &&
+        `.whProgress .guideActions\{display:flex;align-items:center;margin-left:auto;gap:.5rem\}` &&
+        `.whProgress .guideActions button\{background:var(--sapButton_Background,#fff);color:var(--sapLinkColor,#0064d9);border:1px solid currentColor;padding:.32rem .6rem\}` &&
+        `.whProgress .guideActions .fold\{background:transparent;border-color:transparent;font-weight:normal\}` &&
+        `.whProgress .guideActions button:hover\{background:var(--sapButton_Hover_Background,#dceeff)\}` &&
+        `.erpProgress .erpRail .isDue .sapMBtnInner\{background:var(--sapTile_Background,#fff);border:1px solid var(--sapLinkColor,#0064d9)\}` &&
+        `@media(max-width:46rem)\{.whProgress .guideActions\{margin:0\}.whProgress .guideLabel\{font-size:.7rem\}.erpAppHeading>.sapMFlexItem:first-child\{width:100%\}\}` &&
         `.sapMPage .sapMPageEnableScrolling:has(.erpProgress)\{scroll-padding-top:8.5rem\}` &&
         `@media(max-height:30rem)\{.sapMPage .erpProgress\{position:relative!important\}\}` &&
         `.erpRail\{overflow-x:auto;scrollbar-width:thin;align-items:center;gap:.45rem;padding:.25rem 0\}` &&
@@ -255,8 +265,8 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         `.erpRail>.sapMFlexItem:not(:last-child):after\{content:"›";font-size:1.35rem;color:var(--sapContent_LabelColor,#556b82);margin-left:auto\}` &&
         `.erpRail .sapMBtnInner\{border-radius:.5rem\}.erpRail .isViewed .sapMBtnInner\{box-shadow:inset 0 -3px var(--sapLinkColor,#0064d9)\}` &&
         `.erpRail .isDone .sapMBtnContent:after\{content:" ✓";font-weight:bold;color:var(--sapPositiveTextColor,#18803e)\}` &&
-        `.erpRail .isDue .sapMBtnInner\{background:var(--sapList_SelectionBackgroundColor,#e5f2ff);font-weight:bold\}` &&
-        `.erpRail .isHeld .sapMBtnInner\{background:var(--sapErrorBackground,#ffebeb);color:var(--sapNegativeTextColor,#b00)\}` &&
+        `.erpRail .isDue .sapMBtnInner\{font-weight:bold\}` &&
+        `.erpProgress .erpRail .isHeld .sapMBtnInner\{background:var(--sapErrorBackground,#ffebeb);color:var(--sapNegativeTextColor,#b00)\}` &&
         `.whProgress\{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;font-size:.875rem;line-height:1.5;color:var(--sapContent_LabelColor,#556b82)\}` &&
         `.whProgress b\{color:var(--sapTitleColor,#131e29)\}.whProgress button\{margin-left:auto;background:var(--sapButton_Emphasized_Background,#0064d9);color:white\}` &&
         `.whProgress button\{border:0;border-radius:.5rem;padding:.4rem .8rem;font:inherit;font-weight:bold;cursor:pointer\}` &&

@@ -887,113 +887,80 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       RETURN.
     ENDIF.
     box = box->ele( `VBox` )->a( n = `class` v = `erpScene` ).
-    zcerp_cl_99_showcase=>hint( parent = box text = station-example ).
-    DATA(nav) = row( box ).
-    IF guided = abap_true.
-      TYPES: BEGIN OF ty_leg,
-               scene TYPE string,
-               title TYPE string,
-               detail TYPE string,
-             END OF ty_leg.
-      DATA legs TYPE STANDARD TABLE OF ty_leg WITH EMPTY KEY.
-      legs = VALUE #(
-          ( scene = `CONFIG` title = `Sell a pump`
-            detail = `Choose a customer, enter a reference and quantity, then release your order. Or resume an existing order below. Follow Next through shipping and controlling.` )
-          ( scene = `TWIN` title = `Build the order`
-            detail = |Advance one hour until production is complete. Each run makes up to six pumps (three for 11 kW). Check order { zcerp_cl_99_lab=>plant-production } in Confirmation. PM notification 10009117 tracks simulated machine stops.| )
-          ( scene = `VISION` title = `Decide on quality`
-            detail = |Inspect a scratched part and hold the lot. Picking and dispatch stop. Inspect a clean part and release it before continuing. Check inspection lot { zcerp_cl_99_lab=>plant-lot } in Inspection lots.| )
-          ( scene = `FLEET` title = `Pick from stock`
-            detail = |Start the fleet. Block A12 to reroute 20 robots. Watch available stock fall as picks fill delivery { zcerp_cl_99_lab=>plant-delivery }. IM and WM show unrestricted stock. EWM also includes blocked units.| )
-          ( scene = `TRUCK` title = `Pack and dispatch`
-            detail = |Use Auto-load and Stage load. Picks move onto the truck without a second stock deduction. Open Packing desk with { zcerp_cl_99_lab=>plant-delivery } to inspect the delivery. Dispatch and repeat for any remaining pallets.| )
-          ( scene = `GLOBE` title = `Follow the freight`
-            detail = `Check the port and last dispatch. Closing Hamburg blocks future shipments. Via Rotterdam reopens the route at EUR 13 instead of EUR 8 per unit.` )
-          ( scene = `BI` title = `Reconcile the shift`
-            detail = `Compare order value, quantity shipped and operating costs for each order. Group by order and measure cost. Internal order 400102 receives the operating costs. Use Previous step to revisit the route.` ) ).
-      DATA(leg) = line_index( legs[ scene = tab ] ).
-      IF leg > 0.
-        nav->tag( `Title` )->a( n = `text` v = |{ leg } / { lines( legs ) }   { legs[ leg ]-title }| ).
-        text_line( parent = box val = legs[ leg ]-detail ).
-        box->tag( n = `HTML` ns = `core` )->a( n = `content` v = |<div class="whGuide" data-leg="{ tab }"></div>| ).
-        nav = row( box ).
-        IF leg > 1.
-          button( parent = nav key = legs[ leg - 1 ]-scene title = `Previous step` ).
-        ENDIF.
-        IF leg < lines( legs ).
-          button( parent = nav key = legs[ leg + 1 ]-scene title = |Next: { legs[ leg + 1 ]-title }| primary = abap_true ).
-        ELSE.
-          button( parent = nav key = `FINISH` title = `Finish tour` primary = abap_true ).
-        ENDIF.
-      ENDIF.
+    DATA(nav) = box->ele( `FlexBox`
+        )->a( n = `class` v = `erpAppHeading`
+        )->a( n = `wrap` v = `Wrap`
+        )->a( n = `alignItems` v = `Center` ).
+    nav->tag( `Title`
+        )->a( n = `text` v = station-title
+        )->a( n = `level` v = `H2`
+        )->a( n = `wrapping` v = `true` ).
+    IF guided = abap_true AND tab = `BI`.
+      nav->tag( `Link` )->a( n = `text` v = `Finish tour` )->a( n = `press` v = ui->_event( `FINISH` ) ).
     ENDIF.
-    IF tab <> `HOME`.
-      button( parent = nav key = `HOME` title = `Warehouse overview` ).
-      DATA(next_key) = SWITCH string( tab
-        WHEN `CONFIG` THEN `TWIN`
-        WHEN `LAYOUT` THEN `FLEET`
-        WHEN `FLEET` THEN `TRUCK`
-        WHEN `TRUCK` THEN `GLOBE`
-        WHEN `GLOBE` THEN `BI`
+    nav->tag( `Link` )->a( n = `text` v = `Warehouse overview` )->a( n = `press` v = ui->_event( `HOME` ) ).
+    DATA(target) = SWITCH string( tab
+      WHEN `CONFIG` THEN `ZCERP_CL_PP_ORD_APP`
+      WHEN `LAYOUT` THEN `ZCERP_CL_EWM_BIN_APP`
+      WHEN `FLEET` THEN `ZCERP_CL_EWM_WHM_APP`
+      WHEN `TRUCK` THEN `ZCERP_CL_SD_PACK_APP`
+      WHEN `GLOBE` THEN `ZCERP_CL_SD_SHP_APP`
+      WHEN `AR` THEN `ZCERP_CL_EWM_STK_APP`
+      WHEN `HEALTH` THEN `ZCERP_CL_PM_NOTIF_APP`
+      WHEN `VISION` THEN `ZCERP_CL_QM_NOTIF_APP`
+      WHEN `BI` THEN `ZCERP_CL_CO_CC_APP`
+      WHEN `OFFLINE` THEN `ZCERP_CL_EWM_STK_APP`
+      WHEN `TEAM` THEN `ZCERP_CL_EWM_WHM_APP`
+      WHEN `COPILOT` THEN `ZCERP_CL_IM_STOCK_APP`
+      WHEN `TWIN` THEN `ZCERP_CL_PP_CONF_APP`
+      WHEN `NETWORK` THEN `ZCERP_CL_SD_SHP_APP`
+      WHEN `INBOX` THEN `ZCERP_CL_SD_ORD_APP`
+      WHEN `FACTORY` THEN `ZCERP_CL_PM_NOTIF_APP`
+      WHEN `FLOW` THEN `ZCERP_CL_MM_PO_APP`
+      WHEN `MINE` THEN `ZCERP_CL_CO_ORDER_APP`
+      WHEN `VOICE` THEN `ZCERP_CL_EWM_STK_APP`
+      WHEN `BRIDGE` THEN `ZCERP_CL_EWM_STK_APP`
+      WHEN `TIME` THEN `ZCERP_CL_EWM_WHM_APP`
+      WHEN `ROOM` THEN `ZCERP_CL_EWM_WHM_APP`
+      WHEN `BUILDER` THEN `ZCERP_CL_QM_LOT_APP`
+      ELSE `` ).
+    IF guided = abap_true.
+      target = SWITCH #( tab WHEN `CONFIG` THEN `ZCERP_CL_SD_ORD_APP` WHEN `BI` THEN `ZCERP_CL_CO_ORDER_APP`
+                         WHEN `FLEET` THEN `ZCERP_CL_IM_STOCK_APP` WHEN `VISION` THEN `ZCERP_CL_QM_LOT_APP` ELSE target ).
+    ENDIF.
+    DATA(business) = VALUE #( stations[ class = target ] OPTIONAL ).
+    IF business-title IS NOT INITIAL.
+      nav->tag( `Link`
+          )->a( n = `text` v = business-title
+          )->a( n = `class` v = `sapUiTinyMarginEnd`
+          )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = target ) ).
+    ENDIF.
+    " Keep shortcuts to companion tools outside the seven order stages.
+    IF guided = abap_false.
+      DATA(companion) = SWITCH string( tab
         WHEN `AR` THEN `VOICE`
         WHEN `HEALTH` THEN `FACTORY`
-        WHEN `VISION` THEN `FLEET`
         WHEN `BI` THEN `MINE`
         WHEN `OFFLINE` THEN `TEAM`
-        WHEN `TEAM` THEN `TRUCK`
-        WHEN `COPILOT` THEN `BI`
-        WHEN `TWIN` THEN `VISION`
-        WHEN `NETWORK` THEN `GLOBE`
-        WHEN `INBOX` THEN `CONFIG`
         WHEN `FACTORY` THEN `HEALTH`
-        WHEN `FLOW` THEN `CONFIG`
-        WHEN `MINE` THEN `BI`
-        WHEN `VOICE` THEN `TRUCK`
         WHEN `BRIDGE` THEN `OFFLINE`
-        WHEN `TIME` THEN `BI`
-        WHEN `ROOM` THEN `FLEET`
-        WHEN `BUILDER` THEN `VISION`
-        ELSE `HOME` ).
-      DATA(target) = SWITCH string( tab
-        WHEN `CONFIG` THEN `ZCERP_CL_PP_ORD_APP`
-        WHEN `LAYOUT` THEN `ZCERP_CL_EWM_BIN_APP`
-        WHEN `FLEET` THEN `ZCERP_CL_EWM_WHM_APP`
-        WHEN `TRUCK` THEN `ZCERP_CL_SD_PACK_APP`
-        WHEN `GLOBE` THEN `ZCERP_CL_SD_SHP_APP`
-        WHEN `AR` THEN `ZCERP_CL_EWM_STK_APP`
-        WHEN `HEALTH` THEN `ZCERP_CL_PM_NOTIF_APP`
-        WHEN `VISION` THEN `ZCERP_CL_QM_NOTIF_APP`
-        WHEN `BI` THEN `ZCERP_CL_CO_CC_APP`
-        WHEN `OFFLINE` THEN `ZCERP_CL_EWM_STK_APP`
-        WHEN `TEAM` THEN `ZCERP_CL_EWM_WHM_APP`
-        WHEN `COPILOT` THEN `ZCERP_CL_IM_STOCK_APP`
-        WHEN `TWIN` THEN `ZCERP_CL_PP_CONF_APP`
-        WHEN `NETWORK` THEN `ZCERP_CL_SD_SHP_APP`
-        WHEN `INBOX` THEN `ZCERP_CL_SD_ORD_APP`
-        WHEN `FACTORY` THEN `ZCERP_CL_PM_NOTIF_APP`
-        WHEN `FLOW` THEN `ZCERP_CL_MM_PO_APP`
-        WHEN `MINE` THEN `ZCERP_CL_CO_ORDER_APP`
-        WHEN `VOICE` THEN `ZCERP_CL_EWM_STK_APP`
-        WHEN `BRIDGE` THEN `ZCERP_CL_EWM_STK_APP`
-        WHEN `TIME` THEN `ZCERP_CL_EWM_WHM_APP`
-        WHEN `ROOM` THEN `ZCERP_CL_EWM_WHM_APP`
-        WHEN `BUILDER` THEN `ZCERP_CL_QM_LOT_APP`
         ELSE `` ).
-      IF guided = abap_true.
-        target = SWITCH #( tab WHEN `CONFIG` THEN `ZCERP_CL_SD_ORD_APP` WHEN `BI` THEN `ZCERP_CL_CO_ORDER_APP`
-                           WHEN `FLEET` THEN `ZCERP_CL_IM_STOCK_APP` WHEN `VISION` THEN `ZCERP_CL_QM_LOT_APP` ELSE target ).
+      IF companion IS NOT INITIAL.
+        DATA(follow) = VALUE #( stations[ start = |scene={ companion }| ] OPTIONAL ).
+        nav->tag( `Link` )->a( n = `text` v = follow-title )->a( n = `press` v = ui->_event( companion ) ).
       ENDIF.
-      DATA(business) = VALUE #( stations[ class = target ] OPTIONAL ).
-      IF business-title IS NOT INITIAL.
-        nav->tag( `Button`
-            )->a( n = `text` v = business-title
-            )->a( n = `class` v = `sapUiTinyMarginEnd`
-            )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = target ) ).
-      ENDIF.
-      DATA(follow) = VALUE #( stations[ start = |scene={ next_key }| ] OPTIONAL ).
-      IF guided = abap_false.
-        button( parent = nav key = next_key title = |Next: { follow-title }| primary = abap_true ).
-      ENDIF.
+    ENDIF.
+    DATA(tip) = SWITCH string( tab
+        WHEN `CONFIG` THEN `Choose a customer and quantity, then select Release order. Or resume an order from the list.`
+        WHEN `TWIN` THEN `Select Advance one hour until production is complete. A 5 kW line makes up to six pumps per hour.`
+        WHEN `VISION` THEN `Inspect a scratched part to try a quality hold. Inspect a clean part and choose Release lot to allow picking.`
+        WHEN `FLEET` THEN `Start the fleet to pick stock. Select Block A12 to watch the robots find another route.`
+        WHEN `TRUCK` THEN `Choose Auto-load, then Stage load. Check the packing desk before dispatching the truck.`
+        WHEN `GLOBE` THEN `Follow the last dispatch or close Hamburg to reroute future shipments via Rotterdam.`
+        WHEN `BI` THEN `Group by order and measure cost. Compare each delivery with the postings on internal order 400102.`
+        ELSE station-example ).
+    IF tip IS NOT INITIAL.
+      box->tag( `Text` )->a( n = `text` v = tip )->a( n = `class` v = `erpAppTip` ).
     ENDIF.
     IF tab = `CONFIG` OR tab = `LAYOUT` OR tab = `FLEET` OR tab = `TRUCK` OR tab = `GLOBE` OR tab = `AR`
         OR tab = `HEALTH` OR tab = `VISION` OR tab = `BI` OR tab = `OFFLINE` OR tab = `TEAM` OR tab = `COPILOT`.
@@ -1022,7 +989,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
   METHOD home.
     DATA(hero) = zcerp_cl_99_showcase=>banner( parent = box area = `W100` title = `Digital Warehouse`
         label = `W100 / 23 stations` icon = `sap-icon://lab`
-        detail = `Configure an order, inspect production, pick stock and load a truck. Follow Next to continue across modules.` ).
+        detail = `Configure an order, inspect production, pick stock and load a truck. Use the order guide to move between modules.` ).
     hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
         |<div class="erpStats"><span><b>{ plant-step }</b>{ COND string( WHEN plant-step = 1 THEN `Hour` ELSE `Hours` ) }</span>| &&
         |<span><b>{ plant-stock }</b>Stock</span>| &&

@@ -12,7 +12,7 @@ export function HOME(u){
     const s=state(),p=s.plant;
     u.$("detail").innerHTML=columns(box("Sales "+esc(p.sales||"—")+" · "+esc(p.sku),metrics([["Demand",p.demand],["Production",p.broken?"Stopped":p.configured?p.pending+" pending":"Ready"],["Lot",p.hold?"On hold":"Released"],["In truck",p.loaded],["Destination",p.detour?"Rotterdam":p.closed?"Closed":"Hamburg"]])+
       actions(btn("pick","Pick 2 units"),btn("shift","Run one hour"))),
-      box("Handover",`<p>${esc(p.last_doc||"Start with Product configurator. Use Next to follow the order.")}</p><small>${s.queued.length} pending offline · ${p.documents} business updates</small>`))+
+      box("Handover",`<p>${esc(p.last_doc||"Start with Product configurator. Follow the order guide.")}</p><small>${s.queued.length} pending offline · ${p.documents} business updates</small>`))+
       (s.log.length?box("Recent activity",ledger({...s,log:s.log.slice(0,4)})):"");
   };
   u.act.pick=()=>post("PICK");u.act.shift=()=>post("STEP");u.changed();

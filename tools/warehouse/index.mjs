@@ -15,7 +15,7 @@ const routes={
 function render(host,controller){
   const {signal}=controller;
   const root=host.shadowRoot||host.attachShadow({mode:"open"});
-  const {station,area,app,leg}=host.dataset;
+  const {station,area,app}=host.dataset;
   host.textContent="";
   root.innerHTML=`<style>${style}</style><div class="mini" id="summary"></div><div role="status" id="feedback" hidden class="status"></div><div id="body"></div>`;
   const $=id=>root.getElementById(id);
@@ -33,21 +33,13 @@ function render(host,controller){
   function update(){
     const p=state().plant;
     if(station&&station!=="CONFIG"&&p.sequence!==u.s.plant.sequence){u.reload();return;}
-    if(leg){
-      const ready={
-        CONFIG:p.configured?`SD ${p.sales} → PP ${p.production} → QM ${p.lot} → Delivery ${p.delivery}`:"Choose Release order to create linked sales, production, quality and delivery documents.",
-        TWIN:p.broken?"Machine stopped. Schedule maintenance.":p.pending?p.pending+" still to produce · "+p.stock+" available":"Production complete · "+p.stock+" available in 1000 / 0001.",
-        VISION:p.hold?"Lot on hold · Picking and loading blocked":p.inspected?"Lot released · Ready to pick":"Inspect a clean part and release the lot",
-        FLEET:p.picked+" picked · "+p.loaded+" loaded · "+p.demand+" still to ship",
-        TRUCK:p.loaded+" staged · "+p.demand+" still to ship",
-        GLOBE:p.configured?(p.ordered-p.demand)+" shipped · Order costs € "+p.order_cost:p.shipped+" shipped",
-        BI:p.stock+" available · "+p.shipped+" shipped · € "+p.cost+" operating costs"
-      };
-      $("summary").innerHTML=`<b>${esc(ready[leg])}</b><span>W100 · P-100 · ${p.configured?"Sales "+esc(p.sales)+" · "+esc(p.po_ref):"New order"}</span>`;
-      return;
-    }
     const target=routes[app]||routes[area]||["HOME","Digital Warehouse"];
-    $("summary").innerHTML=`<b>W100 · ${esc(p.sku)}${p.sales?" · SO "+esc(p.sales):""}${p.hold?" · On hold":""}</b><span>${p.stock} available · ${p.picked} picked · ${p.loaded} loaded · ${p.shipped} shipped this shift</span>${station?"":link(...target)}`;
+    if(station&&station!=="HOME"){
+      const refs=station==="CONFIG"&&p.configured?`Sales ${p.sales} · Production ${p.production} · QM ${p.lot} · Delivery ${p.delivery}`:"";
+      $("summary").style.display=refs?"flex":"none";
+      $("summary").textContent=refs;
+    }
+    else $("summary").innerHTML=`<b>W100 · ${esc(p.sku)}${p.sales?" · SO "+esc(p.sales):""}${p.hold?" · On hold":""}</b><span>${p.stock} available · ${p.picked} picked · ${p.loaded} loaded · ${p.shipped} shipped this shift</span>${station?"":link(...target)}`;
     if(!station){
       const refs=p.configured?esc(`Sales ${p.sales} · Production ${p.production} · QM ${p.lot} · Delivery ${p.delivery} · CO 400102`):"";
       const handover=[refs,p.last_doc&&!p.last_doc.startsWith("Sales ")?esc(p.last_doc):""].filter(Boolean).join(" · ");
@@ -92,7 +84,7 @@ export function startStations(){
   connect();
   const scan=()=>{
     for(const [host,controller] of active)if(!host.isConnected){controller.abort();active.delete(host);}
-    for(const host of document.querySelectorAll(".whMount,.whInline,.whGuide,.whProgress"))if(!active.has(host))mount(host);
+    for(const host of document.querySelectorAll(".whMount,.whInline,.whProgress"))if(!active.has(host))mount(host);
   };
   new MutationObserver(scan).observe(document,{childList:true,subtree:true});
   scan();

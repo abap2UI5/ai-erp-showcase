@@ -1,22 +1,22 @@
 # A shift in warehouse W100
 
-[Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 120 units and demand for 12. Use **Next** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
+[Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 120 units and demand for 12. Use the **Order guide** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
 
 ## Run your own orders
 
 Choose **Create your first order** on the start page or **Create or resume sales order** in the SD sales order overview. Select a customer, enter a purchase order reference, choose the planned shipping offset in days and configure one P-100 line. Try three pumps for Customer 002 with reference PO-2048. The 11 kW motor requires stainless steel. Check the quote and choose **Release order** once per new order.
 
-The active order appears above the form. Use **Next** to run its production, inspect the lot, pick, load and dispatch. Repeat loading for quantities larger than one truck. Open **Sales orders** from a station to switch orders. **Resume** restores the selected order, including a quality hold, picks and staged cargo. Navigate through completed steps with **Next** without posting them again. The warehouse stock, clock, equipment, port and active selection are shared across tabs in one browser profile.
+The active order appears above the form. Use the **Order guide** to run its production, inspect the lot, pick, load and dispatch. Repeat loading for quantities larger than one truck. Open **Sales orders** from a station to switch orders. **Resume** restores the selected order, including a quality hold, picks and staged cargo. Select any completed step in the guide to revisit it without posting it again. The warehouse stock, clock, equipment, port and active selection are shared across tabs in one browser profile.
 
 In the last step compare each order’s quoted value with its operating costs. Group by order and measure cost to compare events. The CO line item key identifies the order on shared internal order 400102. Three units via Hamburg add EUR 24 freight. This exercise does not post an invoice or calculate profit.
 
 ## Jump between stations
 
-In the browser demo, the strip above each app follows the active order. An underline marks the view, green checks mark completed steps and blue highlights the next action. A quality hold appears in red. Select any step to explore it or use **Go to** to resume work. Opening a step does not post production, release a lot or dispatch goods. Tracking and controlling count as viewed after full dispatch. On phones, swipe the strip sideways for more steps.
+In the browser demo, the strip above each app follows the active order. An underline marks the view, green checks mark completed steps and blue highlights the next action. A quality hold appears in red. Select any step to explore it or use **Go to** to resume work. Opening a step does not post production, release a lot or dispatch goods. Tracking and controlling count as viewed after full dispatch. On phones, swipe the strip sideways for more steps. Use **Hide steps** to keep only the order status and suggested action above the app.
 
 ## Follow the guided tour
 
-On the start page choose **Start guided tour**. The seven steps follow one training order. Choose the business app on a step to check its document. Use Back to return, **Previous step** to review a station and **Finish tour** to return to the start page. The tour continues the shared shift, so reset first if you want the exact figures below.
+On the start page choose **Start guided tour**. The seven steps follow one training order. Choose the business app on a step to check its document. Use Back to return, the **Order guide** to review a station and **Finish tour** to return to the start page. The tour continues the shared shift, so reset first if you want the exact figures below.
 
 | Step | Try it | Check the result |
 |---|---|---|

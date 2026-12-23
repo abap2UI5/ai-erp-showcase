@@ -35,14 +35,37 @@ export function mountProgress(host,signal){
   const order=document.createElement("b"),info=document.createElement("span"),go=document.createElement("button");
   info.setAttribute("aria-live","polite");
   go.type="button";
-  host.replaceChildren(order,info,go);
+  const label=document.createElement("span"),actions=document.createElement("span"),fold=document.createElement("button");
+  label.className="guideLabel";
+  label.textContent="ORDER GUIDE";
+  actions.className="guideActions";
+  fold.type="button";
+  fold.className="fold";
+  const guide=host.closest(".erpProgress");
+  guide.setAttribute("role","navigation");
+  guide.setAttribute("aria-label","Order guide");
+  function expand(show){
+    guide.classList.toggle("isFolded",!show);
+    fold.setAttribute("aria-expanded",String(show));
+    fold.textContent=show?"Hide steps ▴":"Show steps ▾";
+  }
+  let expanded=true;
+  try{expanded=sessionStorage.getItem("orderGuide.folded")!=="yes";}catch{}
+  expand(expanded);
+  fold.onclick=()=>{
+    expanded=!expanded;
+    expand(expanded);
+    try{sessionStorage.setItem("orderGuide.folded",expanded?"no":"yes");}catch{}
+  };
+  actions.append(go,fold);
+  host.replaceChildren(label,order,info,actions);
   let target;
   go.onclick=()=>sap.ui.require("sap/ui/core/Element").getElementById(target.id)?.firePress();
   function draw(){
     const buttons=[...rail.querySelectorAll("button")];
     if(buttons.length!==7)return;
     const p=state().plant,{done,next,status}=progress(p);
-    order.textContent=p.configured?"Order "+p.sales+" · "+p.po_ref:"Order journey";
+    order.textContent=p.configured?"Order "+p.sales+" · "+p.po_ref:"No active order";
     if(info.textContent!==status)info.textContent=status;
     buttons.forEach((b,i)=>{
       b.classList.toggle("isViewed",i===viewed);
