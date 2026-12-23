@@ -4,7 +4,7 @@
 
 ## Run your own orders
 
-Choose **Sales orders** on the start page or **Create or resume sales order** in the SD sales order overview. Select a customer, enter a purchase order reference, choose the planned shipping offset in days and configure one P-100 line. Try three pumps for Customer 002 with reference PO-2048. The 11 kW motor requires stainless steel. Check the quote and choose **Release order** once per new order.
+Choose **Create your first order** on the start page or **Create or resume sales order** in the SD sales order overview. Select a customer, enter a purchase order reference, choose the planned shipping offset in days and configure one P-100 line. Try three pumps for Customer 002 with reference PO-2048. The 11 kW motor requires stainless steel. Check the quote and choose **Release order** once per new order.
 
 The active order appears above the form. Use **Next** to run its production, inspect the lot, pick, load and dispatch. Repeat loading for quantities larger than one truck. Open **Sales orders** from a station to switch orders. **Resume** restores the selected order, including a quality hold, picks and staged cargo. Navigate through completed steps with **Next** without posting them again. The warehouse stock, clock, equipment, port and active selection are shared across tabs in one browser profile.
 

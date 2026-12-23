@@ -187,6 +187,24 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         `.erpStats span\{display:flex;align-items:baseline;gap:.375rem\}` &&
         `.erpStats span+span\{border-inline-start:1px solid var(--sapGroup_ContentBorderColor,#d9d9d9);padding-inline-start:1.25rem\}` &&
         `.erpStats b\{font-size:var(--sapFontHeader3Size,1.25rem);color:var(--sapTitleColor,#131e29)\}` &&
+        `.erpJourney\{background:var(--sapTile_Background,#fff);border-radius:1rem;box-shadow:var(--sapContent_Shadow0);padding:.75rem .5rem\}` &&
+        `.erpJourney>.sapMFlexItem\{flex:1 1 0!important;min-width:0;position:relative\}` &&
+        `.erpJourney .sapMBtn\{width:100%;height:5.5rem!important;padding:0\}` &&
+        `.erpJourney .sapMBtnInner\{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;height:100%!important;padding:0!important\}` &&
+        `.erpJourney .sapMBtnIcon\{max-height:none!important;min-width:0!important;padding:0!important;flex:none!important;box-sizing:border-box!important;display:grid!important;place-items:center\}` &&
+        `.erpJourney .sapMBtnIcon\{position:static!important;margin:0!important;width:2.8rem!important;height:2.8rem!important;line-height:2.8rem!important\}` &&
+        `.erpJourney .sapMBtnIcon\{background:var(--sapButton_Emphasized_Background,#0064d9);color:white!important;border-radius:50%;font-size:1.35rem!important\}` &&
+        `.erpJourney .sapMFlexItem:not(:first-child) .sapMBtnIcon\{background:var(--sapList_SelectionBackgroundColor,#e5f2ff);color:var(--sapLinkColor,#0064d9)!important\}` &&
+        `.erpJourney .sapMBtnContent\{line-height:1.25rem!important;font-weight:600\}` &&
+        `.erpJourney>.sapMFlexItem:not(:last-child):after,.erpJourney>.sapMFlexItem:not(:last-child):before\{content:"";position:absolute;top:34%;pointer-events:none;z-index:2\}` &&
+        `.erpJourney>.sapMFlexItem:not(:last-child):after\{left:72%;width:56%;border-top:2px solid #91c8f6\}` &&
+        `.erpJourney>.sapMFlexItem:not(:last-child):before\{left:128%;width:.38rem;height:.38rem;border:solid #91c8f6\}` &&
+        `.erpJourney>.sapMFlexItem:not(:last-child):before\{border-width:2px 2px 0 0;transform:translate(-100%,-38%) rotate(45deg)\}` &&
+        `@media(max-width:54rem)\{.erpJourney\{flex-direction:column;padding:.5rem\}.erpJourney>.sapMFlexItem\{flex:auto!important\}` &&
+        `.erpJourney .sapMBtn\{height:3.35rem!important\}.erpJourney .sapMBtnInner\{flex-direction:row;justify-content:flex-start;padding:0 .75rem!important;gap:.85rem\}` &&
+        `.erpJourney .sapMBtnIcon\{height:2.2rem!important;width:2.2rem!important;line-height:2.2rem!important;font-size:1.1rem!important\}` &&
+        `.erpJourney>.sapMFlexItem:not(:last-child):after\{width:0;height:1.1rem;border-left:2px solid #91c8f6;top:83%;left:1.85rem\}` &&
+        `.erpJourney>.sapMFlexItem:not(:last-child):before\{display:none\}\}` &&
         `.erpRow\{align-items:center;justify-content:space-between;margin:1rem 0 .5rem\}` &&
         `.erpRow .sapMTitle\{font-weight:bold\}` &&
         `.erpGrid\{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem\}` &&

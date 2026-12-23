@@ -7,7 +7,7 @@
 Explore AI-generated business apps with simulated data. The browser build runs
 in the visitor's browser. All 53 business services use the same local mock. A URL parameter cannot switch them to a live backend.
 
-Choose **Sales orders** to create or resume an order. Select a customer, enter a reference, configure the P-100 pump and choose **Release order**. Use **Start guided tour** with the defaults to follow twelve pumps through sales, production, quality, picking, loading, shipping and cost analysis. Open a business app from a step and use Back to continue. Changes survive switching apps and reloading the browser. **Reset warehouse** starts a fresh shift for this browser profile.
+Choose **Create your first order** or select **Sales orders** in the order journey to resume an order. Select a customer, enter a reference, configure the P-100 pump and choose **Release order**. Use **Start guided tour** with the defaults to follow twelve pumps through sales, production, quality, picking, loading, shipping and cost analysis. Open a business app from a step and use Back to continue. Changes survive switching apps and reloading the browser. **Reset warehouse** starts a fresh shift for this browser profile.
 
 Choose [**Digital Warehouse**](docs/connected-warehouse.md) on the start page or use `?app_start=zcerp_cl_99_lab`.
 Try a mobile transfer, then look up its material document in Inventory Management.

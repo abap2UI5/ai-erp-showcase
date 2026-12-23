@@ -160,9 +160,9 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
       DATA(actions) = hero->ele( `HBox` )->a( n = `wrap` v = `Wrap` )->a( n = `class` v = `erpActions` ).
       actions->tag( `Button`
           )->a( n = `type` v = `Emphasized`
-          )->a( n = `text` v = `Business apps`
-          )->a( n = `icon` v = `sap-icon://grid`
-          )->a( n = `press` v = client->_event( `APPS` ) ).
+          )->a( n = `text` v = COND #( WHEN zcerp_cl_99_lab=>plant-configured = abap_true THEN `Manage sales orders` ELSE `Create your first order` )
+          )->a( n = `icon` v = `sap-icon://add`
+          )->a( n = `press` v = client->_event( val = `STAGE` arg = `CONFIG` ) ).
       actions->tag( `Button`
           )->a( n = `text` v = `Digital Warehouse`
           )->a( n = `icon` v = `sap-icon://shipping-status`
@@ -171,9 +171,32 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           |<div class="erpStats"><span><b>{ lines( apps ) }</b>Apps</span><span><b>{ lines( t_tile ) }</b>Modules</span>| &&
           `<span><b>23</b>Connected stations</span></div>` ).
       DATA(row) = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
-      row->tag( `Title` )->a( n = `text` v = `Warehouse in action` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
-      link( parent = row title = `Sales orders` key = `GUIDE` ).
+      row->tag( `Title` )->a( n = `text` v = `Order journey` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
       link( parent = row title = `Start guided tour` key = `GUIDE` ).
+      TYPES: BEGIN OF ty_step,
+               scene TYPE string,
+               label TYPE string,
+               icon TYPE string,
+             END OF ty_step.
+      DATA journey TYPE STANDARD TABLE OF ty_step WITH EMPTY KEY.
+      journey = VALUE #(
+          ( scene = `CONFIG` label = `Sales orders` icon = `sales-order` )
+          ( scene = `TWIN` label = `Production` icon = `factory` )
+          ( scene = `VISION` label = `Quality check` icon = `quality-issue` )
+          ( scene = `FLEET` label = `Picking` icon = `product` )
+          ( scene = `TRUCK` label = `Dispatch` icon = `shipping-status` )
+          ( scene = `GLOBE` label = `Tracking` icon = `world` )
+          ( scene = `BI` label = `Controlling` icon = `bar-chart` ) ).
+      DATA(chain) = root->ele( `HBox` )->a( n = `class` v = `erpJourney` ).
+      LOOP AT journey INTO DATA(stage).
+        chain->tag( `Button`
+            )->a( n = `type` v = `Transparent`
+            )->a( n = `text` t = stage-label
+            )->a( n = `icon` v = |sap-icon://{ stage-icon }|
+            )->a( n = `press` v = client->_event( val = `STAGE` arg = stage-scene ) ).
+      ENDLOOP.
+      row = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
+      row->tag( `Title` )->a( n = `text` v = `Warehouse in action` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
       DATA(picks) = root->ele( `VBox` )->a( n = `class` v = `erpGrid erpPicks` ).
       DATA(item) = picks->ele( `List`
           )->a( n = `class` v = `erpPick`
@@ -213,7 +236,7 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
         `2 66 73 87Z" fill="#f57121"/><circle cx="73" cy="57" r="7" fill="white"/></svg></div>` ).
       row = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
       row->tag( `Title` )->a( n = `text` v = `Business modules` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
-      link( parent = row title = `View all apps` key = `APPS` ).
+      link( parent = row title = `Business apps` key = `APPS` ).
       DATA(grid) = root->ele( `VBox` )->a( n = `class` v = `erpGrid erpModules` ).
       LOOP AT t_tile INTO DATA(tile).
         grid->ele( `GenericTile`
@@ -622,12 +645,13 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
         IF sy-subrc = 0.
           zcerp_cl_99_app_module=>launch( client = client module = app-area id = app-id ).
         ENDIF.
-      WHEN `SCENE` OR `GUIDE`.
+      WHEN `SCENE` OR `GUIDE` OR `STAGE`.
         DATA(scene) = COND string( WHEN client->get_event( ) = `GUIDE` THEN `CONFIG` ELSE client->get_event_arg( ) ).
-        IF scene = `CONFIG` OR scene = `TWIN` OR scene = `FLOW` OR scene = `NETWORK`.
+        IF scene = `CONFIG` OR scene = `TWIN` OR scene = `FLOW` OR scene = `NETWORK`
+            OR scene = `VISION` OR scene = `FLEET` OR scene = `TRUCK` OR scene = `GLOBE` OR scene = `BI`.
           DATA(lab) = NEW zcerp_cl_99_lab( ).
           lab->entry_scene = scene.
-          lab->guided = xsdbool( client->get_event( ) = `GUIDE` ).
+          lab->guided = xsdbool( client->get_event( ) <> `SCENE` ).
           client->nav_app_call( lab ).
         ENDIF.
       WHEN `LAB`.
