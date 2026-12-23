@@ -1,5 +1,7 @@
 # ai-erp-showcase
 
+**[Open the live demo ↗](https://abap2ui5.github.io/ai-erp-showcase/)**
+
 **From 3D warehouses to mobile scanners. See how far AI can push ABAP and abap2UI5.**
 
 Explore AI-generated business apps with simulated data. The browser build runs
@@ -40,6 +42,8 @@ npm run test:unit   # the unit tests, without an application server - or one gro
 ```
 
 ## Build the browser demo
+
+Every push to `main` triggers the [Pages workflow](.github/workflows/pages.yaml). A successful build replaces the live demo.
 
 With Node.js 22, run `npm ci` and `npm run build:static`. Serve the generated
 `../site/` directory on a static web server. The build downloads public
