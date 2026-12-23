@@ -30,7 +30,7 @@ function renderer(canvas,yaw,length,width,front,roof,ground){
     const a=(px-ox)/scale,b=(py-oy)/(scale*sp);
     return [a*c+b*s,b*c-a*s];
   }
-  const hit=(x,y)=>x>=0&&y>=0&&x<W&&y<H?ids[Math.floor(y)*W+Math.floor(x)]:0;
+  const picker=map=>(x,y)=>x>=0&&y>=0&&x<W&&y<H?map[Math.floor(y)*W+Math.floor(x)]:0;
   const rgba=new Uint8ClampedArray(4),packed=new Uint32Array(rgba.buffer);
   function face(points,color,light=1,alpha=255){
     const verts=points.map(project);
@@ -71,14 +71,14 @@ function renderer(canvas,yaw,length,width,front,roof,ground){
   function round(x,y,z,r,span,color,n=36){
     profile(Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*Math.PI/n),z+r*Math.sin(i*2*Math.PI/n)]),y,span,color);
   }
-  return {box,face,profile,round,identify:n=>{id=n;},project,deck,hit,finish:()=>ctx.putImageData(image,0,0)};
+  return {box,face,profile,round,identify:n=>{id=n;},project,deck,hit:picker(ids),snapshot:()=>picker(ids.slice()),finish:()=>ctx.putImageData(image,0,0)};
 }
 
 export function truck(canvas,{vehicle,cargo},angle,selected,preview){
   // One grid cell is 40 cm. The top of the usable load floor is z=0.
   const [w,h]=vehicles[vehicle],van=vehicle==="Van",container=vehicle==="Container";
   const front=van?-5.7:-7.5,roof=van?4.65:6.25,ground=van?-2.65:-3.55;
-  const {box,face,profile,round,finish,identify,project,deck,hit}=renderer(canvas,angle,w,h,front,Math.max(roof,5.5),ground);
+  const {box,face,profile,round,finish,identify,project,deck,hit,snapshot}=renderer(canvas,angle,w,h,front,10.8,ground);
   const navy="#16345a",steel="#7691ab",silver="#c2d6e5",white="#f5fbff",blue="#0675ec",glass="#123450",tire="#202d40";
   const radius=van?.94:1.26,axles=van?[front+2.35,w-2.7]:[front+2.85,2.1,w-9.6,w-6.3,w-3];
   // Soft contact shadows on the ground, independent of the canvas background.
@@ -173,13 +173,15 @@ export function truck(canvas,{vehicle,cargo},angle,selected,preview){
     identify(p.id);
     const color=preview?.id===p.id?(preview.valid?"#069967":"#df374d"):
       p.id===selected?"#f49320":["#126fdf","#0ab4aa","#7161d7","#168dcc"][p.id%4];
+    const base=p.on&&cargo.find(q=>q.id===p.on);
+    const z=base?base.z+.375:0;
     const x=p.x+.055,y=p.y+.055,l=p.w-.11,b=p.h-.11;
-    for(const dx of [0,l/2-.14,l-.28])box(x+dx,y,0,.28,b,.22,"#996133");
-    box(x,y,.22,l,b,.13,"#edbc7e");
-    box(x+.03,y+.03,.35,l-.06,b-.06,p.z,color);
-    for(const dx of [.22,.78])box(x+dx*l-.05,y+.015,.35,.1,b-.03,p.z+.02,white);
-    box(x+.015,y+b/2-.05,.35,l-.03,.1,p.z+.025,white);
+    for(const dx of [0,l/2-.14,l-.28])box(x+dx,y,z,.28,b,.22,"#996133");
+    box(x,y,z+.22,l,b,.13,"#edbc7e");
+    box(x+.03,y+.03,z+.35,l-.06,b-.06,p.z,color);
+    for(const dx of [.22,.78])box(x+dx*l-.05,y+.015,z+.35,.1,b-.03,p.z+.02,white);
+    box(x+.015,y+b/2-.05,z+.35,l-.03,.1,p.z+.025,white);
   }
   finish();
-  return {project,deck,hit};
+  return {project,deck,hit,snapshot};
 }

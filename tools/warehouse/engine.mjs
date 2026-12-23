@@ -93,17 +93,31 @@ export const vehicles = {Trailer:[34,6,22000],Container:[30,5,20800],Van:[10,5,1
 export const freight = Array.from({length:35},(_,i)=>({
   id:i+1,w:i%6===5?2:3,h:2,z:2+i%4,kg:215+(i*137)%591
 }));
+// One fully supported upper pallet per floor pallet. Keep bases before
+// their children in the manifest so partial loads never leave floating cargo.
+export function covered(items,id){
+  return items.some(q=>q.on===id);
+}
+export function stackOn(p,base){
+  const turn=(p.w>base.w||p.h>base.h)&&p.h<=base.w&&p.w<=base.h;
+  return {...p,x:base.x,y:base.y,w:turn?p.h:p.w,h:turn?p.w:p.h,on:base.id};
+}
 export function fits(items, p, vehicle) {
   const [x,y,limit]=vehicles[vehicle];
+  if(covered(items,p.id)||items.reduce((v,r)=>v+r.kg,p.kg)>limit)return false;
+  if(p.on){
+    const base=items.find(q=>q.id===p.on);
+    return !!base&&!base.on&&!covered(items,base.id)&&p.x===base.x&&p.y===base.y&&p.w<=base.w&&p.h<=base.h;
+  }
   return p.x>=0 && p.y>=0 && p.x+p.w<=x && p.y+p.h<=y &&
-    items.reduce((v,r)=>v+r.kg,p.kg)<=limit &&
     !items.some(r=>p.x<r.x+r.w && p.x+p.w>r.x && p.y<r.y+r.h && p.y+p.h>r.y);
 }
 export function balance(items,vehicle){
   const [length,width]=vehicles[vehicle];
   let kg=0,moment=0,y=0,area=0;
   for(const p of items){
-    kg+=p.kg;moment+=p.kg*(p.x+p.w/2);y+=p.kg*(p.y+p.h/2);area+=p.w*p.h;
+    kg+=p.kg;moment+=p.kg*(p.x+p.w/2);y+=p.kg*(p.y+p.h/2);
+    if(!p.on)area+=p.w*p.h;
   }
   const rear=Math.round(moment/length);
   return {kg,front:kg-rear,rear,x:kg?moment/kg:0,y:kg?y/kg:0,fill:Math.round(100*area/(length*width))};

@@ -36,6 +36,9 @@ b{font-variant-numeric:tabular-nums}.metrics{display:flex;flex-wrap:wrap;gap:.7r
 button,input,select{font:inherit;color:inherit;min-height:2.2rem;border:1px solid var(--line);border-radius:.55rem;background:var(--paper);padding:.35rem .7rem;max-width:100%}input[type=range]{accent-color:var(--blue);padding:0}
 a,button{color:var(--blue);font-weight:600;cursor:pointer;text-decoration:none}a:hover{text-decoration:underline}button:hover{background:var(--soft);border-color:var(--blue)}button:active{transform:translateY(1px)}.primary{background:var(--sapButton_Emphasized_Background,#0064d9);color:var(--sapButton_Emphasized_TextColor,white)}.primary:hover{background:#014fa9;color:white}
 #truck{max-height:none}
+#returnZone{border:2px dashed #9ab6cf;border-radius:.65rem;margin:.5rem 0;padding:.4rem;text-align:center;color:#365b80;font-size:.85rem}
+#returnZone.ready{border-color:#0070f2;background:#e6f4ff}
+#returnZone.active{border-color:#058461;background:#d9f9ee}
 #dock{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin:.5rem 0}
 #dock button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.3rem;min-width:0;padding:.4rem;touch-action:none;user-select:none;cursor:grab}
 #dock svg{width:2rem}

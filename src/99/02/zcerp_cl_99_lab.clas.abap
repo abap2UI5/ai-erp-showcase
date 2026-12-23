@@ -955,7 +955,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         WHEN `TWIN` THEN `Select Advance one hour until production is complete. A 5 kW line makes up to six pumps per hour.`
         WHEN `VISION` THEN `Inspect a scratched part to try a quality hold. Inspect a clean part and choose Release lot to allow picking.`
         WHEN `FLEET` THEN `Start the fleet to pick stock. Select Block A12 to watch the robots find another route.`
-        WHEN `TRUCK` THEN `Drag pallets onto the truck or choose Auto-load. Stage the load, then check the packing desk before dispatch.`
+        WHEN `TRUCK` THEN `Drag P1 onto the truck, then P2 onto P1. Drag P2 back to the dock to unload. Choose Stage load to save.`
         WHEN `GLOBE` THEN `Follow the last dispatch or close Hamburg to reroute future shipments via Rotterdam.`
         WHEN `BI` THEN `Group by order and measure cost. Compare each delivery with the postings on internal order 400102.`
         ELSE station-example ).

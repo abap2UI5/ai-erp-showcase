@@ -129,7 +129,9 @@ export function plan(canvas,s,selected){
   for(let x=0;x<w;x++)for(let y=0;y<h;y++)rect(c,x*u+1,y*u+1,u-2,u-2,"#fff");
   for(const p of s.cargo){
     rect(c,p.x*u+1,p.y*u+1,p.w*u-2,p.h*u-2,p.id===selected?gold:colors[p.id%4],4);
-    label(c,"P"+p.id,(p.x+p.w/2)*u-12,(p.y+p.h/2)*u+4,"white");
+    const x=(p.x+p.w/2)*u-12,y=(p.y+p.h/2)*u;
+    if(p.on)label(c,"P"+p.on,x,y+14,"white");
+    label(c,"P"+p.id,x,p.on?y-6:y+4,"white");
   }
   const b=balance(s.cargo,s.vehicle);
   if(b.kg){c.strokeStyle="white";c.lineWidth=3;c.beginPath();c.arc(b.x*u,b.y*u,8,0,7);c.fillStyle=red;c.fill();c.stroke();}

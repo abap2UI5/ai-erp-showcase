@@ -2,7 +2,7 @@ import {truck} from "./truck.mjs";
 import {progress} from "./journey.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {advance,aisle,balance,defects,fits,floor,forecast,pack,robots,route,vehicles} from "./engine.mjs";
+import {advance,aisle,balance,defects,fits,stackOn,freight,floor,forecast,pack,robots,route,vehicles} from "./engine.mjs";
 
 test("the fleet avoids blocked aisles, occupied cells and racks",()=>{
   const cells=floor(),fleet=robots(cells);
@@ -71,4 +71,19 @@ test("3D picking follows visible pallets and inverts the floor at every yaw",()=
       assert.equal(truck(canvas,{vehicle,cargo:[]},angle).hit(...top),0);
     }
   }
+});
+
+test("a stack uses one footprint, supports two loads and protects the base",()=>{
+  const base={...freight[0],x:2,y:1},top=stackOn(freight[1],base);
+  const items=[base,top],vehicle="Trailer";
+  assert.ok(fits([base],top,vehicle));
+  assert.equal(balance(items,vehicle).fill,balance([base],vehicle).fill);
+  assert.equal(balance(items,vehicle).kg,base.kg+top.kg);
+  assert.ok(!fits([top],{...base,x:10},vehicle));
+  assert.ok(!fits(items,stackOn(freight[2],base),vehicle));
+  assert.ok(!fits(items,stackOn(freight[2],top),vehicle));
+  assert.ok(!fits([],top,vehicle));
+  assert.ok(!fits([base],{...top,w:4},vehicle));
+  assert.ok(!fits([base],{...top,kg:1500},"Van"));
+  assert.ok(fits([base],{...top,on:null,x:10},vehicle));
 });
