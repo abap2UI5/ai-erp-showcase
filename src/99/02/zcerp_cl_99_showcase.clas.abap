@@ -296,21 +296,14 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         `.erpModules\{grid-template-columns:repeat(5,minmax(0,1fr))\}` &&
         `.erpModules .erpTile\{width:100%;margin:0\}` &&
         `.erpPick,.erpResults\{border-radius:var(--sapTile_BorderCornerRadius,1rem);overflow:hidden;box-shadow:var(--sapContent_Shadow0,0 1px 4px #0002)\}` &&
-        `.erpFeature\{display:flex;flex-direction:column;justify-content:center;gap:.35rem;min-height:7.25rem;padding-inline:1.25rem 6rem;position:relative;color:var` &&
-        `(--sapContent_LabelColor,#556b82);font-size:var(--sapFontSize,.875rem)\}` &&
-        `.erpFeature small\{font-size:var(--sapFontSmallSize,.75rem)\}` &&
-        `.erpFeature strong\{color:var(--sapTitleColor,#131e29);font-size:var(--sapFontHeader4Size,1.125rem)\}` &&
-        `.erpFeature svg\{position:absolute;width:5.25rem;right:.875rem;top:10%;height:80%\}` &&
-        `@media(max-width:70rem)\{.erpModules\{grid-template-columns:repeat(4,minmax(0,1fr))\}.erpArt\{width:46%\}.erpFeature\{padding-inline:1rem 5rem\}.erpFeature ` &&
-        `svg\{width:4rem\}.erpHero .erpIntro\{max-width:24rem\}\}` &&
-        `@media(max-width:57rem)\{.erpModules\{grid-template-columns:repeat(3,minmax(0,1fr))\}.erpPicks\{grid-template-columns:1fr\}.erpFeature\{min-height:6rem\}.er` &&
+        `@media(max-width:70rem)\{.erpModules\{grid-template-columns:repeat(4,minmax(0,1fr))\}.erpArt\{width:46%\}.erpHero .erpIntro\{max-width:24rem\}\}` &&
+        `@media(max-width:57rem)\{.erpModules\{grid-template-columns:repeat(3,minmax(0,1fr))\}.er` &&
         `pArt\{width:41%\}.erpArt svg\{overflow:hidden\}\}` &&
         `@media(max-width:46rem)\{.erpPage .erpWrap\{margin:1.5rem auto\}.erpHero\{padding:1.25rem\}.erpHero .erpTitle\{font-size:1.75rem\}.erpHero .erpIntro\{font-s` &&
         `ize:.875rem\}.erpArt\{width:100%;height:10.5rem;top:auto;bottom:4.75rem;mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)\}.erpActions\{` &&
         `padding-block:.5rem 11.5rem;gap:.25rem\}.erpStats\{justify-content:space-between;gap:.25rem;font-size:.8125rem\}.erpStats span\{flex-direction:column;gap:.1` &&
         `rem\}.erpStats span+span\{padding-inline-start:.75rem\}.erpGrid\{gap:.75rem\}.erpModules\{grid-template-columns:repeat(2,minmax(0,1fr))\}.erpRow\{margin:.75` &&
-        `rem 0 .25rem\}.erpRow .sapMTitle\{font-size:1rem\}.erpNav .erpHomeIcon\{display:none\}.erpNav .sapMTitle\{font-size:1rem\}.erpFeature svg\{width:4.75rem\}.e` &&
-        `rpFeature\{padding-right:6rem\}\}` &&
+        `rem 0 .25rem\}.erpRow .sapMTitle\{font-size:1rem\}.erpNav .erpHomeIcon\{display:none\}.erpNav .sapMTitle\{font-size:1rem\}\}` &&
         `@media(max-width:26rem)\{.erpHero\{padding:1rem\}.erpActions .sapMBtnIcon\{display:none\}.erpRow .sapMBtnIcon\{display:none\}.erpRow .sapMBtnInner,.erpActio` &&
         `ns .sapMBtnInner\{padding-inline:.5rem!important\}.erpNav .sapMTitle\{font-size:.9375rem\}\}` &&
         `@media(max-width:22rem)\{.erpModules\{grid-template-columns:1fr\}.erpHero .erpTitle\{font-size:1.5rem\}\}` &&

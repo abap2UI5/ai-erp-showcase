@@ -166,50 +166,12 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
       hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="erpStats"><span><b>{ lines( apps ) }</b>Apps</span><span><b>{ lines( t_tile ) }</b>Modules</span>| &&
           `<span><b>23</b>Connected stations</span></div>` ).
-      DATA(row) = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
+      DATA(row) = root->ele( `HBox` )->a( n = `wrap` v = `Wrap` )->a( n = `class` v = `erpRow` ).
       row->tag( `Title` )->a( n = `text` v = `Order journey` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
-      link( parent = row title = `Start guided tour` key = `GUIDE` ).
+      DATA(links) = row->ele( `HBox` )->a( n = `wrap` v = `Wrap` ).
+      link( parent = links title = `Digital Warehouse` key = `LAB` ).
+      link( parent = links title = `Start guided tour` key = `GUIDE` ).
       zcerp_cl_99_showcase=>journey( parent = root home = abap_true ).
-      row = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
-      row->tag( `Title` )->a( n = `text` v = `Warehouse in action` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
-      link( parent = row title = `Digital Warehouse` key = `LAB` ).
-      DATA(picks) = root->ele( `VBox` )->a( n = `class` v = `erpGrid erpPicks` ).
-      DATA(item) = picks->ele( `List`
-          )->a( n = `class` v = `erpPick`
-          )->a( n = `showSeparators` v = `None`
-          )->ele( `CustomListItem`
-              )->a( n = `type` v = `Active`
-              )->a( n = `press` v = client->_event( val = `SCENE` arg = `TWIN` ) ).
-      item->tag( n = `HTML` ns = `core` )->a( n = `content` v =
-        `<div class="erpFeature erpBlue"><small>3D simulation</small><strong>Digital twin</strong><span>Run a 3D production line</span><svg viewBox="0 0 120 114" xmlns="http:` &&
-        `//www.w3.org/2000/svg"><path fill="#b5d8ff" d="M5 74 61 46 116 74 61 102Z"/><path fill="#478cfa" d="M5 74 61 102 116 74V80L61 108 5 80Z"/> <path fill="#65adff" d="M2` &&
-        `1 34 61 54V94L21 74Z"/><path fill="#2561df" d="M61 54 101 34V74L61 94Z"/><path fill="#eefaff" d="M21 34 61 14 101 34 61 54Z"/> <path d="M41 24 81 44V84M41 84V44L81 2` &&
-        `4M21 54 61 74 101 54" fill="none" stroke="#90d5ff" stroke-width="2"/> <path d="M21 34 61 54 101 34M61 54V94" stroke="white" fill="none" stroke-width="2"/><path d="M1` &&
-        `0 39V26L27 18M94 18 111 26V39" stroke="#266bf3" stroke-width="3" fill="none"/></svg></div>` ).
-      item = picks->ele( `List`
-          )->a( n = `class` v = `erpPick`
-          )->a( n = `showSeparators` v = `None`
-          )->ele( `CustomListItem`
-              )->a( n = `type` v = `Active`
-              )->a( n = `press` v = client->_event( val = `SCENE` arg = `FLOW` ) ).
-      item->tag( n = `HTML` ns = `core` )->a( n = `content` v =
-        `<div class="erpFeature erpPurple"><small>Automation</small><strong>Workflow designer</strong><span>Build an approval flow</span><svg viewBox="0 0 120 114" xmlns="htt` &&
-        `p://www.w3.org/2000/svg"><path d="M21 57H56V25H91M56 57V88H91" stroke="#8552e2" fill="none" stroke-width="4"/> <rect x="4" y="40" width="34" height="34" rx="9" fill=` &&
-        `"#8853ee"/><path d="M17 49 29 57 17 65Z" fill="white"/> <rect x="76" y="8" width="34" height="34" rx="9" fill="#b796fc"/><path d="M85 25 91 31 102 19" fill="none" st` &&
-        `roke="white" stroke-width="4"/> <rect x="76" y="71" width="34" height="34" rx="9" fill="#5931be"/><path d="M85 84H101M85 92H96" stroke="white" stroke-width="3"/> <pa` &&
-        `th d="M56 44 69 57 56 70 43 57Z" fill="white" stroke="#7444d5" stroke-width="3"/></svg></div>` ).
-      item = picks->ele( `List`
-          )->a( n = `class` v = `erpPick`
-          )->a( n = `showSeparators` v = `None`
-          )->ele( `CustomListItem`
-              )->a( n = `type` v = `Active`
-              )->a( n = `press` v = client->_event( val = `SCENE` arg = `NETWORK` ) ).
-      item->tag( n = `HTML` ns = `core` )->a( n = `content` v =
-        `<div class="erpFeature erpOrange"><small>Logistics</small><strong>Supply chain</strong><span>Reroute global freight</span><svg viewBox="0 0 120 114" xmlns="http://ww` &&
-        `w.w3.org/2000/svg"><circle cx="60" cy="58" r="44" fill="#ffcd91"/><g stroke="#fff4e8" fill="none" stroke-width="2"><ellipse cx="60" cy="58" rx="22" ry="44"/><path d=` &&
-        `"M16 58H104M23 35Q60 52 97 35M23 81Q60 64 97 81M60 14V102"/></g> <path d="M17 78Q51 2 103 41" fill="none" stroke="#df6114" stroke-width="3" stroke-dasharray="5 4"/> ` &&
-        `<g stroke="white" stroke-width="3" fill="#f97316"><circle cx="17" cy="78" r="8"/><circle cx="103" cy="41" r="8"/></g> <path d="M73 87Q54 66 54 57A19 19 0 1 1 92 57Q9` &&
-        `2 66 73 87Z" fill="#f57121"/><circle cx="73" cy="57" r="7" fill="white"/></svg></div>` ).
       row = root->ele( `HBox` )->a( n = `class` v = `erpRow` ).
       row->tag( `Title` )->a( n = `text` v = `Business modules` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
       link( parent = row title = `Business apps` key = `APPS` ).
@@ -621,15 +583,11 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
         IF sy-subrc = 0.
           zcerp_cl_99_app_module=>launch( client = client module = app-area id = app-id ).
         ENDIF.
-      WHEN `SCENE` OR `GUIDE`.
-        DATA(scene) = COND string( WHEN client->get_event( ) = `GUIDE` THEN `CONFIG` ELSE client->get_event_arg( ) ).
-        IF scene = `CONFIG` OR scene = `TWIN` OR scene = `FLOW` OR scene = `NETWORK`
-            OR scene = `VISION` OR scene = `FLEET` OR scene = `TRUCK` OR scene = `GLOBE` OR scene = `BI`.
-          DATA(lab) = NEW zcerp_cl_99_lab( ).
-          lab->entry_scene = scene.
-          lab->guided = xsdbool( client->get_event( ) <> `SCENE` ).
-          client->nav_app_call( lab ).
-        ENDIF.
+      WHEN `GUIDE`.
+        DATA(lab) = NEW zcerp_cl_99_lab( ).
+        lab->entry_scene = `CONFIG`.
+        lab->guided = abap_true.
+        client->nav_app_call( lab ).
       WHEN `LAB`.
         client->nav_app_call( NEW zcerp_cl_99_lab( ) ).
       WHEN `MODULE`.
