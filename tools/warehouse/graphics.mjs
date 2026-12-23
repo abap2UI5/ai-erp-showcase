@@ -122,29 +122,7 @@ export function pump(canvas,p,angle,split){
   box(8+m,1,5.9,2,2,.22,p.color);
   finish();
 }
-export function truck(canvas,s,angle,selected){
-  const [w,h]=vehicles[s.vehicle],scale=Math.min(36,790/(w+9));
-  const {box,cylinder,finish}=scene(canvas,angle,.49,scale,[(w-5)/2,h/2,1.5]);
-  box(-6,0,-1,w+6,h,1,deep);
-  box(-5.95,.08,0,5.4,h-.16,5.3,blue);
-  box(-5.1,.01,2.6,3,h-.02,1.95,"#062e57");
-  box(-6.02,.04,2.55,.18,h-.08,2,"#8acfff");
-  box(-6.18,.2,.4,.25,h-.4,.65,"#b6d6ee");
-  for(const x of [-4,w*.7,w*.88]){
-    for(const y of [-.35,h-.35]){
-      box(x-1,y,-2.1,2,.7,2,"#192e48");
-      box(x-.5,y-.1,-1.7,1,.9,1,"#809ab4");
-    }
-  }
-  for(let x=0;x<w;x++)box(x,0,0,1,h,.13,"#abc9db");
-  for(const p of s.cargo){
-    const color=p.id===selected?gold:colors[p.id%4];
-    box(p.x+.04,p.y+.04,.14,p.w-.08,p.h-.08,.3,"#bd894c");
-    box(p.x+.08,p.y+.08,.44,p.w-.16,p.h-.16,p.z,color);
-    box(p.x+p.w/2-.08,p.y+.07,.44,.16,p.h-.14,p.z+.02,"#ffffff");
-  }
-  finish();
-}
+export {truck} from "./truck.mjs";
 export function plan(canvas,s,selected){
   const [w,h]=vehicles[s.vehicle],u=800/w,c=surface(canvas,800,u*h);
   rect(c,0,0,800,h*u,"#dbeaf8");

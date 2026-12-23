@@ -138,7 +138,7 @@ export function TRUCK(u){
     '<div id="balance"></div>'+actions(btn("reserve","Stage load"),btn("dispatch","Dispatch",true),btn("print","PDF"))+
     "<small>Illustrative end supports and sample weights. Not suitable for actual vehicle loading.</small>"))+'<div id="manifest"></div>');
   const model=()=>({vehicle,cargo:items});
-  const spin=orbit(u,$("truck"),a=>truck($("truck"),model(),a,selected),.53);
+  const spin=orbit(u,$("truck"),a=>truck($("truck"),model(),a,selected),-.56);
   function refresh(){
     const b=balance(items,vehicle);spin();plan($("plan"),model(),selected);
     $("balance").innerHTML=metrics([["Pallets",items.length],["Floor",b.fill+"%"],["Payload",b.kg+" kg"],["Limit",vehicles[vehicle][2]+" kg"],["Front",b.front+" kg"],["Rear",b.rear+" kg"]]);
