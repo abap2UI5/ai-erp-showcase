@@ -64,6 +64,14 @@ against the served site. Each run uses a fresh browser context. Timing starts at
 the catalog click and ends after the plan and first 25 lane rows render. The
 initial download of the showcase is separate.
 
+The static site loads optional control libraries from the generated `controls/`
+directory on first use. Deploy it alongside `app.js`. For cold starts run
+`node tools/measure-start.cjs https://abap2ui5.github.io/ai-erp-showcase/ 3 mobile`
+with Playwright available. This measures a fresh Chromium context at 375 px,
+10 Mbit/s down, 80 ms latency and 4× CPU slowdown. Omit `mobile` for the
+same viewport without throttling. Use a compressing static server for local
+comparisons. The check fails if startup requests any optional control library.
+
 ## Experimental ABAP installation
 
 Install [abap2UI5 1.152.0](https://github.com/abap2UI5/abap2UI5/tree/1.152.0),

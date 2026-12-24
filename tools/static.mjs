@@ -5,6 +5,7 @@
 // The site starts zcerp_cl_99_app_start with source=demo; any static host
 // serves it (static hosting). The dependencies and versions are those of
 // tools/deps.mjs, the same as for the unit tests.
+import { lazyControls } from "./static-controls.mjs";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -61,9 +62,10 @@ const esbuild = createRequire(join(tools.dir, "package.json"))("esbuild");
 // loaded". One after the other they arrive: the entry of the package is
 // taken with its script loads in a queue.
 const ONE_LOAD = "    backendFetch(el[ORIGINAL], { method: 'GET' })\n";
+const controls = join(root, "node_modules", ".static", "controls.json");
 const warehouse = join(root, "node_modules", ".static", "warehouse.json");
 execFileSync(process.execPath, [join(root, "tools", "build-warehouse.mjs"),
-  join(built.apps, "host.mjs"), warehouse], { stdio: "inherit" });
+  join(built.apps, "host.mjs"), warehouse, join(out, "controls"), controls], { stdio: "inherit" });
 const entrySource = readFileSync(join(lib, "static-site", "entry.mjs"), "utf8")
   + "\n" + readFileSync(join(root, "tools", "navigation.js"), "utf8")
   + '\nimport { installWarehouse } from "../../tools/warehouse.mjs";\n'
@@ -240,14 +242,16 @@ window.showcaseBoot?.step(75, "Starting the interface…");`)
     turn.then(() => backendFetch(el[ORIGINAL], { method: 'GET' }))
 `));
 try {
+  const options = bundleOptions({
+    target: built.apps,
+    tools: join(tools.dir, "node_modules"),
+    runtime: join(built.dir, "node_modules"),
+    outfile: join(out, "app.js"),
+    startClass: START,
+  });
   await esbuild.build({
-    ...bundleOptions({
-      target: built.apps,
-      tools: join(tools.dir, "node_modules"),
-      runtime: join(built.dir, "node_modules"),
-      outfile: join(out, "app.js"),
-      startClass: START,
-    }),
+    ...options,
+    plugins: [...options.plugins, lazyControls(controls)],
     entryPoints: [entry],
   });
 } catch (e) {
