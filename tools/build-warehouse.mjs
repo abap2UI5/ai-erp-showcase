@@ -40,6 +40,7 @@ if (process.argv[6]) {
     assert.ok(!guides[id] && title && description && example, "Missing or duplicate guide for " + id);
     const file = source_dir + "/" + name.toLowerCase() + ".clas.abap";
     const source = readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+    writeFileSync(process.argv[4] + "/" + name + ".txt", source);
     const controls = start ? [] : [...new Set(Array.from(source.matchAll(/z2ui5_cl_cci_(\w+)=>render\(/gi), m => m[1]))];
     const note = notes[noteKey(id)];
     assert.ok(note, "Missing explanation for " + id);

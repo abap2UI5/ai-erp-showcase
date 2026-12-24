@@ -176,7 +176,7 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           )->a( n = `press` v = client->_event( `CHALLENGES` ) ).
       hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="erpStats"><span><b>{ lines( apps ) }</b>Apps</span><span><b>{ lines( t_tile ) }</b>Modules</span>| &&
-          `<span><b>23</b>Connected stations</span></div>` ).
+          `<span><b>27</b>Connected stations</span></div>` ).
       DATA(row) = root->ele( `HBox` )->a( n = `wrap` v = `Wrap` )->a( n = `class` v = `erpRow` ).
       row->tag( `Title` )->a( n = `text` v = `Order journey` )->a( n = `level` v = `H2` )->a( n = `titleStyle` v = `H4` ).
       DATA(links) = row->ele( `HBox` )->a( n = `wrap` v = `Wrap` ).

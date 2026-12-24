@@ -1,6 +1,10 @@
 // The catalog supplies the task and example. These notes explain the
 // connection between an interaction and the underlying data.
 export const notes={
+  PACK3D:"Each pump travels on one pallet. The truck receives the same positions, orientation and weights.",
+  AUTO:"Each cycle posts one action to the shared order. A quality hold requires a manual decision.",
+  WHATIF:"The forecast reads open demand and machine capacity. Only applying a route changes the order.",
+  COUNT:"The camera finds separate brown boxes on a light background. Red stickers represent damage.",
   TWIN:"The 3D scene reads the saved warehouse layout, stock and loading plan. Advancing the clock posts production in ABAP. Watching the robots move does not post a pick.",
   CONFIG:"The motor and housing determine the parts and price. Releasing the order creates linked production, inspection and delivery records for the same quantity.",
   FLEET:"Robots plan routes around blocked cells in the saved layout. A completed pick moves units from available stock to the delivery. A quality hold stops picking.",
@@ -12,7 +16,7 @@ export const notes={
   HEALTH:"The sensor simulates rising vibration. A repair takes production time, and the factory reflects the resulting downtime.",
   BI:"Charts group recorded warehouse events. The order table keeps shipment progress and costs separate for each customer order.",
   OFFLINE:"Queued actions are local until synchronization. A competing pick can change the available quantity before the queue is applied.",
-  TEAM:"Tabs in the same browser profile share the order. The operator lock prevents a second tab from posting a competing pick.",
+  TEAM:"Local tabs share an operator lock. Paired browsers follow the host over WebRTC. The host checks the active order and revision before posting a remote pick.",
   COPILOT:"A local command parser turns supported phrases into a proposed action. Reviewing a proposal leaves stock unchanged until confirmation.",
   NETWORK:"Port availability determines the simulated route. Compare a blocked route with a detour to see how backlog and cost change.",
   INBOX:"The message supplies candidate order fields. Check them against the source before confirming the simulated order.",

@@ -1,3 +1,6 @@
+import {PACK3D} from "./packing.mjs";
+import {AUTO,WHATIF} from "./automation.mjs";
+import {VOICE} from "./voice.mjs";
 import {CHALLENGES} from "./challenges.mjs";
 import {TWIN} from "./factory.mjs";
 import {mountProgress} from "./journey.mjs";
@@ -7,7 +10,7 @@ import * as office from "./office.mjs";
 import {style,link} from "./ui.mjs";
 import {connect,state,esc} from "./store.mjs";
 
-const stations={CHALLENGES,TWIN,...logistics,...inspection,...office};
+const stations={PACK3D,AUTO,WHATIF,VOICE,CHALLENGES,TWIN,...logistics,...inspection,...office};
 const routes={
   PP:["TWIN","Digital twin"],PM:["HEALTH","Machine health"],SD:["GLOBE","Global control tower"],
   QM:["VISION","Visual inspection"],CO:["BI","BI studio"],WM:["LAYOUT","Floor plan"],

@@ -1,4 +1,4 @@
-import {W,bin,forecast,defects,clamp} from "./engine.mjs";
+import {parcels,W,bin,forecast,defects,clamp} from "./engine.mjs";
 import {state,post,modify,execute} from "./store.mjs";
 import {chart,drawFloor,surface,point} from "./graphics.mjs";
 import {canvas,actions,btn,field,columns,metrics,box,table,link} from "./ui.mjs";
@@ -159,4 +159,49 @@ export function VISION(u){
   act.hold=async()=>await post("HOLD")||"Lot held. Picking and dispatch are blocked.";
   act.release=async()=>found?.length===0?(await post("RELEASE")||"Inspection passed. The lot is released."):"Inspect a clean part before releasing.";
   samplePart(true);
+}
+
+export function COUNT(u){
+  const {$,act}=u;
+  u.view(box("Parcel check · W100",video+canvas("parcels","Parcels with red damage stickers")+
+    actions(btn("sample","Marked sample"),btn("clear","Clean sample"),btn("camera","Start camera"),btn("scan","Scan and flag damage",true),link("VISION","Review lot"))+
+    '<p>Separate brown boxes on a light surface. Red stickers simulate damage. Scanning posts a quality notification and holds the lot if marked boxes are found. Images stay on this device.</p><div id="result"></div>'));
+  const c=$("parcels"),ctx=c.getContext("2d",{willReadFrequently:true});
+  c.width=640;c.height=320;
+  let frame;
+  function stop(){
+    const v=$("video");v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;v.classList.remove("active");
+  }
+  function sample(marked){
+    stop();$("result").textContent="";
+    ctx.fillStyle="#eff5fc";ctx.fillRect(0,0,640,320);
+    for(let i=0;i<6;i++){
+      const x=35+i%3*200,y=28+Math.floor(i/3)*146;
+      ctx.fillStyle="#b0763e";ctx.fillRect(x,y,166,112);
+      ctx.fillStyle="#da9c5e";ctx.fillRect(x,y,166,102);
+      ctx.fillStyle="#f1ca94";ctx.fillRect(x+70,y,26,102);
+      ctx.fillStyle="white";ctx.fillRect(x+12,y+62,42,26);
+      if(marked&&i===1){ctx.fillStyle="#d51a30";ctx.fillRect(x+108,y+16,40,40);}
+    }
+    frame=ctx.getImageData(0,0,640,320);
+  }
+  act.camera=async()=>{stop();await camera(u);};
+  act.sample=()=>sample(true);act.clear=()=>sample(false);
+  act.scan=async()=>{
+    if($("video").srcObject){
+      ctx.drawImage($("video"),0,0,640,320);stop();frame=ctx.getImageData(0,0,640,320);
+    }
+    ctx.putImageData(frame,0,0);
+    const list=parcels(frame),bad=list.filter(r=>r.damaged).length;
+    list.forEach(({left,top,width,height,damaged},i)=>{
+      ctx.strokeStyle=ctx.fillStyle=damaged?"#ba0023":"#00745d";ctx.lineWidth=4;
+      ctx.strokeRect(left,top,width,height);ctx.font="bold 17px sans-serif";
+      ctx.fillText((i+1)+(damaged?" · HOLD":" · OK"),left,Math.max(18,top-5));
+    });
+    $("result").innerHTML=metrics([["Parcels",list.length],["Marked",bad],["Inspection lot",state().plant.lot||"W100"]]);
+    if(!bad)return list.length?"No red markers. Existing holds require manual review.":"No parcels detected. Improve lighting or try the sample.";
+    if(!state().plant.configured)return "Markers detected. Release a sales order before creating a notification.";
+    return await post("HOLD",bad)||"Quality notification recorded for this lot. Shipping blocked until manual release.";
+  };
+  sample(true);
 }

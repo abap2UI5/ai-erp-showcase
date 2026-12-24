@@ -284,6 +284,9 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         plant-demand = nmax( val1 = 0 val2 = plant-demand - plant-loaded ).
         CLEAR plant-loaded.
       WHEN `HOLD`.
+        IF amount > 0.
+          zabaputil_cl_bus_mock=>parcel_alert( amount ).
+        ENDIF.
         CLEAR plant-inspected.
         plant-hold = abap_true.
       WHEN `RELEASE`.
@@ -602,6 +605,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
   METHOD action.
     CASE key.
       WHEN `FACTORY` OR `TWIN` OR `NETWORK` OR `FLOW` OR `INBOX` OR `ROOM` OR `BRIDGE`
+          OR `PACK3D` OR `COUNT` OR `AUTO` OR `WHATIF`
           OR `VOICE` OR `MINE` OR `TIME` OR `BUILDER` OR `HOME` OR `CHALLENGES`
           OR `CONFIG` OR `LAYOUT` OR `FLEET` OR `TRUCK` OR `GLOBE` OR `AR`
           OR `HEALTH` OR `VISION` OR `BI` OR `OFFLINE` OR `TEAM` OR `COPILOT`.
@@ -810,6 +814,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       IF ui->get_event( ) = `FACTORY_OPEN` AND tab = `TWIN`.
         DATA(destination) = ui->get_event_arg( ).
         IF destination = `FLEET` OR destination = `TRUCK` OR destination = `HEALTH`
+            OR destination = `AUTO` OR destination = `WHATIF` OR destination = `PACK3D` OR destination = `COUNT`
             OR destination = `VISION` OR destination = `LAYOUT` OR destination = `GLOBE`.
           DATA(child) = NEW zcerp_cl_99_lab( ).
           child->entry_scene = destination.
@@ -924,6 +929,10 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     ENDIF.
     nav->tag( `Link` )->a( n = `text` v = `Warehouse overview` )->a( n = `press` v = ui->_event( `HOME` ) ).
     DATA(target) = SWITCH string( tab
+      WHEN `PACK3D` THEN `ZCERP_CL_SD_PACK_APP`
+      WHEN `AUTO` THEN `ZCERP_CL_PP_ORD_APP`
+      WHEN `WHATIF` THEN `ZCERP_CL_CO_ORDER_APP`
+      WHEN `COUNT` THEN `ZCERP_CL_QM_NOTIF_APP`
       WHEN `CONFIG` THEN `ZCERP_CL_PP_ORD_APP`
       WHEN `LAYOUT` THEN `ZCERP_CL_EWM_BIN_APP`
       WHEN `FLEET` THEN `ZCERP_CL_EWM_WHM_APP`
@@ -959,6 +968,10 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           )->a( n = `class` v = `sapUiTinyMarginEnd`
           )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = target ) ).
     ENDIF.
+    IF tab = `TRUCK` OR tab = `VISION` OR tab = `FLEET`.
+      DATA(tool) = SWITCH string( tab WHEN `TRUCK` THEN `PACK3D` WHEN `VISION` THEN `COUNT` ELSE `VOICE` ).
+      nav->tag( `Link` )->a( n = `text` v = stations[ start = |scene={ tool }| ]-title )->a( n = `press` v = ui->_event( tool ) ).
+    ENDIF.
     " Keep shortcuts to companion tools outside the seven order stages.
     IF guided = abap_false.
       DATA(companion) = SWITCH string( tab
@@ -991,6 +1004,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           `<div class="whMount" data-station="TWIN"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene=TWIN" target="_blank" rel="noopener">Open 3D factory</a></div>` ).
       DATA(links) = row( box ).
       LOOP AT stations INTO DATA(place) WHERE start = `scene=HEALTH` OR start = `scene=FLEET`
+          OR start = `scene=AUTO` OR start = `scene=WHATIF` OR start = `scene=PACK3D` OR start = `scene=COUNT`
           OR start = `scene=VISION` OR start = `scene=TRUCK` OR start = `scene=LAYOUT` OR start = `scene=GLOBE`.
         DATA(scene_id) = substring_after( val = place-start sub = `scene=` ).
         links->tag( `Link`
@@ -1013,6 +1027,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF tab = `CONFIG` OR tab = `LAYOUT` OR tab = `FLEET` OR tab = `TRUCK` OR tab = `GLOBE` OR tab = `AR`
+        OR tab = `PACK3D` OR tab = `COUNT` OR tab = `AUTO` OR tab = `WHATIF` OR tab = `VOICE`
         OR tab = `HEALTH` OR tab = `VISION` OR tab = `BI` OR tab = `OFFLINE` OR tab = `TEAM` OR tab = `COPILOT`.
       box->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="whMount" data-station="{ tab }"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene={ tab }" target="_blank" rel="noopener">Open interactive browser station</a></div>| ).
@@ -1038,7 +1053,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
 
   METHOD home.
     DATA(hero) = zcerp_cl_99_showcase=>banner( parent = box area = `W100` title = `Digital Warehouse`
-        label = `W100 / 23 stations` icon = `sap-icon://lab`
+        label = `W100 / 27 stations` icon = `sap-icon://lab`
         detail = `Configure an order, inspect production, pick stock and load a truck. Use the order guide to move between modules.` ).
     hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
         |<div class="erpStats"><span><b>{ plant-step }</b>{ COND string( WHEN plant-step = 1 THEN `Hour` ELSE `Hours` ) }</span>| &&
@@ -1049,6 +1064,14 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     button( parent = actions key = `RESET` title = `Reset warehouse` ).
     box->tag( n = `HTML` ns = `core` )->a( n = `content` v = `<div class="whMount" data-station="HOME"></div>` ).
     DATA(group) = zcerp_cl_99_showcase=>section( parent = box title = `Plan, build and inspect` lab = abap_true ).
+    tile( parent = group key = `PACK3D` title = `3D packing station`
+          detail = `Pack pumps, stack cartons and stage the truck` icon = `sap-icon://product` ).
+    tile( parent = group key = `AUTO` title = `Autonomous factory`
+          detail = `Run an order from production to dispatch` icon = `sap-icon://factory` ).
+    tile( parent = group key = `WHATIF` title = `What-if simulation`
+          detail = `Compare delivery times and freight costs` icon = `sap-icon://compare` ).
+    tile( parent = group key = `COUNT` title = `Parcel inspection`
+          detail = `Count parcels and flag visible damage markers` icon = `sap-icon://camera` ).
     tile( parent = group key = `CONFIG` title = `Product configurator`
           detail = `Configure a pump, calculate its price and release production` icon = `sap-icon://product` ).
     tile( parent = group key = `LAYOUT` title = `Warehouse layout designer`

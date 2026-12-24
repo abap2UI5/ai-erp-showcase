@@ -18,7 +18,7 @@ Try a mobile transfer, then look up its material document in Inventory Managemen
 **Shipping labels** opens the parcel designer on sample delivery 80013001.
 See the [walkthrough and control inventory](docs/control-coverage.md).
 
-On the [start page](docs/start.png) (`?app_start=zcerp_cl_99_app_start`), choose **Business apps** to see all visible entries or select a module. Enter a keyword or module code in the search field and press Enter. The default catalog has 114 entries including 23 connected stations across 10 modules. Several entries use the same mobile app with different start parameters. See [sample inputs and results for the original 91 entries](docs/example-checks.md).
+On the [start page](docs/start.png) (`?app_start=zcerp_cl_99_app_start`), choose **Business apps** to see all visible entries or select a module. Enter a keyword or module code in the search field and press Enter. The default catalog has 118 entries including 27 connected stations across 10 modules. Several entries use the same mobile app with different start parameters. See [sample inputs and results for the original 91 entries](docs/example-checks.md).
 
 Follow the blue tip in each app for a first action with sample data. On scanner screens you can type a barcode and press Enter. Use the back arrow to return to the same place in the catalog.
 

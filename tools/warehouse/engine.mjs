@@ -157,3 +157,30 @@ export function defects(reference,sample,w,h) {
   }
   return cells;
 }
+
+// Separated cardboard parcels on a light mat, with red inspection stickers.
+export function parcels({width:w,height:h,data}){
+  const mask=new Uint8Array(w*h),queue=new Int32Array(w*h),found=[];
+  for(let i=0;i<mask.length;i++){
+    const r=data[i*4],g=data[i*4+1],b=data[i*4+2];
+    if(r>115&&g<r*.49&&b<r*.51)mask[i]=2;
+    else if(r>75&&r>g*1.12&&g>b*1.18&&g>r*.49)mask[i]=1;
+  }
+  for(let i=0;i<mask.length;i++){
+    if(!mask[i])continue;
+    let left=w,right=0,top=h,bottom=0,red=0,n=0;
+    function add(k){
+      if(mask[k]){if(mask[k]===2)red++;mask[k]=0;queue[n++]=k;}
+    }
+    add(i);
+    for(let j=0;j<n;j++){
+      const k=queue[j],x=k%w,y=Math.floor(k/w);
+      left=Math.min(x,left);right=Math.max(x,right);top=Math.min(y,top);bottom=Math.max(y,bottom);
+      if(x)add(k-1);if(x<w-1)add(k+1);add(k-w);add(k+w);
+    }
+    const width=right-left+1,height=bottom-top+1;
+    if(n>w*h*.004&&n>width*height*.42&&red<n*.5)
+      found.push({left,top,width,height,damaged:red>n*.015});
+  }
+  return found;
+}

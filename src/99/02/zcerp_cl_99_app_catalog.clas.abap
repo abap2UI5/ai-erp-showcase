@@ -716,6 +716,30 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         icon = `sap-icon://org-chart`
         example = `Choose Expand all. Search for W100 and follow its link to storage location 0001.`
         class = `ZCERP_CL_99_ORG_APP` source_dir = `99/07` )
+      ( module = `EWM` topic = `Digital Warehouse`
+        title = `3D packing station`
+        description = `Pack pumps, stack cartons and stage the truck`
+        icon = `sap-icon://product`
+        example = `Drag a pump into a carton. Try Auto pack, print labels and stage the load.`
+        class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=PACK3D` )
+      ( module = `PP` topic = `Digital Warehouse`
+        title = `Autonomous factory`
+        description = `Run an order from production to dispatch`
+        icon = `sap-icon://factory`
+        example = `Start the line and trigger a leak. Schedule service and restart the line.`
+        class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=AUTO` )
+      ( module = `CO` topic = `Digital Warehouse`
+        title = `What-if simulation`
+        description = `Compare delivery times and freight costs`
+        icon = `sap-icon://compare`
+        example = `Change the delay in Hamburg and compare both routes before choosing one.`
+        class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=WHATIF` )
+      ( module = `QM` topic = `Digital Warehouse`
+        title = `Parcel inspection`
+        description = `Count parcels and flag visible damage markers`
+        icon = `sap-icon://camera`
+        example = `Scan the sample. Marked parcels create a quality alert and block shipping.`
+        class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=COUNT` )
       ( module = `PP` topic = `Digital Warehouse`
         title = `Product configurator`
         description = `Configure a pump, calculate its price and release production`
@@ -778,7 +802,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=OFFLINE` )
       ( module = `EWM` topic = `Digital Warehouse`
         title = `Multiplayer ERP`
-        description = `Coordinate an order and claim picking work across tabs`
+        description = `Coordinate an order and claim picking work across devices`
         icon = `sap-icon://group`
         example = `Open a second tab. Claim the order in one tab and watch the lock and picks in the other.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TEAM` )
@@ -826,9 +850,9 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=MINE` )
       ( module = `EWM` topic = `Digital Warehouse`
         title = `Voice picking`
-        description = `Pick two units by voice`
+        description = `Confirm bins and quantities by voice`
         icon = `sap-icon://microphone`
-        example = `Pick two units. Type A12, then two, then confirm. You can also use Listen before each answer.`
+        example = `Say or type the highlighted bin, the requested quantity and confirm.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=VOICE` )
       ( module = `WM` topic = `Digital Warehouse`
         title = `Companion clients`

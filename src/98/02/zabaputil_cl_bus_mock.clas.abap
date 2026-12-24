@@ -194,6 +194,7 @@ CLASS zabaputil_cl_bus_mock DEFINITION
     CLASS-METHODS select_shift IMPORTING number TYPE i.
     CLASS-METHODS shift_order IMPORTING quantity TYPE i motor TYPE i sold_to TYPE string po_ref TYPE string
                                          lead_days TYPE i steel TYPE abap_bool DEFAULT abap_false.
+    CLASS-METHODS parcel_alert IMPORTING damaged TYPE i.
     CLASS-METHODS shift_inspect IMPORTING decision TYPE string quantity TYPE i.
     CLASS-METHODS shift_service IMPORTING stopped TYPE abap_bool.
     CLASS-METHODS shift_delivery IMPORTING picked TYPE i issued TYPE abap_bool.
@@ -2092,6 +2093,21 @@ CLASS zabaputil_cl_bus_mock IMPLEMENTATION.
       RETURN.
     ENDIF.
     pm_set( is_pm = pm iv_commit = abap_true ).
+  ENDMETHOD.
+
+  METHOD parcel_alert.
+    DATA(qm) = qm_get( ).
+    DATA(today) = zabaputil_cl_util_util_context=>time_get_utc_now( )-date.
+    DATA(number) = |0003{ active-serial WIDTH = 8 ALIGN = RIGHT PAD = `0` }|.
+    IF NOT line_exists( qm-t_qmel[ qmnum = number ] ).
+      qm_notif_add( EXPORTING is_qmel    = VALUE #( qmnum = number qmart = 'Q3' qmtxt = 'Parcel damage marker detected'
+                                                     priok = '2' erdat = today qmdat = today ltrmn = today + 1
+                                                     matnr = 'P-100' prueflos = active-lot rkmng = damaged mgein = 'PC' )
+                               iv_stat    = 'NOPR'
+                               iv_defects = `F006/O004`
+                    CHANGING  cs_qm      = qm ).
+      qm_set( is_qm = qm iv_commit = abap_true ).
+    ENDIF.
   ENDMETHOD.
 
   METHOD shift_inspect.

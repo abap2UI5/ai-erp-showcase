@@ -192,3 +192,40 @@ test("replay does not fabricate frames for old logs or duplicate an unchanged st
   s.log.unshift({order:"17",frame},{order:"17",frame});
   assert.equal(timeline(s,o).length,1);
 });
+
+import {parcels} from "./engine.mjs";
+import {compact,task,nextAction,forecastRoute} from "./operations.mjs";
+
+test("cartons remain valid in trailer order at every batch size",()=>{
+  for(let n=1;n<=35;n++){
+    const items=compact(n),placed=[];
+    assert.equal(new Set(items.map(r=>r.id)).size,n);
+    for(const item of items){
+      assert.ok(fits(placed,item,"Trailer"));
+      if(item.on)assert.ok(placed.find(base=>base.id===item.on).kg>=item.kg);
+      placed.push(item);
+    }
+  }
+});
+test("bin tasks stop on hold and account for odd final units",()=>{
+  const s={plant:{configured:"X",ordered:5,demand:5,picked:0,loaded:0},layout:floor()};
+  assert.deepEqual(task(s),{location:"C04",qty:2});
+  s.plant.picked=4;assert.equal(task(s).qty,1);
+  s.plant.hold="X";assert.equal(task(s),null);
+  assert.equal(nextAction(s.plant),"HOLD");
+});
+test("route forecasting separates service, time and freight without posting",()=>{
+  const p=Object.freeze({demand:12,pending:12,broken:"X",motor:11});
+  const direct=forecastRoute(p,false,8),via=forecastRoute(p,true,8);
+  assert.equal(direct.cost,276);assert.equal(via.cost,336);
+  assert.equal(direct.eta-via.eta,4);
+});
+test("two parcels, one red sticker and a stray pixel",()=>{
+  const data=new Uint8ClampedArray(100*50*4);
+  for(let x=10;x<90;x++)for(let y=10;y<40;y++){
+    if(x>40&&x<60)continue;
+    data.set(x<20&&y<20?[220,10,20,255]:[185,128,56,255],(100*y+x)*4);
+  }
+  data.set([185,128,56,255],0);
+  assert.deepEqual(parcels({width:100,height:50,data}).map(q=>q.damaged),[true,false]);
+});

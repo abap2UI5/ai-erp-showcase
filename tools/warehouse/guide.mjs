@@ -1,3 +1,4 @@
+import {inspect} from "./inspector.mjs";
 import {openReplay} from "./replay.mjs";
 import {state,esc,resume} from "./store.mjs";
 import {records} from "./records.mjs";
@@ -79,7 +80,7 @@ function explanation(host){
     <h3>Behind the scenes</h3><p>${esc(g.note)}</p>
     <div class="tags"><code>${esc(g.name)}</code>${g.controls.map(c=>'<code>'+esc(c.replaceAll("_"," "))+'</code>').join("")}</div></main>
     <footer><a href="https://github.com/abap2UI5/ai-erp-showcase/blob/main/src/${esc(g.file)}" target="_blank" rel="noopener">View ABAP code ↗</a>
-    <button class="primary" data-close>Try it</button></footer>`;
+    <button id="inspect">Live ABAP Inspector</button><button class="primary" data-close>Try it</button></footer>`;
 }
 
 export function mountGuide(host,actions,signal,openStage){
@@ -105,6 +106,7 @@ export function mountGuide(host,actions,signal,openStage){
     dialog.oncancel=event=>{event.preventDefault();close();};
     dialog.onclick=e=>{if(e.target.closest("[data-close]"))close();};
     if(isFlow)documentFlow(root.querySelector("main"),local.signal,index=>{close();openStage(index);});
+    if(!isFlow)root.getElementById("inspect").onclick=()=>inspect(dialog,host,helpFor(host),local.signal);
     dialog.showModal();
   }
   help.onclick=()=>show(false);

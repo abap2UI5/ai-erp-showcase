@@ -1,3 +1,5 @@
+import {multiplayer} from "./peers.mjs";
+import {plan,nextAction} from "./operations.mjs";
 import {state,post,modify,execute,owner,operator,esc,stationUrl} from "./store.mjs";
 import {canvas,actions,btn,select,field,columns,metrics,box,table,link} from "./ui.mjs";
 import {chart} from "./graphics.mjs";
@@ -95,7 +97,8 @@ export function OFFLINE(u){
 export function TEAM(u){
   const {$,act}=u;
   u.view(box("Shared work order · "+esc(u.s.plant.sales||"W100"),'<div id="lock"></div>'+actions(btn("claim","Claim order",true),btn("pick","Pick 2 units"),btn("free","Release order"),link("TEAM","Open second operator"))+
-    "<small>Two tabs on this browser share one order. Ownership expires after 90 seconds of inactivity.</small>")+'<div id="ledger"></div>');
+    "<small>Two tabs on this browser share one order. Ownership expires after 90 seconds of inactivity.</small>")+'<div id="peers"></div><div id="ledger"></div>');
+  multiplayer(u);
   function draw(){
     const s=state(),who=owner(s);
     $("lock").innerHTML=metrics([["This operator",operator],["Assigned",who||"Unclaimed"],["Lock",who?Math.ceil((s.lock.until-Date.now())/1000)+" s":"Free"],["Picks",s.plant.picked]]);
@@ -115,21 +118,55 @@ export function TEAM(u){
 export function COPILOT(u){
   const {$,act}=u;
   let proposal;
-  const choices=["How much stock is left?","Pick 2","Block A12","Open A12","Close Hamburg","Reroute","Run one hour"];
-  u.view(columns(box("Ask about W100",'<p>Local command assistant · deterministic rules · no external service</p>'+
+  const choices=["Why has my order not shipped?","Which machine costs the most?","Optimize truck loading","How much stock is left?","Pick 2","Block A12","Open A12","Close Hamburg","Reroute","Run one hour"];
+  u.view(columns(box("Ask about W100",'<p>Local answers · all postings require confirmation</p>'+
     field("Question or action",'<input id="ask" value="How much stock is left?" maxlength="128">')+
-    actions(btn("send","Ask",true))+ '<div id="response" role="status"></div>'),
+    actions(btn("send","Ask",true),btn("model","Ask on-device AI"))+
+    "<small>Optional browser AI may need a model download. Advisory only.</small>"+ '<div id="response" role="status"></div>'),
     box("Try a prompt",actions(...choices.map((v,i)=>btn("q"+i,v))))));
   const answer=(msg)=>{$("response").innerHTML='<p>'+esc(msg)+'</p>';};
+  act.model=async()=>{
+    proposal=null;
+    const ai=globalThis.LanguageModel;
+    if(!ai)return answer("On-device AI unavailable. Use Ask for the built-in assistant.");
+    const s=state(),question=$("ask").value;
+    let session;
+    try{
+      answer("Preparing on-device model…");
+      session=await ai.create({signal:u.signal});
+      const facts={...s.plant,po_ref:undefined,buyer:undefined,next:nextAction(s.plant)};
+      const reply=await session.prompt("Explain this simulated order using only these facts. Never claim to have posted anything. "+JSON.stringify(facts)+" Question: "+question,{signal:u.signal});
+      if(!u.signal.aborted&&question===$("ask").value&&!proposal)answer(state().revision===s.revision?"AI suggestion · "+reply:"Order changed. Ask again.");
+    }catch{if(!u.signal.aborted&&!proposal)answer("Model unavailable. Use Ask for the built-in assistant.");}
+    finally{session?.destroy();}
+  };
   function ask(){
     proposal=null;
     const text=$("ask").value.trim().toLowerCase(),s=state(),p=s.plant;
-    if(/stock|available|bestand/.test(text))return answer("W100 has "+p.stock+" available, "+p.picked+" picked and "+p.loaded+" staged. "+(p.hold?"Quality hold active.":"Quality released."));
+    if(/machine|maschine|maintenance|wartung|kosten|cost/.test(text)){
+      const cost=s.log.filter(e=>e.action==="SERVICE"||e.action==="REPAIR").reduce((v,e)=>v+e.cost,0);
+      return answer("P-100 is the only monitored machine. Recorded maintenance in recent history: €"+cost+". Shift downtime: "+p.downtime+" h. Active order cost across all activities: €"+p.order_cost+".");
+    }
+    if(/why|warum|wieso|status|when|wann|next step|nächste/.test(text)){
+      const reasons={CONFIGURE:"Release an order first.",DONE:"All units shipped. Open Tracking.",HOLD:"Quality hold. Inspect a clean part and release the lot.",SERVICE:"Machine stopped. Schedule maintenance.",STEP:p.repair?"Repair pending for "+p.repair+" h.":p.pending+" pumps still in production.",RELEASE:"Quality inspection pending.",PICK:"Pick "+(p.demand-p.picked-p.loaded)+" more units.",LOAD:"Stage the picked goods on a truck.",REROUTE:"Hamburg is closed. Reroute via Rotterdam.",DISPATCH:"Truck staged. Dispatch the truck.","OPEN A12":"Clear aisle A12."};
+      return answer("Order "+(p.sales||"W100")+" · "+p.demand+" open. "+reasons[nextAction(p)]);
+    }
+    if(/load|belad|verlad|packplan|ladeplan/.test(text)){
+      if(!p.demand||p.hold||p.loaded)return answer("Check demand, quality and existing staged cargo before planning another truck.");
+      const load=plan(p);
+      proposal={cmd:"LOAD",rev:s.revision,items:load.items};
+      answer("Balanced trailer · "+load.items.length+" pallets · "+load.kg+" kg · front "+load.front+" kg / rear "+load.rear+" kg · "+load.fill+"% floor. Confirm to stage this load.");
+      $("response").insertAdjacentHTML("beforeend",actions(btn("confirm","Confirm",true),btn("cancel","Cancel")));
+      return;
+    }
+    if(/stock|available|bestand/.test(text))return answer("W100 has "+p.stock+" available, "+p.picked+" picked and "+p.loaded+" staged. "+(p.hold?"Quality hold active.":p.inspected?"Quality released.":"Quality pending."));
     const rules=[[/^(pick 2|pick two|kommissioniere 2)$/,"PICK"],[/^block a12$/,"BLOCK A12"],[/^open a12$/,"OPEN A12"],[/^close hamburg$/,"CLOSE PORT"],[/^reroute$/,"REROUTE"],[/^run one hour$/,"STEP"]];
     const cmd=rules.find(([re])=>re.test(text))?.[1];
     if(!cmd)return answer("Choose a supported prompt. No changes were made.");
+    const qty=p.configured?Math.min(2,p.demand-p.loaded-p.picked):2;
+    if(cmd==="PICK"&&qty<=0)return answer("All remaining units covered.");
     proposal={cmd,rev:s.revision};
-    answer("Preview · "+cmd+(cmd==="PICK"?" · "+p.stock+" → "+(p.stock-2)+" units":"")+" · "+(p.sales||"W100"));
+    answer("Preview · "+cmd+(cmd==="PICK"?" · "+p.stock+" → "+(p.stock-qty)+" units":"")+" · "+(p.sales||"W100"));
     $("response").insertAdjacentHTML("beforeend",actions(btn("confirm","Confirm",true),btn("cancel","Cancel")));
   }
   act.send=ask;$("ask").onkeydown=e=>{if(e.key==="Enter")ask();};
@@ -138,7 +175,12 @@ export function COPILOT(u){
   act.cancel=()=>{proposal=null;answer("Cancelled.");};
   act.confirm=async()=>{
     const current=proposal;if(!current)return;proposal=null;
-    const err=await modify(current.cmd,s=>s.revision===current.rev?execute(s,current.cmd):"Warehouse changed. Preview the action again.");
+    const err=await modify(current.cmd,async s=>{
+      if(s.revision!==current.rev)return "Warehouse changed. Preview the action again.";
+      const error=await execute(s,current.cmd,current.items?.length||0);
+      if(!error&&current.items){s.vehicle="Trailer";s.cargo=current.items;}
+      return error;
+    });
     answer(err||"Confirmed · "+current.cmd+" · Stock "+state().plant.stock);
   };
   ask();
