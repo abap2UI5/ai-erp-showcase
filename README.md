@@ -2,10 +2,9 @@
 
 **[Open the live demo ↗](https://abap2ui5.github.io/ai-erp-showcase/)**
 
-**From 3D warehouses to mobile scanners. See how far AI can push ABAP and abap2UI5.**
+**Built with AI. Purely in ABAP. Fully open source.**
 
-Explore AI-generated business apps with simulated data. The browser build runs
-in the visitor's browser. All 53 business services use the same local mock. A URL parameter cannot switch them to a live backend.
+Explore AI-generated business apps with simulated data. The business logic is written in ABAP. The browser demo runs transpiled ABAP and uses JavaScript for interactive features such as 3D loading. All 53 business services use the same local mock. A URL parameter cannot switch them to a live backend.
 
 Choose **Create your first order** or select **Sales orders** in the order journey to resume an order. Select a customer, enter a reference, configure the P-100 pump and choose **Release order**. Use **Start guided tour** with the defaults to follow twelve pumps through sales, production, quality, picking, loading, shipping and cost analysis. Open a business app from a step and use Back to continue. Changes survive switching apps and reloading the browser. **Reset warehouse** starts a fresh shift for this browser profile.
 
