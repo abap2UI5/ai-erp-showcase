@@ -1,3 +1,4 @@
+import {challengeState,recordChallenge} from "./missions.mjs";
 import {records} from "./records.mjs";
 import {truck} from "./truck.mjs";
 import {progress} from "./journey.mjs";
@@ -116,4 +117,40 @@ test("document flow uses order quantities for a partial delivery, not shift tota
   assert.equal(costs.fields["Recorded costs"],"€ 48");
   const completed=records({...order,hold:"",inspected:"X",demand:0,picked:0,loaded:0,reviewed:"X"});
   assert.ok(completed.every(r=>r.done));
+});
+
+
+test("a rush order needs the correct route, the quality release and an on-time goods issue",()=>{
+  for(const [step,detour,inspected,won] of [[4,"X","X",true],[5,"X","X",false],[3,"","X",false],[4,"X","",false]]){
+    const run={id:"rush",start:0};
+    const plant={configured:"X",sales:"17",ordered:12,pending:0,demand:0,picked:0,loaded:0,order_cost:336,step,inspected,detour};
+    const s={plant,challenges:{"17":run},orders:[plant]};
+    recordChallenge(s,{...plant,demand:12});
+    assert.equal(run.won,won);
+    plant.step+=20;
+    recordChallenge(s,plant);
+    assert.equal(challengeState(s).hours,step);
+    assert.equal(challengeState(s).complete,won);
+  }
+});
+
+test("shift time expires an inactive rush order and does not award it another order's shipment",()=>{
+  const run={id:"rush",start:2};
+  const s={plant:{sales:"18",step:7,configured:"X",demand:0},orders:[{sales:"17",order_cost:180}],challenges:{"17":run}};
+  recordChallenge(s,{sales:"18",demand:12});
+  assert.equal(run.won,false);
+  assert.equal(run.cost,180);
+  assert.equal(challengeState(s),null);
+});
+
+test("a staged load alone does not count as a quality rescue",()=>{
+  const plant={sales:"17",configured:"X",ordered:6,demand:6,step:1,pending:0,picked:0,loaded:6,inspected:"X"};
+  const s={plant,challenges:{"17":{id:"quality",start:0}}};
+  assert.equal(challengeState(s).complete,false);
+  plant.picked=6;plant.loaded=0;
+  plant.hold="X";
+  assert.equal(challengeState(s).complete,false);
+  plant.hold="";
+  recordChallenge(s,plant);
+  assert.equal(s.challenges["17"].won,true);
 });

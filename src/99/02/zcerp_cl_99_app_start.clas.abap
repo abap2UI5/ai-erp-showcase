@@ -170,6 +170,10 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           )->a( n = `text` v = `3D factory`
           )->a( n = `icon` v = `sap-icon://factory`
           )->a( n = `press` v = client->_event( val = `ORDER_STAGE` arg = `TWIN` ) ).
+      actions->tag( `Button`
+          )->a( n = `text` v = `Challenges`
+          )->a( n = `icon` v = `sap-icon://flag`
+          )->a( n = `press` v = client->_event( `CHALLENGES` ) ).
       hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="erpStats"><span><b>{ lines( apps ) }</b>Apps</span><span><b>{ lines( t_tile ) }</b>Modules</span>| &&
           `<span><b>23</b>Connected stations</span></div>` ).
@@ -590,9 +594,9 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
         IF sy-subrc = 0.
           zcerp_cl_99_app_module=>launch( client = client module = app-area id = app-id ).
         ENDIF.
-      WHEN `GUIDE`.
+      WHEN `GUIDE` OR `CHALLENGES`.
         DATA(lab) = NEW zcerp_cl_99_lab( ).
-        lab->entry_scene = `CONFIG`.
+        lab->entry_scene = COND #( WHEN client->get_event( ) = `CHALLENGES` THEN `CHALLENGES` ELSE `CONFIG` ).
         lab->guided = abap_true.
         client->nav_app_call( lab ).
       WHEN `LAB`.

@@ -2,6 +2,20 @@
 
 [Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 120 units and demand for 12. Use the **Order guide** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
 
+## Play a warehouse challenge
+
+Select **Challenges** on the home page. Each attempt creates a sales order for Customer 002 in W100. Expand the challenge line in the order guide to inspect your goals. Use **Document flow** to follow the related records. Return to the challenge list with Back and choose **Resume** to continue an existing attempt.
+
+| Challenge | What to do | Success condition |
+| --- | --- | --- |
+| Quality rescue | Advance production by one hour. Inspect a clean part and release the held lot. Start the robot fleet. | Six finished pumps picked for this order |
+| Port diversion | Produce twelve pumps, release the lot and choose **Via Rotterdam** in Tracking. Pick, load and dispatch the order. | All twelve units shipped via Rotterdam |
+| Rush order | Open **Maintenance** in the factory, schedule service and advance two hours. Return to the factory and produce twelve pumps in two hours. Release the lot, reroute, pick and dispatch. | Ship the entire order via Rotterdam by the end of the fourth simulated hour |
+
+Only simulated shift hours count. Reading the instructions never costs time. Working on another order can advance the shared clock, and starting a challenge can stop the shared machine or close the port for other orders. The lot and delivery belong to the individual order. A missed deadline or a shipment through the wrong port ends the attempt. A new attempt keeps the previous orders and creates a new one. **Reset warehouse** clears attempts along with the local simulation.
+
+Run `node tools/check-challenges.cjs <site URL>` with Playwright available to exercise all three challenges in an isolated browser profile.
+
 ## Understand an app and follow its documents
 
 In the browser demo, select **How it works** in the order guide for a task, a concrete example and a description of the underlying logic. **View ABAP code** opens the corresponding class. For shared apps such as the mobile scanner, the example follows the selected process.

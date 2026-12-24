@@ -1,3 +1,5 @@
+import {challengeState} from "./missions.mjs";
+import {mountChallenge} from "./challenges.mjs";
 import {mountGuide} from "./guide.mjs";
 import {state} from "./store.mjs";
 
@@ -32,6 +34,11 @@ export function progress(p){
 export function mountProgress(host,signal){
   const rail=host.closest(".erpProgress").querySelector(".erpRail");
   const {scene,app,area}=host.dataset;
+  if(scene==="CHALLENGES"){
+    // The launcher uses the existing UI5 stage actions after order creation.
+    host.closest(".erpProgress").style.display="none";
+    return;
+  }
   const viewed=scenes.indexOf(scene||appScene[app]||moduleScene[area]);
   const order=document.createElement("b"),info=document.createElement("span"),go=document.createElement("button");
   info.setAttribute("aria-live","polite");
@@ -62,12 +69,17 @@ export function mountProgress(host,signal){
   host.replaceChildren(label,order,info,actions);
   const press=button=>sap.ui.require("sap/ui/core/Element").getElementById(button.id)?.firePress();
   mountGuide(host,actions,signal,index=>press(rail.querySelectorAll("button")[index]));
+  const showChallenge=mountChallenge(host);
   let target;
   go.onclick=()=>press(target);
   function draw(){
     const buttons=[...rail.querySelectorAll("button")];
     if(buttons.length!==7)return;
-    const p=state().plant,{done,next,status}=progress(p);
+    const s=state(),p=s.plant,challenge=challengeState(s);
+    const {done,next:normal,status}=progress(p);
+    const task=challenge&&!challenge.issue&&!challenge.complete?challenge.next:null;
+    const next=task?.stage??normal;
+    showChallenge(challenge,scene);
     order.textContent=p.configured?"Order "+p.sales+" · "+p.po_ref:"No active order";
     if(info.textContent!==status)info.textContent=status;
     buttons.forEach((b,i)=>{

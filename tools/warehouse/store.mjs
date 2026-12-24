@@ -1,3 +1,4 @@
+import {recordChallenge} from "./missions.mjs";
 import {business} from "./business.mjs";
 let documents;
 import {floor} from "./engine.mjs";
@@ -70,6 +71,7 @@ export function state(){
 }
 function publish(s, action, previous, units){
   remember(s);
+  recordChallenge(s,previous);
   if(action){
     const p=s.plant;
     s.log.unshift({action,order:p.sales||"—",operator,hour:p.step,at:Date.now(),stock:p.stock,

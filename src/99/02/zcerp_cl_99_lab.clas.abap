@@ -602,7 +602,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
   METHOD action.
     CASE key.
       WHEN `FACTORY` OR `TWIN` OR `NETWORK` OR `FLOW` OR `INBOX` OR `ROOM` OR `BRIDGE`
-          OR `VOICE` OR `MINE` OR `TIME` OR `BUILDER` OR `HOME`
+          OR `VOICE` OR `MINE` OR `TIME` OR `BUILDER` OR `HOME` OR `CHALLENGES`
           OR `CONFIG` OR `LAYOUT` OR `FLEET` OR `TRUCK` OR `GLOBE` OR `AR`
           OR `HEALTH` OR `VISION` OR `BI` OR `OFFLINE` OR `TEAM` OR `COPILOT`.
         IF running = abap_true.
@@ -789,7 +789,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       IF entry_scene IS INITIAL.
         entry_scene = to_upper( ui->get_start_param( `scene` ) ).
         DATA(options) = zcerp_cl_99_app_catalog=>apps( ).
-        IF NOT line_exists( options[ start = |scene={ entry_scene }| ] ).
+        IF entry_scene <> `CHALLENGES` AND NOT line_exists( options[ start = |scene={ entry_scene }| ] ).
           CLEAR entry_scene.
         ENDIF.
       ENDIF.
@@ -799,6 +799,11 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     ELSEIF ui->check_on_event( ).
       IF ui->get_event( ) = `FINISH`.
         ui->timer_stop( ).
+        IF entry_scene = `CHALLENGES` AND tab <> `CHALLENGES`.
+          action( `CHALLENGES` ).
+          display( ).
+          RETURN.
+        ENDIF.
         ui->nav_app_leave( ).
         RETURN.
       ENDIF.
@@ -883,13 +888,22 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     DATA(caption) = `Digital Warehouse`.
     DATA(stations) = zcerp_cl_99_app_catalog=>apps( ).
     DATA(station) = VALUE #( stations[ start = |scene={ tab }| ] OPTIONAL ).
-    IF station-title IS NOT INITIAL.
+    IF tab = `CHALLENGES`.
+      caption = `Warehouse challenges`.
+    ELSEIF station-title IS NOT INITIAL.
       caption = |{ station-module } / { station-title }|.
     ENDIF.
     DATA(box) = zcerp_cl_99_showcase=>page( root = root app = `ZCERP_CL_99_LAB` title = caption icon = `sap-icon://lab`
         back = COND #( WHEN entry_scene IS NOT INITIAL THEN ui->_event( `FINISH` )
                        WHEN tab <> `HOME` THEN ui->_event( `HOME` )
                        WHEN ui->check_app_prev_stack( ) = abap_true THEN ui->_event_nav_app_leave( ) ) ).
+    IF tab = `CHALLENGES`.
+      box->tag( n = `HTML` ns = `core` )->a( n = `content` v =
+          `<div class="whMount" data-station="CHALLENGES"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene=CHALLENGES" target="_blank" rel="noopener">Open challenges</a></div>` ).
+      zcerp_cl_99_showcase=>journey( parent = box scene = tab ui = ui ).
+      ui->view_display( view->stringify( ) ).
+      RETURN.
+    ENDIF.
     zcerp_cl_99_showcase=>journey( parent = box scene = tab ui = ui ).
     IF tab = `HOME`.
       home( box ).

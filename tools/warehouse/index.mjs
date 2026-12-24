@@ -1,3 +1,4 @@
+import {CHALLENGES} from "./challenges.mjs";
 import {TWIN} from "./factory.mjs";
 import {mountProgress} from "./journey.mjs";
 import * as logistics from "./logistics.mjs";
@@ -6,7 +7,7 @@ import * as office from "./office.mjs";
 import {style,link} from "./ui.mjs";
 import {connect,state,esc} from "./store.mjs";
 
-const stations={TWIN,...logistics,...inspection,...office};
+const stations={CHALLENGES,TWIN,...logistics,...inspection,...office};
 const routes={
   PP:["TWIN","Digital twin"],PM:["HEALTH","Machine health"],SD:["GLOBE","Global control tower"],
   QM:["VISION","Visual inspection"],CO:["BI","BI studio"],WM:["LAYOUT","Floor plan"],
@@ -34,7 +35,7 @@ function render(host,controller){
   let sequence=u.s.plant.sequence;
   function update(){
     const p=state().plant;
-    if(station&&station!=="CONFIG"&&p.sequence!==u.s.plant.sequence){u.reload();return;}
+    if(station&&station!=="CHALLENGES"&&station!=="CONFIG"&&p.sequence!==u.s.plant.sequence){u.reload();return;}
     if(sequence!==p.sequence){sequence=p.sequence;say("");}
     const target=routes[app]||routes[area]||["HOME","Digital Warehouse"];
     if(station&&station!=="HOME"){
