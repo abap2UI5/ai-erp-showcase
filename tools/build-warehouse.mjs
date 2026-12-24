@@ -20,3 +20,18 @@ assert.equal(shifted.get().advice.get().t_day.array()[0].get().day.get(), "20280
 writeFileSync(process.argv[3], json);
 
 if (process.argv[4]) await exportControls(C, process.argv[4], process.argv[5]);
+
+// Resolve the same mock menu and ordering as the live launcher.
+if (process.argv[6]) {
+  const page = await new C.ZCERP_CL_99_APP_START().constructor_();
+  page.view_display = async () => {};
+  await page.app_main({client: new abap.types.ABAPObject().set({
+    z2ui5_if_client$check_on_init: async () => abap.builtin.abap_true
+  })});
+  const rows = table => table.array().map(row =>
+    Object.fromEntries(Object.entries(row.get()).map(([k, v]) => [k, v.get()])));
+  const modules = rows(page.t_tile), apps = rows(page.apps);
+  assert.ok(apps.length && modules.length);
+  const art = (await C.ZCERP_CL_99_APP_START.factory_art()).get();
+  writeFileSync(process.argv[6], JSON.stringify({ modules, apps, art }));
+}

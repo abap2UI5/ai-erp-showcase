@@ -86,3 +86,30 @@
     }
   }
 })();
+
+// Hand off a selection made while UI5 was starting to its normal navigation.
+window.openShowcaseSelection = ({ action, title, area, draft }) => {
+  delete window.openShowcaseSelection;
+  const press = node => window.sap.ui.require("sap/ui/core/Element").getElementById(node.id).firePress();
+  if (draft) {
+    window.showcaseDraft = draft;
+    press(document.querySelector(".erpHero .erpActions button"));
+  } else if (action) {
+    const node = [...document.querySelectorAll(".erpPage button")].find(el => el.textContent.trim() === action);
+    if (node) press(node);
+  } else if (title) {
+    const observer = new MutationObserver(() => {
+      const row = [...document.querySelectorAll(".erpResults .sapMLIB")].find(el => {
+        const item = window.sap.ui.require("sap/ui/core/Element").getElementById(el.id);
+        return item?.getTitle?.() === title && item.getInfo() === area;
+      });
+      if (row) {
+        observer.disconnect();
+        press(row);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    setTimeout(() => observer.disconnect(), 15000);
+    press([...document.querySelectorAll(".erpRow button")].find(el => el.textContent.trim() === "Business apps"));
+  }
+};

@@ -6,88 +6,98 @@
   <title>AI ERP Showcase</title>
   <meta name="description" content="Built with AI. Purely in ABAP. Open source. Run a virtual factory and follow your order from production to delivery.">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <link rel="preconnect" href="https://sdk.openui5.org">
   <link rel="preload" href="sql-wasm-browser.wasm" as="fetch" crossorigin>
-  <link rel="modulepreload" href="app.js" onload="window.showcaseBoot?.step(50, 'Starting ABAP…')">
-  <link rel="preload" href="https://sdk.openui5.org/resources/sap-ui-cachebuster/sap-ui-core.js" as="script"
+  <link rel="modulepreload" href="APP_URL" onload="window.showcaseBoot?.step(50, 'Starting ABAP…')">
+  <link rel="preload" href="UI5_PATH/resources/sap-ui-core.js" as="script"
         onload="window.showcaseBoot?.step(20, 'Loading apps…')">
-  <style id="bootStyle">
-    #boot {
-      position: fixed; inset: 0; z-index: 100000; display: grid; place-content: center;
-      background: radial-gradient(ellipse at 50% 35%, #fff 20%, #edf5fe);
-      color: #131e29; font: 16px system-ui, sans-serif; text-align: center;
-    }
-    #boot section { width: min(420px, 86vw) }
-    #boot img { width: 64px; height: 64px; border-radius: 14px; box-shadow: 0 8px 20px #0057c824 }
-    #boot h1 { margin: 18px 0 6px; font: bold clamp(24px, 7vw, 36px)/1.2 system-ui, sans-serif; letter-spacing: -.035em }
-    #boot p { margin: 0 auto; color: #475e75; font-size: clamp(14px, 3.8vw, 17px) }
-    #boot footer { margin: 38px 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left; font-size: 14px; color: #475e75 }
-    #boot footer strong { color: #0064d9; font-size: 18px; font-variant-numeric: tabular-nums }
-    #boot progress { display: block; width: 100%; height: 7px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: #dce8f5; accent-color: #0070f2 }
-    #boot progress::-webkit-progress-bar { background: #dce8f5 }
-    #boot progress::-webkit-progress-value { background: #0070f2; border-radius: 8px }
-    #boot progress::-moz-progress-bar { background: #0070f2; border-radius: 8px }
-  </style>
+  <link rel="preload" href="UI5_PATH/resources/sap/ui/core/library-preload.js" as="script">
+  <link rel="preload" href="UI5_PATH/resources/sap/m/library-preload.js" as="script">
+  <style id="bootStyle">QUICK_STYLE</style>
 </head>
 <body>
   <main id="boot">
-    <section>
-      <img src="./favicon.svg" alt="">
-      <h1>AI ERP Showcase</h1>
-      <p>Built with AI. Purely in ABAP. Open source.</p>
-      <footer role="status"><span>Starting showcase…</span><strong>5%</strong></footer>
-      <progress aria-label="Startup progress" value="5" max="100"></progress>
-    </section>
+    <div id="quick" hidden>QUICK_HOME</div>
+    <div id="direct" hidden><img src="./favicon.svg" width="64" alt=""><h1>AI ERP Showcase</h1>
+      <p>Built with AI. Purely in ABAP. Open source.</p></div>
+    <footer role="status"><span>Starting showcase…</span><strong>5%</strong>
+      <progress aria-label="Startup progress" value="5" max="100"></progress></footer>
   </main>
   <script>
+    QUICK_CODE
     (() => {
       const splash = document.getElementById("boot");
       const style = document.getElementById("bootStyle");
+      const root = document.getElementById("quick");
       const bar = splash.querySelector("progress");
-      const label = splash.querySelector("span");
+      const label = splash.querySelector("footer span");
       const percent = splash.querySelector("footer strong");
-      // Weighted milestones, so a slow network never advances the bar on a timer.
+      const start = new URL(location.href).searchParams.get("app_start");
+      const home = !start || start.toUpperCase() === "ZCERP_CL_99_APP_START";
+      let ready = false, focus, scroll, timeout, observer;
+      const selection = home ? Quick.quickHome(root, finish) : () => ({});
+      document.getElementById(home ? "quick" : "direct").hidden = false;
+      if (home) performance.mark("catalog-ready");
       function step(value, text) {
-        if (value <= bar.value || bar.hidden) return;
+        if (value <= bar.value) return;
         bar.value = value;
         percent.textContent = value + "%";
         label.textContent = text;
       }
       function fail() {
+        clearTimeout(timeout);
+        observer?.disconnect();
         bar.hidden = percent.hidden = true;
-        bar.remove();
-        label.textContent = "Could not start the showcase. Reload the page to try again.";
+        label.textContent = "Could not start. ";
+        const retry = document.createElement("button");
+        retry.textContent = "Retry";
+        retry.onclick = () => location.reload();
+        label.append(retry);
+      }
+      function finish() {
+        if (!ready) return;
+        const choice = selection();
+        if (!choice) return;
+        ready = false;
+        style.remove();
+        splash.remove();
+        delete window.showcaseBoot;
+        window.openShowcaseSelection(choice);
+      }
+      function detach() {
+        scroll = splash.scrollTop;
+        focus = document.activeElement;
+        splash.remove();
       }
       function mount() {
-        // The static backend replaces the initial document before UI5 renders.
         if (!document.body) {
           document.addEventListener("DOMContentLoaded", mount, { once: true });
           return;
         }
         document.head.append(style);
         document.body.append(splash);
+        splash.scrollTop = scroll;
+        if (splash.contains(focus)) focus.focus({preventScroll:true});
         step(85, "Opening the showcase…");
-        const observer = new MutationObserver(check);
-        const timeout = setTimeout(close, 30000);
-        function close() {
-          observer.disconnect();
-          clearTimeout(timeout);
-          splash.remove();
-          style.remove();
-          delete window.showcaseBoot;
-        }
+        observer = new MutationObserver(check);
+        timeout = setTimeout(fail, 90000);
         function check() {
           if (!document.querySelector(".erpPage, .erpWork, .sapMPage, .sapMDialog, .sapMMessagePage")) return;
           observer.disconnect();
+          clearTimeout(timeout);
           step(100, "Ready");
-          requestAnimationFrame(() => requestAnimationFrame(close));
+          performance.mark("runtime-ready");
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.ready.then(reg => reg.active?.postMessage("keep-startup")).catch(console.warn);
+          }
+          requestAnimationFrame(() => { ready = true; finish(); });
         }
         observer.observe(document.body, { childList: true, subtree: true });
         check();
       }
-      window.showcaseBoot = { step, fail, mount };
+      window.showcaseBoot = { step, fail, detach, mount };
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(console.warn);
     })();
   </script>
-  <script type="module" src="app.js" onerror="window.showcaseBoot?.fail()"></script>
+  <script type="module" src="APP_URL" onerror="window.showcaseBoot?.fail()"></script>
 </body>
 </html>

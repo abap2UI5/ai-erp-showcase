@@ -1,3 +1,4 @@
+import {buyers,quote} from "./quote.mjs";
 import {W,H,aisle,bin,robots,advance,pack,fits,covered,stackOn,vehicles,balance,freight,clamp,floor} from "./engine.mjs";
 import {resume,state,post,modify,execute,owner,operator,esc} from "./store.mjs";
 import {drawFloor,point,truck,plan,pump,hall,globe} from "./graphics.mjs";
@@ -6,7 +7,6 @@ import {canvas,actions,btn,select,field,columns,metrics,box,table,orbit,link,pri
 export function CONFIG(u){
   const {s,$,act}=u,p={...s.product};
   let split=false,qty=12;
-  const buyers=["Customer 001 · Kassel","Customer 002 · Leipzig","Customer 003 · Flensburg"];
   u.view('<div id="register"></div>'+columns(box("Pump assembly · P-100",canvas("pump","Rotatable motor and centrifugal pump")+actions(btn("explode","Exploded view"),btn("quote","Print quote / PDF"))+"<small>Drag to rotate. Use the arrow keys for fine adjustments.</small>"),
     box("Create sales order",
     field("Sold to",select("buyer",buyers))+
@@ -20,9 +20,7 @@ export function CONFIG(u){
   function update(){
     p.motor=+$("motor").value;p.steel=$("housing").selectedIndex===1;
     p.color=["#0070f2","#00b6a8","#e87b00"][$("color").selectedIndex];qty=+$("qty").value;
-    const valid=Number.isInteger(qty)&&qty>0&&qty<=999&&(p.steel||p.motor<11);
-    const rows=[["Drive "+p.motor+" kW",qty,120*p.motor],[p.steel?"Steel casing":"Cast casing",qty,p.steel?480:230],["Seal set",2*qty,24],["Mounting kit",qty,68]];
-    const total=rows.reduce((v,[,q,c])=>v+q*c,0);
+    const {valid,rows,total}=quote(p.motor,p.steel,qty);
     $("amount").innerHTML=valid?metrics([["Quote","€ "+total.toLocaleString("en")],["Lead time",Math.ceil(qty/(p.motor===11?3:6))+(p.steel?2:1)+" days"]]):'<p class="warn">Use 1–999 pumps. The 11 kW drive needs a stainless housing.</p>';
     $("bill").innerHTML=box("Bill of materials",table(["Part","Qty","EUR / unit"],rows));
     render();return valid;
@@ -51,6 +49,11 @@ export function CONFIG(u){
         "<span>"+esc(o.ordered+" × "+o.motor+" kW · "+status+" · "+(o.ordered-o.demand)+" shipped · € "+o.order_cost+" costs")+"</span>");
     }).join("")):"";
   };
+  const draft=window.showcaseDraft;
+  if(draft){
+    delete window.showcaseDraft;
+    for(const key of ["buyer","reference","motor","housing","qty"])$(key).value=draft[key];
+  }
   u.changed();update();
 }
 export function LAYOUT(u){

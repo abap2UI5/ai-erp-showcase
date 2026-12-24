@@ -87,3 +87,11 @@ test("a stack uses one footprint, supports two loads and protects the base",()=>
   assert.ok(!fits([base],{...top,kg:1500},"Van"));
   assert.ok(fits([base],{...top,on:null,x:10},vehicle));
 });
+
+import {quote} from "./quote.mjs";
+test("the startup draft and sales order use the same pricing and limits",()=>{
+  assert.equal(quote(5,false,7).total,6622);
+  assert.equal(quote(11,false,1).valid,false);
+  assert.equal(quote(11,true,1).valid,true);
+  for(const qty of [0,1.5,1000])assert.equal(quote(5,true,qty).valid,false);
+});

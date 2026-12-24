@@ -64,13 +64,27 @@ against the served site. Each run uses a fresh browser context. Timing starts at
 the catalog click and ends after the plan and first 25 lane rows render. The
 initial download of the showcase is separate.
 
-The static site loads optional control libraries from the generated `controls/`
-directory on first use. Deploy it alongside `app.js`. For cold starts run
+### Mobile startup
+
+The build uses curl and unzip to install a checksum-pinned OpenUI5 1.154.0
+runtime, with its license and notices, under `ui5-1.154.0/`. Serve the entire
+output directory including `apps/`, `controls/` and `sw.js`. The service worker
+requires HTTPS or localhost. It caches static assets only. Navigation still
+requires a network connection.
+
+The initial catalog comes from the mock menu at build time. Visitors can
+search it or calculate a draft quote before UI5 starts. Review transfers the
+draft to the order station. Releasing an order still requires the ABAP runtime.
+Desktop classes register by module at launch. Shared sources, scanner backends
+and the shipping label editor stay in the initial runtime.
+
+For cold starts run
 `node tools/measure-start.cjs https://abap2ui5.github.io/ai-erp-showcase/ 3 mobile`
 with Playwright available. This measures a fresh Chromium context at 375 px,
 10 Mbit/s down, 80 ms latency and 4× CPU slowdown. Omit `mobile` for the
 same viewport without throttling. Use a compressing static server for local
-comparisons. The check fails if startup requests any optional control library.
+comparisons. The check edits the quantity and waits for the quote, reports the separate
+UI5 startup time and rejects eager feature downloads or a remote UI5 bootstrap.
 
 ## Experimental ABAP installation
 

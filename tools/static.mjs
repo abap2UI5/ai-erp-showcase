@@ -5,6 +5,10 @@
 // The site starts zcerp_cl_99_app_start with source=demo; any static host
 // serves it (static hosting). The dependencies and versions are those of
 // tools/deps.mjs, the same as for the unit tests.
+import { createHash } from "node:crypto";
+import { splitApps } from "./static-apps.mjs";
+import { installUi5, ui5 } from "./static-ui5.mjs";
+import { homeTemplate } from "./home-template.mjs";
 import { lazyControls } from "./static-controls.mjs";
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -62,10 +66,11 @@ const esbuild = createRequire(join(tools.dir, "package.json"))("esbuild");
 // loaded". One after the other they arrive: the entry of the package is
 // taken with its script loads in a queue.
 const ONE_LOAD = "    backendFetch(el[ORIGINAL], { method: 'GET' })\n";
+const home = join(root, "node_modules", ".static", "home.json");
 const controls = join(root, "node_modules", ".static", "controls.json");
 const warehouse = join(root, "node_modules", ".static", "warehouse.json");
 execFileSync(process.execPath, [join(root, "tools", "build-warehouse.mjs"),
-  join(built.apps, "host.mjs"), warehouse, join(out, "controls"), controls], { stdio: "inherit" });
+  join(built.apps, "host.mjs"), warehouse, join(out, "controls"), controls, home], { stdio: "inherit" });
 const entrySource = readFileSync(join(lib, "static-site", "entry.mjs"), "utf8")
   + "\n" + readFileSync(join(root, "tools", "navigation.js"), "utf8")
   + '\nimport { installWarehouse } from "../../tools/warehouse.mjs";\n'
@@ -232,6 +237,10 @@ try {
   throw error;
 }
 window.showcaseBoot?.step(75, "Starting the interface…");`)
+  .replace("  document.open();", `  html = html.replace(BOOTSTRAP_OPEN_TAG, tag =>
+    tag.replace(/src="[^"]*"/i, 'src="./${ui5}/resources/sap-ui-core.js"'));
+  window.showcaseBoot?.detach();
+  document.open();`)
   .replace(close, close + "\n  window.showcaseBoot?.mount();")
   .replace(BOOT, STYLES + WORKERS + BOOT).replace(ONE_LOAD, `    const turn = globalThis.__scriptTurn ?? Promise.resolve();
     globalThis.__scriptTurn = turn.then(() => new Promise((next) => {
@@ -251,7 +260,7 @@ try {
   });
   await esbuild.build({
     ...options,
-    plugins: [...options.plugins, lazyControls(controls)],
+    plugins: [...options.plugins, lazyControls(controls), await splitApps(esbuild, built.apps, out)],
     entryPoints: [entry],
   });
 } catch (e) {
@@ -270,7 +279,20 @@ writeFileSync(join(out, "licenses.txt"), notices.map(file =>
   file + "\n" + readFileSync(join(vendor, file), "utf8")).join("\n\n"));
 // The ABAP entry points enforce mock mode for direct links as well.
 copyFileSync(join(root, "tools", "favicon.svg"), join(out, "favicon.svg"));
-copyFileSync(join(root, "tools", "index.html"), join(out, "index.html"));
+installUi5(join(root, "node_modules", ".static"), out);
+const digest = file => createHash("sha256").update(readFileSync(join(out, file))).digest("hex").slice(0, 16);
+const quick = await esbuild.build({
+  entryPoints: [join(root, "tools", "quick-home.mjs")], bundle: true, minify: true,
+  format: "iife", globalName: "Quick", write: false
+});
+const template = name => readFileSync(join(root, "tools", name), "utf8")
+  .replaceAll("APP_URL", "app.js?v=" + digest("app.js"))
+  .replaceAll("UI5_PATH", ui5);
+writeFileSync(join(out, "index.html"), template("index.html")
+  .replace("QUICK_HOME", () => homeTemplate(JSON.parse(readFileSync(home, "utf8"))))
+  .replace("QUICK_STYLE", () => readFileSync(join(root, "tools", "quick-home.css"), "utf8"))
+  .replace("QUICK_CODE", () => quick.outputFiles[0].text));
+writeFileSync(join(out, "sw.js"), template("sw.js").replace("WASM_HASH", digest("sql-wasm-browser.wasm")));
 // the frontend's manifest names css/style.css; static hosting processes the site without .nojekyll
 writeFileSync(join(out, "css", "style.css"), "");
 writeFileSync(join(out, ".nojekyll"), "");

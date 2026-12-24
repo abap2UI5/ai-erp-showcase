@@ -15,22 +15,30 @@ async function measure(browser, url, mobile) {
     }
     const controls = [];
     page.on("request", r => {
-      if (new URL(r.url()).pathname.includes("/controls/")) controls.push(r.url());
+      const resource = new URL(r.url());
+      if (/\/(controls|apps)\//.test(resource.pathname) || resource.hostname === "sdk.openui5.org") controls.push(r.url());
     });
     await page.goto(url, { waitUntil: "commit" });
+    // Time a real edit and the calculated response as well as a fully loaded page.
+    await page.locator("#create").click();
+    await page.locator('#draft [name="qty"]').fill("7");
+    await page.waitForFunction(() => document.getElementById("estimate")?.textContent.includes("6,622"));
+    const editMs = await page.evaluate(() => performance.now());
     await page.waitForSelector(".erpModules", { timeout: 120000 });
+    await page.locator("#return").click();
     await page.waitForSelector("#boot", { state: "detached" });
     const result = await page.evaluate(() => {
-      const script = performance.getEntriesByName(new URL("app.js", location.href).href)[0];
+      const script = performance.getEntriesByType("resource").find(r => new URL(r.name).pathname.endsWith("/app.js"));
       return {
-        readyMs: Math.round(performance.now()),
+        catalogMs: Math.round(performance.getEntriesByName("catalog-ready")[0].startTime),
+        readyMs: Math.round(performance.getEntriesByName("runtime-ready")[0].startTime),
         bundleMs: Math.round(script.duration),
         transferredBytes: script.encodedBodySize,
         decodedBytes: script.decodedBodySize
       };
     });
     assert.deepEqual(controls, [], "Startup requested optional control libraries");
-    return result;
+    return { ...result, editMs: Math.round(editMs) };
   } finally {
     await page.context().close();
   }
@@ -45,10 +53,10 @@ async function measure(browser, url, mobile) {
     for (let i = 0; i < +runs; i++) {
       const result = await measure(browser, url, mode === "mobile");
       console.log(result);
-      times.push(result.readyMs);
+      times.push(result.editMs);
     }
     times.sort((a, b) => a - b);
-    console.log("Median startup (ms)", (times[Math.floor((times.length - 1) / 2)] + times[Math.floor(times.length / 2)]) / 2);
+    console.log("Median time to edited quote (ms)", (times[Math.floor((times.length - 1) / 2)] + times[Math.floor(times.length / 2)]) / 2);
   } finally {
     await browser.close();
   }
