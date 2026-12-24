@@ -218,7 +218,20 @@ window.Worker.prototype = NativeWorker.prototype;
 
 `;
 const entry = join(root, "node_modules", ".static", "entry.mjs");
-writeFileSync(entry, entrySource.replace(BOOT, STYLES + WORKERS + BOOT).replace(ONE_LOAD, `    const turn = globalThis.__scriptTurn ?? Promise.resolve();
+const init = "await initializeABAP();";
+const close = "document.close();";
+if (!entrySource.includes(init) || !entrySource.includes(close)) fail("bundle", "Static startup hooks have changed");
+writeFileSync(entry, entrySource
+  .replace(init, `window.showcaseBoot?.step(60, "Preparing sample data…");
+try {
+  await initializeABAP();
+} catch (error) {
+  window.showcaseBoot?.fail();
+  throw error;
+}
+window.showcaseBoot?.step(75, "Starting the interface…");`)
+  .replace(close, close + "\n  window.showcaseBoot?.mount();")
+  .replace(BOOT, STYLES + WORKERS + BOOT).replace(ONE_LOAD, `    const turn = globalThis.__scriptTurn ?? Promise.resolve();
     globalThis.__scriptTurn = turn.then(() => new Promise((next) => {
       const done = () => setTimeout(next, 50);
       el.addEventListener('load', done, { once: true });

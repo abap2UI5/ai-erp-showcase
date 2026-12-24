@@ -6,20 +6,86 @@
   <title>AI ERP Showcase</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="preconnect" href="https://sdk.openui5.org">
-  <link rel="modulepreload" href="app.js">
-  <link rel="preload" href="https://sdk.openui5.org/resources/sap-ui-cachebuster/sap-ui-core.js" as="script">
-  <style>
-    body { margin: 0; background: #f5f6f7; color: #131e29; font: 1rem system-ui, sans-serif }
-    main { min-height: 100vh; display: grid; place-content: center; text-align: center }
-    progress { width: 100%; accent-color: #0064d9 }
+  <link rel="modulepreload" href="app.js" onload="window.showcaseBoot?.step(50, 'Starting ABAP…')">
+  <link rel="preload" href="https://sdk.openui5.org/resources/sap-ui-cachebuster/sap-ui-core.js" as="script"
+        onload="window.showcaseBoot?.step(20, 'Loading apps…')">
+  <style id="bootStyle">
+    #boot {
+      position: fixed; inset: 0; z-index: 100000; display: grid; place-content: center;
+      background: radial-gradient(ellipse at 50% 35%, #fff 20%, #edf5fe);
+      color: #131e29; font: 16px system-ui, sans-serif; text-align: center;
+    }
+    #boot section { width: min(420px, 86vw) }
+    #boot img { width: 64px; height: 64px; border-radius: 14px; box-shadow: 0 8px 20px #0057c824 }
+    #boot h1 { margin: 18px 0 6px; font: bold clamp(24px, 7vw, 36px)/1.2 system-ui, sans-serif; letter-spacing: -.035em }
+    #boot p { margin: 0; color: #475e75; font-size: clamp(14px, 3.8vw, 17px) }
+    #boot footer { margin: 38px 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left; font-size: 14px; color: #475e75 }
+    #boot strong { color: #0064d9; font-size: 18px; font-variant-numeric: tabular-nums }
+    #boot progress { display: block; width: 100%; height: 7px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: #dce8f5; accent-color: #0070f2 }
+    #boot progress::-webkit-progress-bar { background: #dce8f5 }
+    #boot progress::-webkit-progress-value { background: #0070f2; border-radius: 8px }
+    #boot progress::-moz-progress-bar { background: #0070f2; border-radius: 8px }
   </style>
 </head>
 <body>
-  <main role="status">
-    <h1>AI ERP Showcase</h1>
-    <progress aria-label="Loading"></progress>
-    <p>Loading apps and sample data…</p>
+  <main id="boot">
+    <section>
+      <img src="./favicon.svg" alt="">
+      <h1>AI ERP Showcase</h1>
+      <p>Developing with AI, purely in ABAP.</p>
+      <footer role="status"><span>Starting showcase…</span><strong>5%</strong></footer>
+      <progress aria-label="Startup progress" value="5" max="100"></progress>
+    </section>
   </main>
-  <script type="module" src="app.js" onerror="document.querySelector('main').textContent='Could not load the showcase. Reload the page to try again.'"></script>
+  <script>
+    (() => {
+      const splash = document.getElementById("boot");
+      const style = document.getElementById("bootStyle");
+      const bar = splash.querySelector("progress");
+      const label = splash.querySelector("span");
+      const percent = splash.querySelector("strong");
+      // Weighted milestones, so a slow network never advances the bar on a timer.
+      function step(value, text) {
+        if (value <= bar.value || bar.hidden) return;
+        bar.value = value;
+        percent.textContent = value + "%";
+        label.textContent = text;
+      }
+      function fail() {
+        bar.hidden = percent.hidden = true;
+        bar.remove();
+        label.textContent = "Could not start the showcase. Reload the page to try again.";
+      }
+      function mount() {
+        // The static backend replaces the initial document before UI5 renders.
+        if (!document.body) {
+          document.addEventListener("DOMContentLoaded", mount, { once: true });
+          return;
+        }
+        document.head.append(style);
+        document.body.append(splash);
+        step(85, "Opening the showcase…");
+        const observer = new MutationObserver(check);
+        const timeout = setTimeout(close, 30000);
+        function close() {
+          observer.disconnect();
+          clearTimeout(timeout);
+          splash.remove();
+          style.remove();
+          delete window.showcaseBoot;
+        }
+        function check() {
+          if (!document.querySelector(".erpPage, .erpWork, .sapMPage, .sapMDialog, .sapMMessagePage")) return;
+          observer.disconnect();
+          step(100, "Ready");
+          requestAnimationFrame(() => requestAnimationFrame(close));
+        }
+        observer.observe(document.body, { childList: true, subtree: true });
+        check();
+      }
+      window.showcaseBoot = { step, fail, mount };
+    })();
+  </script>
+  <script type="module" src="app.js" onerror="window.showcaseBoot?.fail()"></script>
 </body>
 </html>
