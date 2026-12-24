@@ -1,3 +1,4 @@
+import {parentStage,tourNote} from "./tour.mjs";
 import {challengeState} from "./missions.mjs";
 import {mountChallenge} from "./challenges.mjs";
 import {mountGuide} from "./guide.mjs";
@@ -39,7 +40,7 @@ export function mountProgress(host,signal){
     host.closest(".erpProgress").style.display="none";
     return;
   }
-  const viewed=scenes.indexOf(scene||appScene[app]||moduleScene[area]);
+  const viewed=scenes.indexOf(parentStage[scene]||scene||appScene[app]||moduleScene[area]);
   const order=document.createElement("b"),info=document.createElement("span"),go=document.createElement("button");
   info.setAttribute("aria-live","polite");
   go.type="button";
@@ -68,7 +69,8 @@ export function mountProgress(host,signal){
   actions.append(go,fold);
   host.replaceChildren(label,order,info,actions);
   const press=button=>sap.ui.require("sap/ui/core/Element").getElementById(button.id)?.firePress();
-  mountGuide(host,actions,signal,index=>press(rail.querySelectorAll("button")[index]));
+  const inspect=mountGuide(host,actions,signal,index=>press(rail.querySelectorAll("button")[index]));
+  const describe=tourNote(host,scene,viewed,inspect);
   const showChallenge=mountChallenge(host);
   let target;
   go.onclick=()=>press(target);
@@ -79,6 +81,7 @@ export function mountProgress(host,signal){
     const {done,next:normal,status}=progress(p);
     const task=challenge&&!challenge.issue&&!challenge.complete?challenge.next:null;
     const next=task?.stage??normal;
+    describe?.(s);
     showChallenge(challenge,scene);
     order.textContent=p.configured?"Order "+p.sales+" · "+p.po_ref:"No active order";
     if(info.textContent!==status)info.textContent=status;
@@ -91,7 +94,7 @@ export function mountProgress(host,signal){
       b.title=[b.textContent.trim(),i===viewed?"Viewing":"",done[i]?"Completed":"",i===next?"Next action":""].filter(Boolean).join(" · ");
     });
     target=buttons[next<0?0:next];
-    go.hidden=next===viewed&&!!scene;
+    go.hidden=next===viewed&&!!scene&&(!parentStage[scene]||!!describe);
     go.textContent=(next<0?"Return to ":"Go to ")+target.textContent.trim()+" →";
     const focus=buttons[viewed]||target;
     const bounds=rail.getBoundingClientRect(),at=focus.getBoundingClientRect();

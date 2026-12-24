@@ -139,6 +139,8 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     DATA new_step TYPE i.
     DATA voice_step TYPE i.
     METHODS display.
+    METHODS tour_links IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder
+                                 origin TYPE string.
     METHODS action IMPORTING key TYPE string.
     METHODS checkpoint IMPORTING command TYPE string.
     METHODS refresh.
@@ -882,6 +884,32 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     parent->tag( `Text` )->a( n = `text` v = val )->a( n = `class` v = `sapUiSmallMarginBottom` ).
   ENDMETHOD.
 
+  METHOD tour_links.
+    DATA(panel) = parent->ele( `VBox` )->a( n = `class` v = `erpTour sapUiSmallMarginBottom` ).
+    panel->tag( n = `HTML` ns = `core` )->a( n = `content` v = `<div class="whTour"></div>` ).
+    DATA(links) = panel->ele( `FlexBox` )->a( n = `wrap` v = `Wrap` ).
+    IF origin IS NOT INITIAL.
+      DATA(label) = SWITCH string( origin WHEN `CONFIG` THEN `Sales orders` WHEN `TWIN` THEN `Production`
+          WHEN `VISION` THEN `Quality check` WHEN `FLEET` THEN `Picking` ELSE `Dispatch` ).
+      button( parent = links key = origin title = |Back to { label }| ).
+      RETURN.
+    ENDIF.
+    CASE tab.
+      WHEN `CONFIG`.
+        button( parent = links key = `COPILOT` title = `ERP copilot` ).
+      WHEN `TWIN`.
+        button( parent = links key = `AUTO` title = `Autonomous factory` ).
+      WHEN `VISION`.
+        button( parent = links key = `COUNT` title = `Parcel inspection` ).
+      WHEN `FLEET`.
+        button( parent = links key = `VOICE` title = `Voice picking` ).
+        button( parent = links key = `TEAM` title = `Multiplayer ERP` ).
+      WHEN `TRUCK`.
+        button( parent = links key = `PACK3D` title = `3D packing station` ).
+        button( parent = links key = `WHATIF` title = `What-if simulation` ).
+    ENDCASE.
+  ENDMETHOD.
+
   METHOD display.
     DATA(view) = z2ui5_cl_ui5_view_builder=>factory( ).
     DATA(root) = view->ele( n = `View` ns = `mvc`
@@ -898,8 +926,12 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     ELSEIF station-title IS NOT INITIAL.
       caption = |{ station-module } / { station-title }|.
     ENDIF.
+    DATA(in_tour) = xsdbool( guided = abap_true AND entry_scene = `CONFIG` ).
+    DATA(origin) = SWITCH string( tab WHEN `COPILOT` THEN `CONFIG` WHEN `AUTO` THEN `TWIN`
+        WHEN `COUNT` THEN `VISION` WHEN `VOICE` OR `TEAM` THEN `FLEET` WHEN `PACK3D` OR `WHATIF` THEN `TRUCK` ELSE `` ).
     DATA(box) = zcerp_cl_99_showcase=>page( root = root app = `ZCERP_CL_99_LAB` title = caption icon = `sap-icon://lab`
-        back = COND #( WHEN entry_scene IS NOT INITIAL THEN ui->_event( `FINISH` )
+        back = COND #( WHEN in_tour = abap_true AND origin IS NOT INITIAL THEN ui->_event( origin )
+                       WHEN entry_scene IS NOT INITIAL THEN ui->_event( `FINISH` )
                        WHEN tab <> `HOME` THEN ui->_event( `HOME` )
                        WHEN ui->check_app_prev_stack( ) = abap_true THEN ui->_event_nav_app_leave( ) ) ).
     IF tab = `CHALLENGES`.
@@ -914,6 +946,9 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       home( box ).
       ui->view_display( view->stringify( ) ).
       RETURN.
+    ENDIF.
+    IF in_tour = abap_true.
+      tour_links( parent = box origin = origin ).
     ENDIF.
     box = box->ele( `VBox` )->a( n = `class` v = `erpScene` ).
     DATA(nav) = box->ele( `FlexBox`
@@ -968,7 +1003,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           )->a( n = `class` v = `sapUiTinyMarginEnd`
           )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = target ) ).
     ENDIF.
-    IF tab = `TRUCK` OR tab = `VISION` OR tab = `FLEET`.
+    IF in_tour = abap_false AND ( tab = `TRUCK` OR tab = `VISION` OR tab = `FLEET` ).
       DATA(tool) = SWITCH string( tab WHEN `TRUCK` THEN `PACK3D` WHEN `VISION` THEN `COUNT` ELSE `VOICE` ).
       nav->tag( `Link` )->a( n = `text` v = stations[ start = |scene={ tool }| ]-title )->a( n = `press` v = ui->_event( tool ) ).
     ENDIF.
@@ -1006,6 +1041,10 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       LOOP AT stations INTO DATA(place) WHERE start = `scene=HEALTH` OR start = `scene=FLEET`
           OR start = `scene=AUTO` OR start = `scene=WHATIF` OR start = `scene=PACK3D` OR start = `scene=COUNT`
           OR start = `scene=VISION` OR start = `scene=TRUCK` OR start = `scene=LAYOUT` OR start = `scene=GLOBE`.
+        IF in_tour = abap_true AND ( place-start = `scene=AUTO` OR place-start = `scene=COUNT`
+            OR place-start = `scene=WHATIF` OR place-start = `scene=PACK3D` ).
+          CONTINUE.
+        ENDIF.
         DATA(scene_id) = substring_after( val = place-start sub = `scene=` ).
         links->tag( `Link`
             )->a( n = `text` v = place-title

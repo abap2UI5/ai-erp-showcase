@@ -91,7 +91,7 @@ export function mountGuide(host,actions,signal,openStage){
   actions.prepend(help,flow);
   actions.style.flexWrap="wrap";
   let layer;
-  function show(isFlow){
+  function show(isFlow,inspector=false){
     if(layer)return;
     layer=document.createElement("div");
     const root=layer.attachShadow({mode:"open"});
@@ -107,10 +107,12 @@ export function mountGuide(host,actions,signal,openStage){
     dialog.onclick=e=>{if(e.target.closest("[data-close]"))close();};
     if(isFlow)documentFlow(root.querySelector("main"),local.signal,index=>{close();openStage(index);});
     if(!isFlow)root.getElementById("inspect").onclick=()=>inspect(dialog,host,helpFor(host),local.signal);
+    if(inspector)root.getElementById("inspect").click();
     dialog.showModal();
   }
   help.onclick=()=>show(false);
   flow.onclick=()=>show(true);
+  return ()=>show(false,true);
 }
 
 function documentFlow(main,signal,navigate){

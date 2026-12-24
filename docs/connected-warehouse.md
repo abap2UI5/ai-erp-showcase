@@ -66,6 +66,18 @@ On the start page choose **Start guided tour**. The seven steps follow one train
 | 6. Track | Follow the shipment before trying a port closure | 12 shipped via Hamburg at EUR 8 per unit |
 | 7. Reconcile | Compare the BI event log with internal order 400102 | EUR 96 freight in the default run. Search for W100-17 in actual costs |
 
+### Explore all eight tools on one order
+
+Use the blue **Guided tour** section for optional tools. The seven steps stay visible while you explore. Use the return button to get back to the same step. Keep the default order and use a fresh shift for this example.
+
+1. Release the order. Open **Live ABAP Inspector** to see the CONFIGURE event, data, generated XML and class. Ask **ERP copilot** why the order has not shipped.
+2. In Production choose **Autonomous factory** and **One cycle**. Return and advance one more hour. **Start line** can complete the remaining steps automatically, so use a single cycle for the manual tour.
+3. In Quality check open **Parcel inspection** and scan the marked sample. The hold blocks shipping. Return and inspect a clean part, then release the lot.
+4. In Picking open **Voice picking**. Submit the displayed bin, quantity and confirmation separately. A standard layout starts with C04, 2 and confirm. Check the same picks in **Multiplayer ERP**. Optionally pair a guest. Return to Picking and start the robots to complete the remaining units.
+5. In Dispatch choose **3D packing station**, **Auto pack** and **Stage on truck**. Check the saved pallets in Dispatch. Open **What-if simulation** and compare Hamburg with Rotterdam. Choose Rotterdam, return to Dispatch and dispatch the staged truck.
+6. In Tracking check the port and delivery. Use **Document flow** to follow the same records back to the customer order.
+7. In Controlling compare EUR 156 with the EUR 96 Hamburg example. Twelve pumps at EUR 5 extra each account for the difference. Use **Replay** in Document flow to review the postings, then **Finish tour**.
+
 ## Check a scanner posting in other apps
 
 From a fresh shift, choose **Transfer between storage locations** under MM. Select **Transfer to storage location**, then enter 0002, P-100 and 5. Confirm with OK and **Post (F4)**. Note the material document. Reopen other apps from the catalog.

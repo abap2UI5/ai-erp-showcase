@@ -8,6 +8,8 @@ Explore AI-generated business apps with simulated data. The business logic is wr
 
 Choose **Create your first order** or select **Sales orders** in the order journey to resume an order. Select a customer, enter a reference, configure the P-100 pump and choose **Release order**. Use **Start guided tour** with the defaults to follow twelve pumps through sales, production, quality, picking, loading, shipping and cost analysis. Open a business app from a step and use Back to continue. Changes survive switching apps and reloading the browser. **Reset warehouse** starts a fresh shift for this browser profile.
 
+Follow the [extended guided tour](docs/connected-warehouse.md#follow-the-guided-tour) to try the copilot, automation, parcel inspection, voice and multiplayer picking, 3D packing, route simulation and the Live ABAP Inspector on one order. See [project status and next tasks](docs/HANDOFF.md).
+
 Choose **Challenges** to rescue a held lot, divert freight or complete a rush order in four simulated hours. Each attempt uses the same warehouse and apps as the guided tour.
 
 Choose **Replay** in the document flow or challenge history to review a recorded order in the 3D factory. Jump between production, inspection and dispatch to compare stock and cost changes.
