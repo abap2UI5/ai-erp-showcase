@@ -261,6 +261,7 @@ try {
   await esbuild.build({
     ...options,
     plugins: [...options.plugins, lazyControls(controls), await splitApps(esbuild, built.apps, out)],
+    define: { ...options.define, SHOWCASE_GUIDES: JSON.stringify(JSON.parse(readFileSync(home, "utf8")).guides) },
     entryPoints: [entry],
   });
 } catch (e) {

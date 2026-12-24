@@ -1,3 +1,4 @@
+import {records} from "./records.mjs";
 import {truck} from "./truck.mjs";
 import {progress} from "./journey.mjs";
 import test from "node:test";
@@ -94,4 +95,25 @@ test("the startup draft and sales order use the same pricing and limits",()=>{
   assert.equal(quote(11,false,1).valid,false);
   assert.equal(quote(11,true,1).valid,true);
   for(const qty of [0,1.5,1000])assert.equal(quote(5,true,qty).valid,false);
+});
+
+
+test("document flow uses order quantities for a partial delivery, not shift totals",()=>{
+  const order={sales:"10004717",production:"1000117",lot:"040000000117",delivery:"80012117",
+    sequence:17,ordered:12,pending:0,shipped:95,demand:8,loaded:3,picked:1,hold:"X",inspected:"",
+    shipment:{via:"Hamburg",vehicle:"Van"},order_cost:48,cost:1200,net_value:1000};
+  const [sales,production,lot,delivery,issue,costs]=records(order);
+  assert.equal(sales.id,production.fields["Sales order"]);
+  assert.equal(production.id,lot.fields["Production order"]);
+  assert.equal(lot.id,"040000000117");
+  assert.equal(lot.status,"On hold");
+  assert.equal(lot.fields.Delivery,delivery.id);
+  assert.equal(delivery.fields["Still to pick"],4);
+  assert.equal(delivery.fields.Shipped,"4 of 12");
+  assert.equal(issue.status,"Partial");
+  assert.equal(issue.fields["Last route"],"Hamburg");
+  assert.equal(costs.id,"W100-17");
+  assert.equal(costs.fields["Recorded costs"],"€ 48");
+  const completed=records({...order,hold:"",inspected:"X",demand:0,picked:0,loaded:0,reviewed:"X"});
+  assert.ok(completed.every(r=>r.done));
 });

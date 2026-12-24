@@ -31,9 +31,11 @@ function render(host,controller){
     every(fn,ms){const id=setInterval(fn,ms);signal.addEventListener("abort",()=>clearInterval(id),{once:true});},
     reload(){controller.abort();mount(host);}
   };
+  let sequence=u.s.plant.sequence;
   function update(){
     const p=state().plant;
     if(station&&station!=="CONFIG"&&p.sequence!==u.s.plant.sequence){u.reload();return;}
+    if(sequence!==p.sequence){sequence=p.sequence;say("");}
     const target=routes[app]||routes[area]||["HOME","Digital Warehouse"];
     if(station&&station!=="HOME"){
       const refs=station==="CONFIG"&&p.configured?`Sales ${p.sales} · Production ${p.production} · QM ${p.lot} · Delivery ${p.delivery}`:"";

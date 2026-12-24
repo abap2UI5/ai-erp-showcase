@@ -1,3 +1,4 @@
+import {mountGuide} from "./guide.mjs";
 import {state} from "./store.mjs";
 
 const scenes=["CONFIG","TWIN","VISION","FLEET","TRUCK","GLOBE","BI"];
@@ -59,8 +60,10 @@ export function mountProgress(host,signal){
   };
   actions.append(go,fold);
   host.replaceChildren(label,order,info,actions);
+  const press=button=>sap.ui.require("sap/ui/core/Element").getElementById(button.id)?.firePress();
+  mountGuide(host,actions,signal,index=>press(rail.querySelectorAll("button")[index]));
   let target;
-  go.onclick=()=>sap.ui.require("sap/ui/core/Element").getElementById(target.id)?.firePress();
+  go.onclick=()=>press(target);
   function draw(){
     const buttons=[...rail.querySelectorAll("button")];
     if(buttons.length!==7)return;

@@ -5,7 +5,7 @@ CLASS zcerp_cl_99_showcase DEFINITION PUBLIC FINAL CREATE PRIVATE.
     CLASS-METHODS prepare_journey IMPORTING client TYPE REF TO z2ui5_if_client
                                   RETURNING VALUE(handled) TYPE abap_bool.
     CLASS-METHODS journey IMPORTING parent TYPE ty_view scene TYPE string OPTIONAL area TYPE string OPTIONAL
-                                   app TYPE string OPTIONAL home TYPE abap_bool DEFAULT abap_false
+                                   app TYPE string OPTIONAL variant TYPE string OPTIONAL home TYPE abap_bool DEFAULT abap_false
                                    ui TYPE REF TO z2ui5_if_client OPTIONAL.
     CLASS-METHODS hint IMPORTING parent TYPE ty_view text TYPE string.
     CLASS-METHODS source_link IMPORTING parent TYPE ty_view app TYPE string directory TYPE string OPTIONAL.
@@ -76,7 +76,7 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
     IF home = abap_false.
       container = parent->ele( `VBox` )->a( n = `class` v = `erpProgress` ).
       container->tag( n = `HTML` ns = `core` )->a( n = `content` v =
-          |<div class="whProgress" data-scene="{ scene }" data-area="{ area }" data-app="{ app }"></div>| ).
+          |<div class="whProgress" data-scene="{ scene }" data-area="{ area }" data-app="{ app }" data-variant="{ variant }"></div>| ).
     ENDIF.
     DATA(chain) = container->ele( `HBox` )->a( n = `class` v = COND #( WHEN home = abap_true THEN `erpJourney` ELSE `erpRail` ) ).
     LOOP AT steps INTO DATA(stage).
@@ -183,7 +183,8 @@ CLASS zcerp_cl_99_showcase IMPLEMENTATION.
         v = COND #( WHEN handheld = abap_true THEN `erpBody erpHandheld` ELSE `erpBody` ) ).
     DATA(catalog) = zcerp_cl_99_app_catalog=>apps( ).
     DATA(entry) = VALUE #( catalog[ class = app start = start ] OPTIONAL ).
-    journey( parent = body area = entry-module app = app ).
+    journey( parent = body area = entry-module app = app
+        variant = replace( val = entry-start sub = `&` with = `&amp;` occ = 0 ) ).
     IF handheld = abap_true.
       source_link( parent = body->ele( `HBox` )->a( n = `justifyContent` v = `End`
           )->a( n = `class` v = `sapUiTinyMarginBottom` ) app = app ).

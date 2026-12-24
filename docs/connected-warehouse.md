@@ -2,6 +2,14 @@
 
 [Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 120 units and demand for 12. Use the **Order guide** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
 
+## Understand an app and follow its documents
+
+In the browser demo, select **How it works** in the order guide for a task, a concrete example and a description of the underlying logic. **View ABAP code** opens the corresponding class. For shared apps such as the mobile scanner, the example follows the selected process.
+
+Open **Document flow** to follow the current sales order. Select a record or a linked number to see quantities, status and related documents. Try putting a scratched part on hold, then open its inspection lot. The detail panel explains how to release it. Use the action button to jump into the corresponding order step.
+
+With multiple orders, the selector previews another order without switching your work. **Resume** makes it active. Shipped quantities and recorded costs belong to the selected order. **Recent order activity** shows up to ten matching events from the local shift history.
+
 ## Explore the 3D factory
 
 Open **3D factory** from Home or select **Production** in the order guide. Drag to rotate, pinch to zoom and use ↺ to reset the camera. With the default twelve-pump order, **Advance one hour** produces six pumps. Select **Storage** to check the 126 available units in the warehouse monitor, then go back. **Run shift** advances the simulation repeatedly until you pause it or production for your order finishes.

@@ -1,7 +1,8 @@
 // Run in a separate process to isolate the Node ABAP runtime from esbuild.
 import { pathToFileURL } from "node:url";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { noteKey, notes } from "./warehouse/guide-notes.mjs";
 import { exportControls } from "./static-controls.mjs";
 import { snapshot, restore } from "./warehouse.mjs";
 
@@ -32,6 +33,19 @@ if (process.argv[6]) {
     Object.fromEntries(Object.entries(row.get()).map(([k, v]) => [k, v.get()])));
   const modules = rows(page.t_tile), apps = rows(page.apps);
   assert.ok(apps.length && modules.length);
+  const guides = {};
+  for (const row of rows(await C.ZCERP_CL_99_APP_CATALOG.apps())) {
+    const {module:area, topic, title, description, example, start, source_dir, class:name} = row;
+    const id = start || name;
+    assert.ok(!guides[id] && title && description && example, "Missing or duplicate guide for " + id);
+    const file = source_dir + "/" + name.toLowerCase() + ".clas.abap";
+    const source = readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
+    const controls = start ? [] : [...new Set(Array.from(source.matchAll(/z2ui5_cl_cci_(\w+)=>render\(/gi), m => m[1]))];
+    const note = notes[noteKey(id)];
+    assert.ok(note, "Missing explanation for " + id);
+    guides[id] = {note, area, topic, title, description, example, name, file, controls};
+  }
+  assert.equal(Object.keys(guides).length, apps.length);
   const art = (await C.ZCERP_CL_99_APP_START.factory_art()).get();
-  writeFileSync(process.argv[6], JSON.stringify({ modules, apps, art }));
+  writeFileSync(process.argv[6], JSON.stringify({ modules, apps, art, guides }));
 }
