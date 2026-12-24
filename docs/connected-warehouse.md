@@ -2,6 +2,12 @@
 
 [Open W100](https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB) and choose **Reset warehouse** for a fresh shift. This clears the shared browser simulation, including pending picks. The sample starts with 120 units and demand for 12. Use the **Order guide** to follow the order or **Warehouse overview** to change stations. All 23 stations are also searchable from Business apps.
 
+## Explore the 3D factory
+
+Open **3D factory** from Home or select **Production** in the order guide. Drag to rotate, pinch to zoom and use ↺ to reset the camera. With the default twelve-pump order, **Advance one hour** produces six pumps. Select **Storage** to check the 126 available units in the warehouse monitor, then go back. **Run shift** advances the simulation repeatedly until you pause it or production for your order finishes.
+
+Select **Quality** to put a scratched part on hold. Return to see the inspection light change and the robots stop. **Robot fleet** handles picking. **Dispatch** opens the loading bay. Choose **Stage load** there to see your saved pallet positions on the truck in the factory. Robot motion illustrates routes through the saved layout. Watching it does not post picks. The links below the scene also work without WebGL.
+
 ## Run your own orders
 
 Choose **Create your first order** on the start page or **Create or resume sales order** in the SD sales order overview. Select a customer, enter a purchase order reference, choose the planned shipping offset in days and configure one P-100 line. Try three pumps for Customer 002 with reference PO-2048. The 11 kW motor requires stainless steel. Check the quote and choose **Release order** once per new order.

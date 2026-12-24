@@ -157,7 +157,8 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
       hero->tag( `Text`
           )->a( n = `class` v = `erpIntro`
           )->a( n = `text` v = `Built with AI. Purely in ABAP. Open source.` ).
-      hero->tag( `Text` )->a( n = `class` v = `erpIntro`
+      hero->tag( `Text`
+          )->a( n = `class` v = `erpIntro`
           )->a( n = `text` v = `Run a virtual factory and ship your first order.` ).
       DATA(actions) = hero->ele( `HBox` )->a( n = `wrap` v = `Wrap` )->a( n = `class` v = `erpActions` ).
       actions->tag( `Button`
@@ -165,6 +166,10 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           )->a( n = `text` v = COND #( WHEN zcerp_cl_99_lab=>plant-configured = abap_true THEN `Manage sales orders` ELSE `Create your first order` )
           )->a( n = `icon` v = `sap-icon://add`
           )->a( n = `press` v = client->_event( val = `ORDER_STAGE` arg = `CONFIG` ) ).
+      actions->tag( `Button`
+          )->a( n = `text` v = `3D factory`
+          )->a( n = `icon` v = `sap-icon://factory`
+          )->a( n = `press` v = client->_event( val = `ORDER_STAGE` arg = `TWIN` ) ).
       hero->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="erpStats"><span><b>{ lines( apps ) }</b>Apps</span><span><b>{ lines( t_tile ) }</b>Modules</span>| &&
           `<span><b>23</b>Connected stations</span></div>` ).

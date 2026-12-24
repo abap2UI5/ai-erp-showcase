@@ -8,7 +8,7 @@ export function homeTemplate({ apps, modules, art }) {
     <div id="welcome">
     <article><div><small>✓ Interactive demo</small><h1>Explore ERP in action.</h1>
     <p>Built with AI. Purely in ABAP. Open source.<br>Run a virtual factory and ship your first order.</p>
-    <button class="primary" id="create">Create your first order</button>
+    <button class="primary" id="create">Create your first order</button> <button data-action="3D factory">3D factory</button>
     <p class="facts"><b>${apps.length}</b> Apps　 <b>${modules.length}</b> Modules</p></div>${svg}</article>
     <div class="line"><h2>Order journey</h2><button data-action="Start guided tour">Start guided tour</button></div>
     <div class="steps">${["Sales orders","Production","Quality check","Picking","Dispatch","Tracking","Controlling"].map(x=>`<button data-action="${x}">${x}</button>`).join("")}</div>

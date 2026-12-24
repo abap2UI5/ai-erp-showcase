@@ -790,9 +790,9 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=COPILOT` )
       ( module = `PP` topic = `Digital Warehouse`
         title = `Digital twin`
-        description = `Run the 3D production line`
+        description = `Explore the 3D factory, run the line and follow a shipment`
         icon = `sap-icon://factory`
-        example = `Block A12 and advance one hour. Watch the forklift change its route and compare the cost.`
+        example = `Advance one hour and follow a pump from assembly to dispatch. Select a station to open its app.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TWIN` )
       ( module = `SD` topic = `Digital Warehouse`
         title = `Supply chain`

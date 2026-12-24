@@ -802,6 +802,16 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         ui->nav_app_leave( ).
         RETURN.
       ENDIF.
+      IF ui->get_event( ) = `FACTORY_OPEN` AND tab = `TWIN`.
+        DATA(destination) = ui->get_event_arg( ).
+        IF destination = `FLEET` OR destination = `TRUCK` OR destination = `HEALTH`
+            OR destination = `VISION` OR destination = `LAYOUT` OR destination = `GLOBE`.
+          DATA(child) = NEW zcerp_cl_99_lab( ).
+          child->entry_scene = destination.
+          ui->nav_app_call( child ).
+        ENDIF.
+        RETURN.
+      ENDIF.
       IF ui->get_event( ) = `LABELS`.
         ui->nav_app_call( zcerp_cl_sd_car_app=>label_studio( ) ).
         RETURN.
@@ -952,7 +962,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     ENDIF.
     DATA(tip) = SWITCH string( tab
         WHEN `CONFIG` THEN `Choose a customer and quantity, then select Release order. Or resume an order from the list.`
-        WHEN `TWIN` THEN `Select Advance one hour until production is complete. A 5 kW line makes up to six pumps per hour.`
+        WHEN `TWIN` THEN `Advance one hour to produce pumps. Select a factory station to open its app. Drag to rotate and pinch to zoom.`
         WHEN `VISION` THEN `Inspect a scratched part to try a quality hold. Inspect a clean part and choose Release lot to allow picking.`
         WHEN `FLEET` THEN `Start the fleet to pick stock. Select Block A12 to watch the robots find another route.`
         WHEN `TRUCK` THEN `Drag P1 onto the truck, then P2 onto P1. Drag P2 back to the dock to unload. Choose Stage load to save.`
@@ -961,6 +971,32 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         ELSE station-example ).
     IF tip IS NOT INITIAL.
       box->tag( `Text` )->a( n = `text` v = tip )->a( n = `class` v = `erpAppTip` ).
+    ENDIF.
+    IF tab = `TWIN`.
+      box->tag( n = `HTML` ns = `core` )->a( n = `content` v =
+          `<div class="whMount" data-station="TWIN"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene=TWIN" target="_blank" rel="noopener">Open 3D factory</a></div>` ).
+      DATA(links) = row( box ).
+      LOOP AT stations INTO DATA(place) WHERE start = `scene=HEALTH` OR start = `scene=FLEET`
+          OR start = `scene=VISION` OR start = `scene=TRUCK` OR start = `scene=LAYOUT` OR start = `scene=GLOBE`.
+        DATA(scene_id) = substring_after( val = place-start sub = `scene=` ).
+        links->tag( `Link`
+            )->a( n = `text` v = place-title
+            )->a( n = `class` v = |factory{ scene_id } sapUiSmallMarginEnd|
+            )->a( n = `press` v = ui->_event( val = `FACTORY_OPEN` arg = scene_id ) ).
+      ENDLOOP.
+      links->tag( `Link`
+          )->a( n = `text` v = `Warehouse monitor`
+          )->a( n = `class` v = `factorySTOCK sapUiSmallMarginEnd`
+          )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = `ZCERP_CL_EWM_WHM_APP` ) ).
+      links->tag( `Link`
+          )->a( n = `text` v = `Production orders`
+          )->a( n = `class` v = `factoryLINE`
+          )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = `ZCERP_CL_PP_ORD_APP` ) ).
+      DATA(timebar) = row( box ).
+      button( parent = timebar key = `BACK` title = `Rewind` ).
+      button( parent = timebar key = `FORWARD` title = `Replay` ).
+      ui->view_display( view->stringify( ) ).
+      RETURN.
     ENDIF.
     IF tab = `CONFIG` OR tab = `LAYOUT` OR tab = `FLEET` OR tab = `TRUCK` OR tab = `GLOBE` OR tab = `AR`
         OR tab = `HEALTH` OR tab = `VISION` OR tab = `BI` OR tab = `OFFLINE` OR tab = `TEAM` OR tab = `COPILOT`.

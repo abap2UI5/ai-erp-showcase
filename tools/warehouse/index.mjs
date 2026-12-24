@@ -1,3 +1,4 @@
+import {TWIN} from "./factory.mjs";
 import {mountProgress} from "./journey.mjs";
 import * as logistics from "./logistics.mjs";
 import * as inspection from "./inspection.mjs";
@@ -5,7 +6,7 @@ import * as office from "./office.mjs";
 import {style,link} from "./ui.mjs";
 import {connect,state,esc} from "./store.mjs";
 
-const stations={...logistics,...inspection,...office};
+const stations={TWIN,...logistics,...inspection,...office};
 const routes={
   PP:["TWIN","Digital twin"],PM:["HEALTH","Machine health"],SD:["GLOBE","Global control tower"],
   QM:["VISION","Visual inspection"],CO:["BI","BI studio"],WM:["LAYOUT","Floor plan"],

@@ -28,13 +28,22 @@ async function tour(page, url) {
   for (const stock of [126, 132]) {
     await click("Advance one hour");
     await expectState({ stock });
+    await page.locator(".whMount #factoryStats").getByText(String(stock), {exact:true}).waitFor();
   }
-  await page.locator(".erpRail .isDue").filter({hasText:"Quality check"}).click();
+  await page.locator(".erpRail .isDue").filter({hasText:"Quality check"}).waitFor();
+  await action("block");
+  await expectState({blocked:"X"});
+  await action("block");
+  await expectState({blocked:""});
+  await page.locator(".factoryVISION").click();
   await action("scratch");
   await action("inspect");
   await action("hold");
   await expectState({ hold: "X" });
   await page.locator(".erpRail .isHeld").waitFor();
+  await page.locator(".erpBack").first().click();
+  await page.locator(".whMount #caption").filter({hasText:"Quality hold"}).waitFor();
+  await page.locator(".erpRail .isDue").filter({hasText:"Quality check"}).click();
   await action("clean");
   await action("inspect");
   await action("release");
