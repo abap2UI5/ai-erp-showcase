@@ -1008,7 +1008,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = `ZCERP_CL_PP_ORD_APP` ) ).
       DATA(timebar) = row( box ).
       button( parent = timebar key = `BACK` title = `Rewind` ).
-      button( parent = timebar key = `FORWARD` title = `Replay` ).
+      button( parent = timebar key = `FORWARD` title = `Redo` ).
       ui->view_display( view->stringify( ) ).
       RETURN.
     ENDIF.

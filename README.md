@@ -10,6 +10,8 @@ Choose **Create your first order** or select **Sales orders** in the order journ
 
 Choose **Challenges** to rescue a held lot, divert freight or complete a rush order in four simulated hours. Each attempt uses the same warehouse and apps as the guided tour.
 
+Choose **Replay** in the document flow or challenge history to review a recorded order in the 3D factory. Jump between production, inspection and dispatch to compare stock and cost changes.
+
 Choose **3D factory** on the start page or **Production** in the order guide. Advance one hour, then select **Storage** in the scene to check the new stock in the warehouse monitor. See the [W100 walkthrough](docs/connected-warehouse.md) for the full shift.
 
 Try a mobile transfer, then look up its material document in Inventory Management.

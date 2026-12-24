@@ -2,7 +2,7 @@ import {W,aisle,robots,advance,clamp} from "./engine.mjs";
 
 // A cutaway in metres. The warehouse grid is shared with the layout editor,
 // not a second list of storage locations.
-export function buildFactory(T,canvas,pin,open,signal){
+export function buildFactory(T,canvas,pin,open,signal,playback){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.1,320);
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));
@@ -363,17 +363,24 @@ export function buildFactory(T,canvas,pin,open,signal){
     }
     vehicles=batch(true);
   }
-  function sync(s){
+  function sync(s,transition=true){
+    if(!transition)departure=-1;
     const changed=!layout||layout.join()!==s.layout.join();
     if(changed){layout=s.layout;fleet(layout);}
     if(!plant||changed||["stock","picked","broken","blocked","hold"].some(k=>plant[k]!==s.plant[k]))racks(s);
-    if(plant&&plant.shipped<s.plant.shipped)departure=0;
+    if(transition&&plant&&plant.shipped<s.plant.shipped)departure=0;
     if(departure<0||s.plant.loaded){departure=-1;lorry.position.x=0;load(s);}
     if(product!==s.product.color){
       product=s.product.color;
       machines.repaint(finish,new T.Color({"#00b6a8":teal,"#e87b00":orange}[product]??blue));
     }
     plant=s.plant;cargo=s;
+    if(playback&&!transition){
+      if(follow&&fit)reset();
+      flowTime=plant.step;
+      moveTime=0;
+      pose(0);
+    }
     draw();
   }
   // Project the station anchors with the same camera as the meshes.
@@ -383,7 +390,7 @@ export function buildFactory(T,canvas,pin,open,signal){
   function draw(reposition=true){
     if(!plant||!width||!visible||signal.aborted)return;
     renderer.render(scene,camera);
-    if(!reposition)return;
+    if(!reposition||!pin)return;
     const used=[];
     for(const [key,xyz] of Object.entries(anchors)){
       const el=pin(key);
@@ -400,7 +407,25 @@ export function buildFactory(T,canvas,pin,open,signal){
       }
     }
   }
+  // Follow the current operation during playback. Orbiting hands control
+  // to the viewer until Reset view. Seeking alone keeps the full cutaway.
+  let follow=true;
+  const shots={Maintenance:[-10,2,1],Production:[-8,2,-3],Quality:[-4,2,-2],Picking:[6,2,-3],Dispatch:[5,1.5,5]};
+  const aim=new T.Vector3(),eye=new T.Vector3();
+  if(playback)controls.addEventListener("start",()=>{follow=false;});
+  function followStation(dt){
+    if(!follow||!fit||reduced)return;
+    const target=shots[playback.station];
+    aim.set(...(target||[0,1.5,0]));
+    eye.set(13,38,58).normalize().multiplyScalar(fit*(target ? 0.73 : 1)).add(aim);
+    const blend=1-Math.exp(-dt*2.7);
+    controls.target.lerp(aim,blend);
+    camera.position.lerp(eye,blend);
+    controls.update();
+  }
   function reset(){
+    follow=true;
+    controls.target.set(0,1.5,0);
     camera.position.set(13,40,58);
     camera.lookAt(controls.target);
     controls.update();
@@ -434,7 +459,7 @@ export function buildFactory(T,canvas,pin,open,signal){
   let pointer;
   canvas.addEventListener("pointerdown",e=>{pointer=e.isPrimary?[e.clientX,e.clientY]:null;},{signal});
   canvas.addEventListener("pointerup",e=>{
-    if(!pointer||Math.hypot(e.clientX-pointer[0],e.clientY-pointer[1])>5)return;
+    if(!open||!pointer||Math.hypot(e.clientX-pointer[0],e.clientY-pointer[1])>5)return;
     const r=canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((e.clientX-r.left)*2/r.width-1,1-(e.clientY-r.top)*2/r.height),camera);
     const hit=ray.intersectObjects(scene.children,false).find(h=>h.object.userData.keys);
@@ -444,10 +469,15 @@ export function buildFactory(T,canvas,pin,open,signal){
   const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
   function animate(ms){
     frame=requestAnimationFrame(animate);
+    if(playback?!playback.playing:document.body.hasAttribute("data-order-replay"))return;
     if(!plant||!visible||document.hidden||ms-lastDraw<(width<600?68:40))return;
     if(reduced&&lastDraw&&departure<0)return;
-    const dt=Math.min(.15,(ms-lastDraw)/1000);
+    const dt=Math.min(.15,(ms-lastDraw)/1000)*(playback?.speed??1);
     lastDraw=ms;
+    if(playback)followStation(dt);
+    pose(dt);draw(false);
+  }
+  function pose(dt){
     if(!plant.broken&&(!plant.configured||plant.pending>0))flowTime+=dt;
     arms.forEach(({turret,upper,elbow,wrist},i)=>{
       const t=flowTime*1.6+i*Math.PI;
@@ -474,9 +504,9 @@ export function buildFactory(T,canvas,pin,open,signal){
       if(departure>1.8){departure=-1;lorry.position.x=0;load(cargo);}
       truckLoad.update();
     }
-    vehicles.update();machines.update();draw(false);
+    vehicles.update();machines.update();
   }
-  controls.addEventListener("change",()=>{draw();});
+  controls.addEventListener("change",()=>{if(!playback?.playing||!follow)draw();});
   frame=requestAnimationFrame(animate);
   signal.addEventListener("abort",()=>{
     cancelAnimationFrame(frame);visibility.disconnect();size.disconnect();controls.dispose();

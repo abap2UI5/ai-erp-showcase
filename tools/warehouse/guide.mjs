@@ -1,3 +1,4 @@
+import {openReplay} from "./replay.mjs";
 import {state,esc,resume} from "./store.mjs";
 import {records} from "./records.mjs";
 
@@ -136,7 +137,7 @@ function documentFlow(main,signal,navigate){
     const button=(stage,label)=>`<button class="primary" data-stage="${stage}">Open ${label} →</button>`;
     main.innerHTML=`<div class="row"><select aria-label="View order">${orders.map(item=>
       `<option value="${esc(item.sequence)}" ${item===o?"selected":""}>Order ${esc(item.sales)} · ${esc(item.po_ref)}</option>`).join("")}</select>
-      <span class="badge">${active?"Active order":"Preview"}</span><p>${esc(o.ordered)} × ${esc(o.sku)} · ${esc(o.ordered-o.demand)} shipped</p></div>
+      <button data-replay>▶ Replay</button><span class="badge">${active?"Active order":"Preview"}</span><p>${esc(o.ordered)} × ${esc(o.sku)} · ${esc(o.ordered-o.demand)} shipped</p></div>
       <div class="grid"><nav aria-label="Linked records">${items.map((item,i)=>
         `<button data-record="${i}" aria-pressed="${index===i}"><i class="${item.hold?"hold":item.done?"done":""}">${item.hold?"!":item.done?"✓":i+1}</i>
         <span>${item.title}<em>${esc(item.id)}</em></span></button>`).join("")}</nav>
@@ -145,6 +146,7 @@ function documentFlow(main,signal,navigate){
       <div class="row">${active?button(r.stage,r.action)+(index===3&&o.demand?'<button data-stage="3">Picking</button>':""):
         '<button class="primary" data-resume>Resume '+esc(o.sales)+'</button>'}</div><p role="status"></p></article></div>
       ${log.length?`<details ${expanded?"open":""}><summary>Recent order activity</summary><ol>${log.map(e=>`<li>${esc(e.action)}<span>Hour ${esc(e.hour)} · ${esc(e.stock)} in stock</span></li>`).join("")}</ol></details>`:""}`;
+    main.querySelector("[data-replay]").onclick=()=>openReplay(o.sales,signal);
     main.querySelector("select").onchange=e=>{sequence=Number(e.target.value);selected=undefined;draw();};
     if(focused?.matches("select"))main.querySelector("select").focus();
     else if(focused?.matches("[data-record]"))main.querySelector('[aria-pressed=true]').focus({preventScroll:true});

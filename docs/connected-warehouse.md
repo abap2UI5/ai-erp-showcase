@@ -16,6 +16,16 @@ Only simulated shift hours count. Reading the instructions never costs time. Wor
 
 Run `node tools/check-challenges.cjs <site URL>` with Playwright available to exercise all three challenges in an isolated browser profile.
 
+## Replay a sales order
+
+Choose **Order replay** in the 3D factory or **Replay** in **Document flow** or **Your attempts**. Select an order and press **Play**. The camera follows production, maintenance, inspection, picking and dispatch. Drag to take control of the camera and use **Reset view** to return to automatic framing. Select a timeline entry, drag the slider or step through individual events. The speed selector changes playback speed only.
+
+Try the rush order. Compare the maintenance cost with the additional freight cost at goods issue. Select **Truck loaded** to inspect the saved pallet layout. The stock figure belongs to the warehouse, while quantities shipped and costs belong to the selected order. A change in warehouse stock between snapshots may include work on other orders.
+
+Replay reads saved states without resuming an order or posting actions. The live factory controls **Rewind** and **Redo** still change the simulation. Playback pauses local station timers while open. Other tabs can keep working. Reopen the player to see their new events.
+
+The browser keeps the latest 300 events across the warehouse. Playback skips unchanged frames. Events from before replay was introduced have no 3D snapshots. Use **Recent order activity** to inspect retained log entries. Robot motion illustrates the saved layout and aisle conditions. Devices without WebGL show a floor plan.
+
 ## Understand an app and follow its documents
 
 In the browser demo, select **How it works** in the order guide for a task, a concrete example and a description of the underlying logic. **View ABAP code** opens the corresponding class. For shared apps such as the mobile scanner, the example follows the selected process.

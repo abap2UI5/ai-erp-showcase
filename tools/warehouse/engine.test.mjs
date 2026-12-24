@@ -1,3 +1,4 @@
+import {snapshotOrder,timeline} from "./history.mjs";
 import {challengeState,recordChallenge} from "./missions.mjs";
 import {records} from "./records.mjs";
 import {truck} from "./truck.mjs";
@@ -153,4 +154,41 @@ test("a staged load alone does not count as a quality rescue",()=>{
   plant.hold="";
   recordChallenge(s,plant);
   assert.equal(s.challenges["17"].won,true);
+});
+
+test("order replay isolates shared shift counters and preserves historical stacks and slots",()=>{
+  const order={sales:"17",ordered:12,motor:5,sku:"P-100",delivery:"80012117"};
+  const plant={configured:"X",sales:"17",shipped:80,demand:12,loaded:2,order_cost:0,picked:0,pending:0};
+  const s={plant,vehicle:"Trailer",product:{color:"#0070f2"},layout:floor(),log:[],
+    cargo:[{id:1,x:0,y:0,w:3,h:2,z:3},{id:2,x:0,y:0,w:3,h:2,z:2,on:1}]};
+  const frame=snapshotOrder(s);
+  s.log.push({frame,order:"17",action:"LOAD",hour:5,stock:118},
+    {order:"18",frame,action:"CONFIGURE",hour:2,stock:100},
+    {order:"17",action:"CONFIGURE",hour:1,stock:100});
+  s.cargo[1].on=null;
+  s.cargo.length=0;
+  s.layout[0]="rack";
+  Object.assign(plant,{demand:10,shipped:82,loaded:0,order_cost:26,detour:"X"});
+  s.log.unshift({frame:snapshotOrder(s),order:"17",action:"DISPATCH",hour:5,stock:118});
+  const data=JSON.parse(JSON.stringify(s)),before=structuredClone(data);
+  const frames=timeline(data,order);
+  assert.equal(frames.length,2);
+  assert.equal(frames[0].scene.cargo[1].on,1);
+  assert.equal(frames[0].scene.layout[0],"");
+  assert.equal(frames[1].scene.layout[0],"rack");
+  assert.equal(frames[1].scene.plant.shipped,2);
+  assert.equal(frames[1].costDelta,26);
+  assert.match(frames[1].detail,/Rotterdam/);
+  frames[0].scene.plant.stock=0;
+  assert.deepEqual(data,before);
+});
+
+test("replay does not fabricate frames for old logs or duplicate an unchanged state",()=>{
+  const o={sales:"17",ordered:6};
+  const s={log:[{order:"17",action:"STEP"}]};
+  assert.deepEqual(timeline(s,o),[]);
+  assert.equal(snapshotOrder({plant:{configured:""}}),undefined);
+  const frame=snapshotOrder({plant:{...o,configured:"X",demand:6},product:{},layout:floor(),cargo:[]});
+  s.log.unshift({order:"17",frame},{order:"17",frame});
+  assert.equal(timeline(s,o).length,1);
 });

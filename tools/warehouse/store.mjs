@@ -1,3 +1,4 @@
+import {snapshotOrder} from "./history.mjs";
 import {recordChallenge} from "./missions.mjs";
 import {business} from "./business.mjs";
 let documents;
@@ -74,7 +75,7 @@ function publish(s, action, previous, units){
   recordChallenge(s,previous);
   if(action){
     const p=s.plant;
-    s.log.unshift({action,order:p.sales||"—",operator,hour:p.step,at:Date.now(),stock:p.stock,
+    s.log.unshift({action,frame:snapshotOrder(s),order:p.sales||"—",operator,hour:p.step,at:Date.now(),stock:p.stock,
       units:units??Math.abs(p.stock-previous.stock)+Math.max(0,p.shipped-previous.shipped),
       cost:p.cost-previous.cost,port:p.detour?"Rotterdam":"Hamburg",shipped:p.shipped-previous.shipped});
     s.log.length=Math.min(300,s.log.length);

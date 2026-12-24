@@ -1,3 +1,4 @@
+import {openReplay} from "./replay.mjs";
 import {missions,challengeState} from "./missions.mjs";
 import {state,modify,execute,resume,esc} from "./store.mjs";
 import {btn} from "./ui.mjs";
@@ -22,7 +23,7 @@ h3{font-size:1.4rem;margin:.25rem 0 .45rem}.info p{flex:1;color:var(--sapContent
 .target{display:flex;justify-content:space-between;align-items:center;width:100%;margin:12px 0 16px;border-top:1px solid var(--line);padding-top:12px;font-size:.88rem}
 .info button{width:100%}.info button+button{margin-top:6px}
 .history{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;background:var(--paper);border-radius:12px;margin:6px 0}
-.history button{margin-left:auto}
+.history button:first-of-type{margin-left:auto}
 .note{display:block;margin:0 0 20px}
 @media(max-width:780px){.deck{grid-template-columns:1fr;gap:0}.art{height:98px}.art svg{height:92px}.info{padding:14px}.target{margin:5px 0 12px}.history button{margin:0}}
 `;
@@ -77,11 +78,12 @@ export function CHALLENGES(u){
       const r=runs[o.sales],m=missions.find(x=>x.id===r.id);
       if(!m)return "";
       u.act["continue"+o.sequence]=()=>launch(()=>resume(o.sequence));
+      u.act["watch"+o.sequence]=()=>openReplay(o.sales,u.signal);
       const hours=(r.end??s.plant.step)-r.start;
       const units=m.port?(r.shipped??o.ordered-o.demand)+" shipped":(r.picked??o.picked)+" picked";
       return `<div class="history"><b>${m.title} · ${esc(o.sales)}</b><span>${r.won?"✓ Completed":r.end!=null?"Missed":"In progress"}</span>
         <small>${Math.max(0,hours)} h · € ${esc(r.cost??o.order_cost)} · ${esc(units)}</small>
-        ${r.end==null?btn("continue"+o.sequence,"Continue →"):""}</div>`;
+        ${r.end==null?btn("continue"+o.sequence,"Continue →"):""}${btn("watch"+o.sequence,"▶ Replay")}</div>`;
     });
     u.view(`<style>${style}</style><div class="head"><div><b>Warehouse W100 · Shift hour ${s.plant.step}</b>
       <h2>Can you save the order?</h2>Choose a challenge and use the business apps to solve it.</div>

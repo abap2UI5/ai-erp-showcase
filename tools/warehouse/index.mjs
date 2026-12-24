@@ -29,7 +29,7 @@ function render(host,controller){
   const u={root,$,signal,act,say,s:structuredClone(state()),
     view(html){$("body").innerHTML=html;},
     actionLabel(key,text){const b=root.querySelector(`[data-do="${key}"]`);if(b)b.textContent=text;},
-    every(fn,ms){const id=setInterval(fn,ms);signal.addEventListener("abort",()=>clearInterval(id),{once:true});},
+    every(fn,ms){const id=setInterval(()=>{if(!document.body.hasAttribute("data-order-replay"))fn();},ms);signal.addEventListener("abort",()=>clearInterval(id),{once:true});},
     reload(){controller.abort();mount(host);}
   };
   let sequence=u.s.plant.sequence;

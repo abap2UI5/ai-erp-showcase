@@ -4,15 +4,8 @@ import {drawFloor} from "./graphics.mjs";
 import {robots} from "./engine.mjs";
 import {buildFactory} from "./factory-scene.mjs";
 
-// Use the same pinned rendering library as the custom controls. Load only
-// when the factory is opened, and share it across visits.
-let library;
-async function three(){
-  if(window.z2ui5CciThree)return window.z2ui5CciThree;
-  const source=(await abap.Classes.Z2UI5_CL_CCI_LIB_THREE.get()).get();
-  const url=URL.createObjectURL(new Blob([source,"\nexport default z2ui5CciThree;"],{type:"text/javascript"}));
-  try{return (await import(url)).default;}finally{URL.revokeObjectURL(url);}
-}
+import {factoryLibrary} from "./three.mjs";
+import {openReplay} from "./replay.mjs";
 
 const stations={LINE:"Assembly",VISION:"Quality",STOCK:"Storage",HEALTH:"Maintenance",FLEET:"Robot fleet",TRUCK:"Dispatch"};
 const css=`
@@ -41,7 +34,7 @@ const css=`
 export function TWIN(u){
   const {$,act,signal}=u;
   u.view(`<style>${css}</style><div id="stageTools">
-    ${actions(btn("hour","Advance one hour",true),btn("run","Run shift"),btn("block","Block A12"))}
+    ${actions(btn("hour","Advance one hour",true),btn("run","Run shift"),btn("block","Block A12"),btn("replay","Order replay"))}
     <b id="lineStatus"></b></div>
     <div id="plant"><canvas id="factory3d" aria-label="Interactive 3D factory floor"></canvas>
       <div id="pins">${Object.entries(stations).map(([id,title])=>`<button id="pin${id}" data-do="${id}">${title} ›</button>`).join("")}</div>
@@ -82,6 +75,7 @@ export function TWIN(u){
     }finally{busy=false;}
   }
   act.hour=hour;
+  act.replay=()=>{run(false);openReplay(state().plant.sales,signal);};
   u.every(()=>{if(running&&!document.hidden)hour().catch(()=>{run(false);u.say("Could not advance the shift.");});},2400);
   function refresh(){
     const s=state(),p=s.plant;
@@ -98,7 +92,7 @@ export function TWIN(u){
   u.changed=refresh;
   $("pins").hidden=true;
   refresh();
-  (library??=three()).then(T=>{
+  factoryLibrary().then(T=>{
     if(signal.aborted)return;
     scene=buildFactory(T,canvas,id=>$("pin"+id),open,signal);
     $("pins").hidden=false;
@@ -106,7 +100,7 @@ export function TWIN(u){
   }).catch(error=>{
     if(signal.aborted)return;
     console.warn("Factory 3D unavailable",error);
-    library=null;fallback=true;
+    fallback=true;
     $("plantTools").hidden=true;
     const flat=document.createElement("canvas");flat.id="planB";canvas.replaceWith(flat);
     u.say("3D unavailable. Use the station links below the floor plan.");
