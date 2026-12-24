@@ -156,7 +156,7 @@ CLASS zcerp_cl_99_app_start IMPLEMENTATION.
           )->a( n = `class` v = `erpTitle` ).
       hero->tag( `Text`
           )->a( n = `class` v = `erpIntro`
-          )->a( n = `text` v = `Built with AI. Purely in ABAP. Fully open source.` ).
+          )->a( n = `text` v = `Built with AI. Purely in ABAP. Open source.` ).
       hero->tag( `Text` )->a( n = `class` v = `erpIntro`
           )->a( n = `text` v = `Run a virtual factory and ship your first order.` ).
       DATA(actions) = hero->ele( `HBox` )->a( n = `wrap` v = `Wrap` )->a( n = `class` v = `erpActions` ).

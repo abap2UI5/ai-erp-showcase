@@ -2,7 +2,7 @@
 
 **[Open the live demo ↗](https://abap2ui5.github.io/ai-erp-showcase/)**
 
-**Built with AI. Purely in ABAP. Fully open source.**
+Built with AI. Purely in ABAP. Open source.
 
 Explore AI-generated business apps with simulated data. The business logic is written in ABAP. The browser demo runs transpiled ABAP and uses JavaScript for interactive features such as 3D loading. All 53 business services use the same local mock. A URL parameter cannot switch them to a live backend.
 
