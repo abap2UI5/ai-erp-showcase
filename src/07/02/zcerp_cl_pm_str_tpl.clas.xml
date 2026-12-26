@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_STR_TPL</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Structure of technical objects - templates</DESCRIPT>
+    <DESCRIPT>Structure of technical objects - the templates</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

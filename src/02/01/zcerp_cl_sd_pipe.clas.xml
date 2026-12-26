@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_SD_PIPE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Order processing - stages, values, board, charts</DESCRIPT>
+    <DESCRIPT>Order processing - stages, values, board and charts</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

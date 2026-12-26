@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_CO_VAL_SOURCE_LIVE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Goods issue valuation - live source</DESCRIPT>
+    <DESCRIPT>Goods issue valuation - the valuation of the system</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

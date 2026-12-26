@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_NOTIF_SOURCE_LIVE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Report a malfunction - live source</DESCRIPT>
+    <DESCRIPT>Report a malfunction - the notifications of the system</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

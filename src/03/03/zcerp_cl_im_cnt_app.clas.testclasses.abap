@@ -138,7 +138,7 @@ CLASS ltcl_app IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `Item 004 M-700: 1 serial numbers for the quantity 2.`
                                         act = lt_message[ 1 ] ).
 
-    INSERT `SN-1002` INTO TABLE lt_item[ 4 ]-serials.
+    lt_item[ 4 ]-serials = VALUE #( ( `SN-1001` ) ( `SN-1002` ) ).
     cl_abap_unit_assert=>assert_initial( zcerp_cl_im_cnt_app=>count_check( lt_item ) ).
 
     " a serial item counted as zero needs none

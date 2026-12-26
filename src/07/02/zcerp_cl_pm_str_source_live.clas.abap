@@ -1,4 +1,4 @@
-"! <p class="shorttext synchronized" lang="en">Structure of technical objects - the equipments of the system</p>
+"! <p class="shorttext synchronized" lang="en">Structure of technical objects - live source</p>
 "!
 "! Reads and creates equipments through business-api: zabaputil_if_bus_pm_equi
 "! =>read, and =>create with the installation in the superior equipment

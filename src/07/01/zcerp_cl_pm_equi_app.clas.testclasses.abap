@@ -137,7 +137,9 @@ CLASS ltcl_app IMPLEMENTATION.
 
     DATA(ls_limits) = zcerp_cl_pm_equi_app=>limits_of(
         point  = VALUE #( has_min = abap_true min = 20 has_max = abap_true max = 80 )
-        values = VALUE #( ( 50 ) ( 52 ) ( 49 ) ) ).
+        values = VALUE #( ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 50 ) )
+                          ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 52 ) )
+                          ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 49 ) ) ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 80 )
                                         act = ls_limits-ucl ).
@@ -149,7 +151,8 @@ CLASS ltcl_app IMPLEMENTATION.
     " with a target value it is the centre
     ls_limits = zcerp_cl_pm_equi_app=>limits_of(
         point  = VALUE #( has_min = abap_true min = '6.5' has_max = abap_true max = '8.5' target = '7.5' )
-        values = VALUE #( ( 7 ) ( 8 ) ) ).
+        values = VALUE #( ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 7 ) )
+                          ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 8 ) ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( '7.5' )
                                         act = ls_limits-center ).
 
@@ -157,7 +160,9 @@ CLASS ltcl_app IMPLEMENTATION.
 
   METHOD limits_computed.
 
-    DATA(lt_value) = VALUE z2ui5_cl_cci_chartjs_cfg=>ty_t_value( ( 2 ) ( 4 ) ( 6 ) ).
+    DATA(lt_value) = VALUE z2ui5_cl_cci_chartjs_cfg=>ty_t_value( ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 2 ) )
+                                                                   ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 4 ) )
+                                                                   ( CONV z2ui5_cl_cci_chartjs_cfg=>ty_value( 6 ) ) ).
 
     " no range: the mean and three sigma
     DATA(ls_limits) = zcerp_cl_pm_equi_app=>limits_of( point  = VALUE #( )

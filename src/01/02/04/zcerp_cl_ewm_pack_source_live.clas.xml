@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_EWM_PACK_SOURCE_LIVE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Packing station - EWM via business-api</DESCRIPT>
+    <DESCRIPT>Packing station - EWM through business-api</DESCRIPT>
     <STATE>1</STATE>
     <WITH_UNIT_TESTS>X</WITH_UNIT_TESTS>
     <CLSCCINCL>X</CLSCCINCL>

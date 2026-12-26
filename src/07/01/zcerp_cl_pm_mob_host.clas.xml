@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_MOB_HOST</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Mobile PM - host</DESCRIPT>
+    <DESCRIPT>Mobile PM - the host of the maintenance processes</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

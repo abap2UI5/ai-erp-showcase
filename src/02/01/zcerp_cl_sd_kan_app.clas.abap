@@ -339,6 +339,7 @@ CLASS zcerp_cl_sd_kan_app IMPLEMENTATION.
 
     DATA lt_message TYPE string_table.
     DATA lv_error   TYPE abap_bool.
+    DATA lv_refused TYPE string.
 
     DATA(lv_order) = client->get_event_arg( ).
     DATA(lv_from)  = client->get_event_arg( 2 ).
@@ -347,7 +348,7 @@ CLASS zcerp_cl_sd_kan_app IMPLEMENTATION.
 
     DATA(lv_action) = zcerp_cl_sd_pipe=>move_action( EXPORTING from    = lv_from
                                                                to      = lv_to
-                                                     IMPORTING message = DATA(lv_refused) ).
+                                                     IMPORTING message = lv_refused ).
     TRY.
         CASE lv_action.
           WHEN `DELIVERY`.
