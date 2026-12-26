@@ -2,7 +2,7 @@
   "mcpServers": {
     "abap2ui5": {
       "command": "npx",
-      "args": ["--yes", "@abap2ui5/mcp-server@1.5.0"],
+      "args": ["--yes", "@abap2ui5/mcp-server@1.6.1"],
       "env": { "A2UI5_MCP_RUNTIME_VERSION": "1.152.0" }
     }
   }

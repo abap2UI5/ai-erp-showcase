@@ -19,7 +19,7 @@ export const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // site, tools/backend.mjs and .mcp.json. tools/static.mjs takes modules of
 // the package that are not its interface, so a new release is checked there
 // before this changes.
-export const MCP_SERVER = "1.5.0";
+export const MCP_SERVER = "1.6.1";
 
 // @abap2ui5/node-runtime: the release of abap2UI5 the dependency in
 // abaplint.jsonc names as its branch - lint, unit tests, the static site and
