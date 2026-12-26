@@ -64,9 +64,11 @@ CLASS ltcl_app IMPLEMENTATION.
 
   METHOD cancel_allowed.
 
+    DATA lv_reason TYPE string.
+
     DATA(lv_ok) = zcerp_cl_im_doc_app=>cancel_check( EXPORTING document = VALUE #( document = `4900000001` )
                                                                items    = VALUE #( ( movement_type = `201` ) )
-                                                     IMPORTING reason   = DATA(lv_reason) ).
+                                                     IMPORTING reason   = lv_reason ).
     cl_abap_unit_assert=>assert_true( lv_ok ).
     cl_abap_unit_assert=>assert_initial( lv_reason ).
 

@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_SD_PRT_SOURCE_LIVE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Delivery note and invoice - the deliveries</DESCRIPT>
+    <DESCRIPT>Delivery note and invoice - the deliveries of the system</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

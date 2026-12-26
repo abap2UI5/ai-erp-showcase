@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_EST_APP</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Estimate counter readings - app</DESCRIPT>
+    <DESCRIPT>Estimate counter readings - the app</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

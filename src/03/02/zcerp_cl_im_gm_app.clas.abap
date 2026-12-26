@@ -513,8 +513,9 @@ CLASS zcerp_cl_im_gm_app IMPLEMENTATION.
   METHOD post.
 
     DATA lv_error TYPE abap_bool.
+    DATA lt_item  TYPE zcerp_if_im_gm_source=>ty_t_item.
 
-    IF check( IMPORTING items = DATA(lt_item) ) = abap_false.
+    IF check( IMPORTING items = lt_item ) = abap_false.
       RETURN.
     ENDIF.
 

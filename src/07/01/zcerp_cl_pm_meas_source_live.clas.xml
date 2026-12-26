@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_MEAS_SOURCE_LIVE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Record measurements - live source</DESCRIPT>
+    <DESCRIPT>Record measurements - the measuring points of the system</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

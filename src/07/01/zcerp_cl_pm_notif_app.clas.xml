@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_NOTIF_APP</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Report a malfunction - app</DESCRIPT>
+    <DESCRIPT>Report a malfunction - the app</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

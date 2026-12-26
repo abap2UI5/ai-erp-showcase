@@ -392,16 +392,16 @@ CLASS zcerp_cl_pm_board_app IMPLEMENTATION.
 
   METHOD actions.
 
-    CASE |{ from }>{ to }|.
-      WHEN |{ c_stage-open }>{ c_stage-order }|.
-        result = VALUE #( ( c_action-create ) ).
-      WHEN |{ c_stage-open }>{ c_stage-work }|.
-        result = VALUE #( ( c_action-create ) ( c_action-release ) ).
-      WHEN |{ c_stage-order }>{ c_stage-work }|.
-        result = VALUE #( ( c_action-release ) ).
-      WHEN |{ c_stage-open }>{ c_stage-done }| OR |{ c_stage-order }>{ c_stage-done }| OR |{ c_stage-work }>{ c_stage-done }|.
-        result = VALUE #( ( c_action-close ) ).
-    ENDCASE.
+    IF from = c_stage-open AND to = c_stage-order.
+      result = VALUE #( ( c_action-create ) ).
+    ELSEIF from = c_stage-open AND to = c_stage-work.
+      result = VALUE #( ( c_action-create ) ( c_action-release ) ).
+    ELSEIF from = c_stage-order AND to = c_stage-work.
+      result = VALUE #( ( c_action-release ) ).
+    ELSEIF to = c_stage-done
+        AND ( from = c_stage-open OR from = c_stage-order OR from = c_stage-work ).
+      result = VALUE #( ( c_action-close ) ).
+    ENDIF.
 
   ENDMETHOD.
 

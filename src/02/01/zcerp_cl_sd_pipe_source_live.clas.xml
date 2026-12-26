@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_SD_PIPE_SOURCE_LIVE</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Order processing - quotations, orders, deliveries</DESCRIPT>
+    <DESCRIPT>Order processing - quotations, orders and their deliveries</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

@@ -430,7 +430,7 @@ CLASS zcerp_cl_ewm_whm_live_source IMPLEMENTATION.
           ls_row-volume = ls_quant-volum.
         ELSE.
           TRY.
-              ls_row-volume = zabaputil_cl_util_util_context=>unit_convert( val       = ls_quant-volum
+              ls_row-volume = zabaputil_cl_util_util_context=>unit_convert( val       = CONV decfloat34( ls_quant-volum )
                                                                            unit_from = ls_quant-unit_v
                                                                            unit_to   = cs_config-unit_m3 ).
             CATCH zabaputil_cx_util_util_error.
@@ -448,7 +448,7 @@ CLASS zcerp_cl_ewm_whm_live_source IMPLEMENTATION.
         ls_row-value = ls_quant-quan * lv_price / ls_value-peinh.
         IF ls_value-waers <> cs_config-currency AND ls_value-waers IS NOT INITIAL.
           TRY.
-              ls_row-value = zabaputil_cl_util_util_context=>currency_convert( val           = ls_row-value
+              ls_row-value = zabaputil_cl_util_util_context=>currency_convert( val           = CONV decfloat34( ls_row-value )
                                                                               currency_from = ls_value-waers
                                                                               currency_to   = cs_config-currency
                                                                               date          = mv_key_date ).
@@ -681,7 +681,7 @@ CLASS zcerp_cl_ewm_whm_live_source IMPLEMENTATION.
 
     LOOP AT lt_items INTO DATA(ls_item) WHERE volum > 0.
       TRY.
-          lv_m3 = zabaputil_cl_util_util_context=>unit_convert( val       = ls_item-volum
+          lv_m3 = zabaputil_cl_util_util_context=>unit_convert( val       = CONV decfloat34( ls_item-volum )
                                                            unit_from = ls_item-voleh
                                                            unit_to   = lc_m3 ).
         CATCH zabaputil_cx_util_util_error.

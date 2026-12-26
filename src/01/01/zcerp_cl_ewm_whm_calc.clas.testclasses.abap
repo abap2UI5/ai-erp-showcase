@@ -776,7 +776,14 @@ CLASS ltcl_calc IMPLEMENTATION.
   METHOD variation_of_a_demand.
 
     " 2, 4, 4, 4, 5, 5, 7, 9: mean 5, standard deviation 2, variation 0.4
-    DATA(ls_variation) = zcerp_cl_ewm_whm_calc=>variation_of( VALUE #( ( 2 ) ( 4 ) ( 4 ) ( 4 ) ( 5 ) ( 5 ) ( 7 ) ( 9 ) ) ).
+    DATA(ls_variation) = zcerp_cl_ewm_whm_calc=>variation_of( VALUE #( ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 2 ) )
+                                                                       ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 4 ) )
+                                                                       ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 4 ) )
+                                                                       ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 4 ) )
+                                                                       ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 5 ) )
+                                                                       ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 5 ) )
+                                                                       ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 7 ) )
+                                                                       ( CONV zcerp_cl_ewm_whm_calc=>ty_number( 9 ) ) ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = '5'
                                         act = ls_variation-mean ).

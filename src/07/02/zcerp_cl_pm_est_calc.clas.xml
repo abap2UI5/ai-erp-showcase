@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_EST_CALC</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Estimate counter readings - calculation</DESCRIPT>
+    <DESCRIPT>Estimate counter readings - the calculation</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

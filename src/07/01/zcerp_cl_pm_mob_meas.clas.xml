@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>ZCERP_CL_PM_MOB_MEAS</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>Mobile PM - record measurements</DESCRIPT>
+    <DESCRIPT>Mobile PM - process "Record measurements"</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>
