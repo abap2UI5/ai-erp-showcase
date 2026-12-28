@@ -19,6 +19,13 @@ CLASS ltcl_lab DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
     METHODS rack_scanner FOR TESTING.
     METHODS vibration_sensor FOR TESTING.
     METHODS control_tower FOR TESTING.
+    METHODS posting_journal FOR TESTING.
+    METHODS offline_queue FOR TESTING.
+    METHODS mobile_scanner FOR TESTING.
+    METHODS order_lock FOR TESTING.
+    METHODS shared_order FOR TESTING.
+    METHODS assistant FOR TESTING.
+    METHODS bi_studio FOR TESTING.
     METHODS next_posting FOR TESTING.
     METHODS autonomous_line FOR TESTING.
     METHODS factory_floor FOR TESTING.
@@ -599,6 +606,182 @@ CLASS ltcl_lab IMPLEMENTATION.
     cl_abap_unit_assert=>assert_false( lab->plant-broken ).
     cl_abap_unit_assert=>assert_equals( exp = 4 act = lines( zcerp_cl_99_lab=>sensor ) msg = `The repaired pump runs smoothly` ).
     cl_abap_unit_assert=>assert_equals( exp = `Running` act = lab->figures[ 3 ]-col2 ).
+  ENDMETHOD.
+
+  METHOD posting_journal.
+    zcerp_cl_99_lab=>record( `PICK` ).
+    DATA(entry) = zcerp_cl_99_lab=>journal[ 1 ].
+    cl_abap_unit_assert=>assert_equals( exp = `PICK` act = entry-action ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = entry-units ).
+    cl_abap_unit_assert=>assert_equals( exp = 118 act = entry-stock ).
+    cl_abap_unit_assert=>assert_equals( exp = `Hamburg` act = entry-port ).
+    zcerp_cl_99_lab=>record( `PICK` ).
+    zcerp_cl_99_lab=>record( `STEP` ).
+    DATA(bars) = zcerp_cl_99_lab=>grouped( by = `action` metric = `units` ).
+    cl_abap_unit_assert=>assert_equals( exp = `STEP / 6` act = bars[ 1 ]-label msg = `An hour produces six pumps` ).
+    cl_abap_unit_assert=>assert_equals( exp = 100 act = bars[ 1 ]-share ).
+    cl_abap_unit_assert=>assert_equals( exp = `PICK / 4` act = bars[ 2 ]-label ).
+    cl_abap_unit_assert=>assert_equals( exp = 66 act = bars[ 2 ]-share ).
+    bars = zcerp_cl_99_lab=>grouped( by = `action` metric = `events` ).
+    cl_abap_unit_assert=>assert_equals( exp = `PICK / 2` act = bars[ 1 ]-label ).
+    cl_abap_unit_assert=>assert_equals( exp = 50 act = bars[ 2 ]-share ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>grouped( by = `colour` metric = `units` ) ).
+    " the orders of the shift: one row an order, the active one first
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>register ).
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 6 ).
+    zcerp_cl_99_lab=>record( `STEP` ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( zcerp_cl_99_lab=>register ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lab->plant-sales act = zcerp_cl_99_lab=>register[ 1 ]-sales ).
+  ENDMETHOD.
+
+  METHOD offline_queue.
+    zcerp_cl_99_lab=>offline = abap_true.
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>queue_pick( ) ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>queue_pick( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 118 act = zcerp_cl_99_lab=>queue[ 2 ]-stock msg = `The stock the second pick expects` ).
+    cl_abap_unit_assert=>assert_equals( exp = 120 act = lab->plant-stock msg = `Nothing posted yet` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Reconnect first.` act = zcerp_cl_99_lab=>queue_sync( ) ).
+    zcerp_cl_99_lab=>offline = abap_false.
+    " another operator picks in between
+    zcerp_cl_99_lab=>record( `PICK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Conflict. Review stock before retrying.` act = zcerp_cl_99_lab=>queue_sync( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = lines( zcerp_cl_99_lab=>queue ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Queue synchronized.` act = zcerp_cl_99_lab=>queue_sync( abap_true ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 114 act = lab->plant-stock ).
+    cl_abap_unit_assert=>assert_equals( exp = `Nothing queued.` act = zcerp_cl_99_lab=>queue_sync( ) ).
+    zcerp_cl_99_lab=>plant-stock = 3.
+    zcerp_cl_99_lab=>offline = abap_true.
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>queue_pick( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Insufficient local stock.` act = zcerp_cl_99_lab=>queue_pick( ) ).
+  ENDMETHOD.
+
+  METHOD mobile_scanner.
+    lab->tab = `OFFLINE`.
+    lab->scanner_event( `NET_TOGGLE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Reconnect` act = lab->net_label ).
+    cl_abap_unit_assert=>assert_equals( exp = `Queue pick` act = lab->pick_label ).
+    lab->scanner_event( `QUEUE_PICK` ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( lab->waiting ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `1 picks wait on this device.` act = lab->phase ).
+    lab->scanner_event( `QUEUE_OTHER` ).
+    cl_abap_unit_assert=>assert_equals( exp = 118 act = lab->plant-stock msg = `The competing pick posts at once` ).
+    " back online: the queue is posted - but the stock moved
+    lab->scanner_event( `NET_TOGGLE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Conflict. Review stock before retrying.` act = lab->notice ).
+    cl_abap_unit_assert=>assert_equals( exp = `Conflict. Stock changed after the pick was queued.` act = lab->phase ).
+    lab->scanner_event( `QUEUE_REBASE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Queue synchronized.` act = lab->notice ).
+    cl_abap_unit_assert=>assert_equals( exp = `All picks synchronized.` act = lab->phase ).
+    cl_abap_unit_assert=>assert_equals( exp = 116 act = lab->plant-stock ).
+    " the browser reports a lost connection
+    lab->net = `offline`.
+    lab->scanner_event( `NET_CHANGE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Offline` act = lab->figures[ 1 ]-col2 ).
+    lab->scanner_event( `QUEUE_PICK` ).
+    lab->scanner_event( `QUEUE_DROP` ).
+    cl_abap_unit_assert=>assert_initial( lab->waiting ).
+  ENDMETHOD.
+
+  METHOD order_lock.
+    zcerp_cl_99_lab=>operator = `ANNA`.
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>owner( ) ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>claim( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ANNA` act = zcerp_cl_99_lab=>owner( ) ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>refuse( `PICK` ) ).
+    zcerp_cl_99_lab=>operator = `BEN`.
+    cl_abap_unit_assert=>assert_equals( exp = `Already claimed by the other operator.` act = zcerp_cl_99_lab=>claim( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Only the owner can release.` act = zcerp_cl_99_lab=>release( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Another operator owns this order. Ask them to release it.` act = zcerp_cl_99_lab=>refuse( `PICK` ) ).
+    " the lock ends by itself
+    zcerp_cl_99_lab=>lock_until = zabaputil_cl_util_util_context=>time_subtract_seconds(
+        time = zabaputil_cl_util_util_context=>time_get_timestampl( ) seconds = 1 ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>owner( ) ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>claim( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `BEN` act = zcerp_cl_99_lab=>owner( ) ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>release( ) ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>owner( ) ).
+    CLEAR zcerp_cl_99_lab=>operator.
+  ENDMETHOD.
+
+  METHOD shared_order.
+    zcerp_cl_99_lab=>operator = `ANNA`.
+    lab->tab = `TEAM`.
+    lab->team_event( `TEAM_PICK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Claim the order in this tab first.` act = lab->notice ).
+    cl_abap_unit_assert=>assert_initial( lab->plant-picked ).
+    lab->team_event( `TEAM_CLAIM` ).
+    cl_abap_unit_assert=>assert_equals( exp = `ANNA` act = lab->figures[ 2 ]-col2 ).
+    lab->team_event( `TEAM_PICK` ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = lab->plant-picked ).
+    cl_abap_unit_assert=>assert_equals( exp = `PICK` act = lab->ledger[ 1 ]-action ).
+    cl_abap_unit_assert=>assert_equals( exp = `ANNA` act = lab->ledger[ 1 ]-operator ).
+    lab->team_event( `TEAM_FREE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Unclaimed` act = lab->figures[ 2 ]-col2 ).
+    CLEAR zcerp_cl_99_lab=>operator.
+  ENDMETHOD.
+
+  METHOD assistant.
+    lab->tab = `COPILOT`.
+    lab->question = `How much stock is left?`.
+    lab->copilot_ask( ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `W100 has 120 available*` act = lab->answer ).
+    cl_abap_unit_assert=>assert_initial( lab->proposal ).
+    lab->question = `Dance`.
+    lab->copilot_ask( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Choose a supported prompt. No changes were made.` act = lab->answer ).
+    " a posting is only a preview until it is confirmed
+    lab->question = `Pick 2`.
+    lab->copilot_ask( ).
+    cl_abap_unit_assert=>assert_equals( exp = `PICK` act = lab->proposal ).
+    cl_abap_unit_assert=>assert_equals( exp = `Preview / PICK / 120 to 118 units / W100` act = lab->answer ).
+    cl_abap_unit_assert=>assert_equals( exp = 120 act = lab->plant-stock ).
+    lab->copilot_event( `COPILOT_CONFIRM` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Confirmed / PICK / Stock 118` act = lab->answer ).
+    cl_abap_unit_assert=>assert_initial( lab->proposal ).
+    " the preview is void once the warehouse moved on
+    lab->question = `Block A12`.
+    lab->copilot_ask( ).
+    zcerp_cl_99_lab=>record( `STEP` ).
+    lab->copilot_event( `COPILOT_CONFIRM` ).
+    cl_abap_unit_assert=>assert_equals( exp = `The warehouse changed. Preview the action again.` act = lab->answer ).
+    cl_abap_unit_assert=>assert_false( lab->plant-blocked ).
+    lab->copilot_ask( ).
+    lab->copilot_event( `COPILOT_CANCEL` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Cancelled.` act = lab->answer ).
+    lab->copilot_event( `COPILOT_CONFIRM` ).
+    cl_abap_unit_assert=>assert_false( lab->plant-blocked ).
+    " a balanced trailer for the open units
+    lab->question = `Optimize truck loading`.
+    lab->copilot_ask( ).
+    cl_abap_unit_assert=>assert_equals( exp = `LOAD` act = lab->proposal ).
+    cl_abap_unit_assert=>assert_equals( exp = 12 act = lines( lab->suggested ) ).
+    lab->copilot_event( `COPILOT_CONFIRM` ).
+    cl_abap_unit_assert=>assert_equals( exp = 12 act = lab->plant-loaded ).
+    cl_abap_unit_assert=>assert_equals( exp = 12 act = lines( zcerp_cl_99_lab=>cargo ) ).
+    lab->question = `Why has my order not shipped?`.
+    lab->copilot_ask( ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `Order W100 / 12 open. *` act = lab->answer ).
+  ENDMETHOD.
+
+  METHOD bi_studio.
+    DATA(session) = z2ui5_cl_ui5_test=>start( NEW zcerp_cl_99_lab( ) ).
+    session->event( `BI` ).
+    DATA(app) = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( app->boards ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `units by action` act = app->boards[ 1 ]-title ).
+    session->set_model( path = `/GROUP_BY` val = `port` ).
+    session->set_model( path = `/METRIC` val = `events` ).
+    session->event( `BI_ADD` ).
+    app = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `events by port` act = app->boards[ 2 ]-title ).
+    session->event( `STEP` ).
+    app = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `Hamburg / *` act = app->boards[ 2 ]-bars[ 1 ]-label ).
+    cl_abap_unit_assert=>assert_equals( exp = `STEP` act = app->ledger[ 1 ]-action ).
+    session->event( val = `BI_REMOVE` t_arg = VALUE #( ( `1` ) ) ).
+    app = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = lines( app->boards ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `events by port` act = app->boards[ 1 ]-title ).
   ENDMETHOD.
 
   METHOD control_tower.

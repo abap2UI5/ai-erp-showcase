@@ -1,11 +1,9 @@
-import {VOICE} from "./voice.mjs";
 import {CHALLENGES} from "./challenges.mjs";
 import {mountProgress} from "./journey.mjs";
-import * as office from "./office.mjs";
 import {style,link} from "./ui.mjs";
 import {connect,state,esc} from "./store.mjs";
 
-const stations={VOICE,CHALLENGES,...office};
+const stations={CHALLENGES};
 const routes={
   PP:["TWIN","Digital twin"],PM:["HEALTH","Machine health"],SD:["GLOBE","Global control tower"],
   QM:["VISION","Visual inspection"],CO:["BI","BI studio"],WM:["LAYOUT","Floor plan"],
