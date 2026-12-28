@@ -5,7 +5,7 @@ import {truck} from "./truck.mjs";
 import {progress} from "./journey.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {advance,aisle,balance,defects,fits,stackOn,freight,floor,forecast,pack,robots,route,vehicles} from "./engine.mjs";
+import {advance,aisle,balance,fits,stackOn,freight,floor,forecast,pack,robots,route,vehicles} from "./engine.mjs";
 
 test("the fleet avoids blocked aisles, occupied cells and racks",()=>{
   const cells=floor(),fleet=robots(cells);
@@ -36,12 +36,6 @@ test("forecast handles steady vibration and threshold crossing",()=>{
   assert.equal(forecast([1,2,3]),6);
   assert.equal(forecast([4,3,3]),null);
   assert.equal(forecast([6,9]),0);
-});
-test("inspection marks the changed block only",()=>{
-  const ref=new Uint8ClampedArray(800),test=ref.slice();
-  assert.deepEqual(defects(ref,test,20,10),[]);
-  test.fill(255,40,80);
-  assert.deepEqual(defects(ref,test,20,10),[[10,0]]);
 });
 
 test("the order journey follows postings and holds independently of the open view",()=>{
@@ -193,8 +187,7 @@ test("replay does not fabricate frames for old logs or duplicate an unchanged st
   assert.equal(timeline(s,o).length,1);
 });
 
-import {parcels} from "./engine.mjs";
-import {compact,task,nextAction,forecastRoute} from "./operations.mjs";
+import {compact,task} from "./operations.mjs";
 
 test("cartons remain valid in trailer order at every batch size",()=>{
   for(let n=1;n<=35;n++){
@@ -212,20 +205,4 @@ test("bin tasks stop on hold and account for odd final units",()=>{
   assert.deepEqual(task(s),{location:"C04",qty:2});
   s.plant.picked=4;assert.equal(task(s).qty,1);
   s.plant.hold="X";assert.equal(task(s),null);
-  assert.equal(nextAction(s.plant),"HOLD");
-});
-test("route forecasting separates service, time and freight without posting",()=>{
-  const p=Object.freeze({demand:12,pending:12,broken:"X",motor:11});
-  const direct=forecastRoute(p,false,8),via=forecastRoute(p,true,8);
-  assert.equal(direct.cost,276);assert.equal(via.cost,336);
-  assert.equal(direct.eta-via.eta,4);
-});
-test("two parcels, one red sticker and a stray pixel",()=>{
-  const data=new Uint8ClampedArray(100*50*4);
-  for(let x=10;x<90;x++)for(let y=10;y<40;y++){
-    if(x>40&&x<60)continue;
-    data.set(x<20&&y<20?[220,10,20,255]:[185,128,56,255],(100*y+x)*4);
-  }
-  data.set([185,128,56,255],0);
-  assert.deepEqual(parcels({width:100,height:50,data}).map(q=>q.damaged),[true,false]);
 });

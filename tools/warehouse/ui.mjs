@@ -9,23 +9,6 @@ export const canvas=(id,desc,kind="")=>`<canvas aria-label="${desc}" id="${id}" 
 export const metrics=items=>`<div class="metrics">${items.map(([a,b])=>`<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join("")}</div>`;
 export const link=(code,title)=>`<a href="${esc(stationUrl(code))}" target="_blank" rel="noopener">${esc(title)} ↗</a>`;
 export const table=(headers,rows)=>`<div class="table"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-export function orbit(ui,el,draw,angle=-.42){
-  let x;
-  const render=()=>draw(angle);
-  el.onpointerdown=e=>{x=e.clientX;el.setPointerCapture(e.pointerId);};
-  el.onpointermove=e=>{if(x!=null){angle+=(e.clientX-x)*.009;x=e.clientX;render();}};
-  el.onpointerup=el.onpointercancel=()=>{x=null;};
-  el.tabIndex=0;
-  el.onkeydown=e=>{if(["ArrowLeft","ArrowRight"].includes(e.key)){angle+=e.key==="ArrowRight"?.25:-.25;render();e.preventDefault();}};
-  render();return render;
-}
-export function printSheet(title,content){
-  const w=window.open("","_blank");
-  if(!w)return "Allow the print window to save a PDF.";
-  w.opener=null;
-  w.document.write(`<!doctype html><title>${esc(title)}</title><style>body{font:14px system-ui;color:#123456}table{width:100%;border-collapse:collapse}td,th{padding:5px;text-align:left;border-bottom:1px solid #ccc}img{width:100%}.metrics{display:flex;gap:24px}b{display:block}</style><h1>${esc(title)}</h1>${content}<p>W100 · Simulated data · For demonstration only</p>`);
-  w.onload=()=>w.print();w.document.close();
-}
 export const style=`
 :host{display:block;font:normal .94rem/1.45 var(--sapFontFamily,system-ui);color:var(--sapTextColor,#13273c);--line:var(--sapList_BorderColor,#dce5ed);--blue:var(--sapLinkColor,#0064d9);--paper:var(--sapGroup_ContentBackground,#fff);--soft:var(--sapBackgroundColor,#f4f7fa)}
 *{box-sizing:border-box}section,.metrics,.status{border:1px solid var(--line);border-radius:1rem;background:var(--paper);padding:1rem;margin:0 0 .85rem}

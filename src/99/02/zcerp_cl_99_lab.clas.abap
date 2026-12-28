@@ -1268,6 +1268,24 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           OR `VALIDATE` OR `ANALYZED` OR `SHEET` OR `PART` OR `LEAK`.
           RETURN.
       ENDCASE.
+    ELSE.
+      " back from another app: the shared order may have moved on
+      CASE tab.
+        WHEN `TWIN` OR `AUTO`.
+          factory_show( ).
+        WHEN `TRUCK` OR `PACK3D`.
+          dock_show( ).
+        WHEN `VISION` OR `COUNT`.
+          quality_show( ).
+        WHEN `WHATIF`.
+          whatif_show( ).
+        WHEN `FLEET`.
+          fleet_show( ).
+        WHEN `GLOBE`.
+          tower_show( ).
+        WHEN `BI`.
+          studio_show( ).
+      ENDCASE.
     ENDIF.
     refresh( ).
     display( ).
@@ -1573,14 +1591,14 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     tile( parent = group key = `VISION` title = `Visual quality inspection`
           detail = `Compare a part with its reference and put damaged stock on hold` icon = `sap-icon://quality-issue` ).
     group = zcerp_cl_99_showcase=>section( parent = box title = `Pick, pack and ship` lab = abap_true ).
-    tile( parent = group key = `AR` title = `Augmented reality warehouse`
-          detail = `Identify bins and overlay live warehouse data on a camera image` icon = `sap-icon://camera` ).
+    tile( parent = group key = `AR` title = `Rack scanner`
+          detail = `Locate a bin on the floor plan and read its stock` icon = `sap-icon://camera` ).
     tile( parent = group key = `FLEET` title = `Robot Fleet`
-          detail = `Dispatch 20 robots through the aisles you designed` icon = `sap-icon://shipping-status` ).
+          detail = `Dispatch six robots through the aisles you designed` icon = `sap-icon://shipping-status` ).
     tile( parent = group key = `TRUCK` title = `3D truck loading`
           detail = `Fit freight, balance axle loads and dispatch a truck` icon = `sap-icon://shipping-status` ).
     tile( parent = group key = `GLOBE` title = `Global control tower`
-          detail = `Trace port closures and freight routes around the globe` icon = `sap-icon://world` ).
+          detail = `Trace port closures and freight routes on the world map` icon = `sap-icon://world` ).
     group = zcerp_cl_99_showcase=>section( parent = box title = `Coordinate the shift` lab = abap_true ).
     tile( parent = group key = `BI` title = `Interactive BI studio`
           detail = `Group warehouse activity and build a dashboard` icon = `sap-icon://bar-chart` ).
@@ -2267,6 +2285,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       aisle_label = COND #( WHEN plant-blocked = abap_true THEN `Open A12` ELSE `Block A12` ).
       phase = COND #( WHEN plant-repair > 0 THEN |Line under repair / { plant-repair } h left|
                       WHEN plant-broken = abap_true THEN `Line stopped / service needed`
+                      WHEN plant-hold = abap_true THEN `Quality hold / picking and loading wait for the lot`
                       WHEN plant-blocked = abap_true THEN `Aisle A12 blocked / the robots wait`
                       ELSE `Line running` ).
     ENDIF.
