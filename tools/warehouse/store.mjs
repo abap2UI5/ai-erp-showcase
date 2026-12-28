@@ -27,6 +27,34 @@ function applyPlant(p) {
   if(switched){lab.history.clear();lab.history.appendInitial().set(lab.plant);lab.cursor.set(1);}
   last=JSON.stringify(readPlant());
 }
+// The loading bay is ABAP. The staged cargo, its vehicle and the last truck
+// that left are class data of the lab. The store keeps them across reloads
+// and tabs, in the shape the order replay reads.
+let desk;
+const pallet=row=>{
+  const v=row.get(),id=k=>Number(k.slice(1));
+  return {id:id(v.key.get()),x:v.x.get(),y:v.y.get(),w:v.width.get(),h:v.depth.get(),z:Number(v.height.get()),kg:Number(v.weight.get()),on:v.on.get()?id(v.on.get()):null};
+};
+function fill(table,items){
+  table.clear();
+  for(const p of items||[]){
+    if(!p)continue;
+    const v=table.appendInitial().get();
+    v.key.set("P"+p.id);v.x.set(p.x);v.y.set(p.y);v.width.set(p.w);v.depth.set(p.h);v.height.set(p.z);v.weight.set(p.kg);
+    v.on.set(p.on?"P"+p.on:"");v.loaded.set("X");v.title.set("P"+p.id);v.text.set(p.kg+" kg");
+  }
+}
+function readDesk(){
+  const sent=lab.shipment.get();
+  return {vehicle:lab.vehicle.get()||"Trailer",cargo:lab.cargo.array().map(pallet),
+    shipment:sent.vehicle.get()?{items:sent.cargo.array().map(pallet),vehicle:sent.vehicle.get(),via:sent.via.get(),hour:sent.hour.get()}:null};
+}
+function applyDesk(s){
+  const sent=lab.shipment.get();
+  lab.vehicle.set(s.vehicle);fill(lab.cargo,s.cargo);
+  sent.vehicle.set(s.shipment?.vehicle||"");sent.via.set(s.shipment?.via||"");sent.hour.set(s.shipment?.hour||0);fill(sent.cargo,s.shipment?.items);
+  desk=JSON.stringify(readDesk());
+}
 // Inventory, the clock, equipment and the cost ledger belong to the warehouse.
 const individual="sequence buyer po_ref lead_days order_cost net_value sales production delivery lot last_doc configured demand ordered pending motor hold inspected tracked reviewed picked loaded packed sku".split(" ");
 const attachments=["product","cargo","vehicle","shipment","queued","lock","completed"];
@@ -136,8 +164,8 @@ export const post=(command,amount,update)=>modify(command,async s=>{
   return msg;
 });
 async function changed(){
-  const p=readPlant();
-  if(!documents.pending()&&JSON.stringify(p)===last)return;
+  const p=readPlant(),staged=JSON.stringify(readDesk());
+  if(!documents.pending()&&JSON.stringify(p)===last&&staged===desk)return;
   last=JSON.stringify(p);
   {
     let s=structuredClone(state());
@@ -154,6 +182,8 @@ async function changed(){
     }
     if(p.shipped<before.shipped||s.shipment?.hour>p.step)s.shipment=null;
     s.plant=p;
+    // A load staged or dispatched in ABAP replaces what the store derived.
+    if(staged!==desk){Object.assign(s,JSON.parse(staged));desk=staged;}
     const areas=await documents.flush(s);
     const label=document.querySelector(".erpWorkHead .erpTitle")?.innerText;
     const event=areas&&before.activity===p.activity&&p.step===before.step?(label||areas)+" · "+areas:p.activity;
@@ -166,6 +196,7 @@ export function connect(){
   memory=fromDisk || fresh({...readPlant(),generation:1,stock:120,demand:12,sku:"P-100",activity:"Shift start"});
   // A new tab has no ABAP event history yet. Its first visit seeds the history.
   applyPlant(memory.plant);
+  applyDesk(memory);
   documents=business(key);
   function sync(){
     const s=state();
@@ -181,6 +212,7 @@ export function connect(){
     return locked(async()=>{
       const s=state();
       applyPlant(s.plant);
+      applyDesk(s);
       await documents.prepare(s);
       const response=await send.call(this,input,opts);
       await changed();
