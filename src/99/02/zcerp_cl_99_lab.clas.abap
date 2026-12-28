@@ -98,6 +98,12 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
         arrival TYPE string,
         cost TYPE string,
       END OF ty_scenario,
+      BEGIN OF ty_robot_row,
+        robot TYPE string,
+        job TYPE string,
+        cell TYPE string,
+        battery TYPE string,
+      END OF ty_robot_row,
       BEGIN OF ty_pallet,
         pallet TYPE string,
         weight TYPE string,
@@ -107,6 +113,8 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
       END OF ty_pallet.
     TYPES ty_vehicles TYPE STANDARD TABLE OF ty_vehicle WITH EMPTY KEY.
     TYPES ty_bill TYPE STANDARD TABLE OF ty_bill_row WITH EMPTY KEY.
+    TYPES ty_measure TYPE p LENGTH 7 DECIMALS 2.
+    TYPES ty_readings TYPE STANDARD TABLE OF ty_measure WITH EMPTY KEY.
     TYPES:
       BEGIN OF ty_quote,
         valid TYPE abap_bool,
@@ -189,6 +197,21 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     DATA housing TYPE string.
     DATA units TYPE i.
     DATA bill TYPE ty_bill.
+    "! Warehouse floor: the cells, the hall around them, robots and their ways
+    DATA plan TYPE z2ui5_cl_cci_floor_plan=>ty_t_item.
+    DATA outline TYPE z2ui5_cl_cci_floor_plan=>ty_t_area.
+    DATA movers TYPE z2ui5_cl_cci_floor_plan=>ty_t_marker.
+    DATA ways TYPE z2ui5_cl_cci_floor_plan=>ty_t_line.
+    DATA located TYPE string.
+    DATA brush TYPE string.
+    DATA bin_code TYPE string.
+    DATA crew TYPE STANDARD TABLE OF ty_robot_row WITH EMPTY KEY.
+    DATA speed_label TYPE string.
+    "! Condition monitoring and the control tower
+    DATA rate TYPE ty_measure.
+    DATA vibration TYPE z2ui5_cl_cci_chartjs=>ty_chart.
+    DATA port_label TYPE string.
+    DATA dispatch_note TYPE string.
     "! Quality stations: the picture, its reference and what the control found in it
     DATA picture TYPE string.
     DATA master TYPE string.
@@ -200,6 +223,29 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     CLASS-DATA shipment TYPE ty_shipment.
     "! The pump of the active order
     CLASS-DATA product TYPE ty_product.
+    "! The floor of W100, 24 by 14 cells in rows: R rack, D door, C charger, . free
+    CLASS-DATA layout TYPE string.
+    "! Bearing vibration in mm/s, one reading an hour, and its hourly increase
+    CLASS-DATA sensor TYPE ty_readings.
+    CLASS-DATA drift TYPE ty_measure.
+    CONSTANTS floor_width TYPE i VALUE 24.
+    CONSTANTS floor_depth TYPE i VALUE 14.
+    "! The crossing every robot shares: cell 12 of row G
+    CONSTANTS crossing TYPE i VALUE 155.
+    CLASS-METHODS layout_default RETURNING VALUE(result) TYPE string.
+    "! The name of a cell counted from 0: row letter and column, C04
+    CLASS-METHODS bin_name IMPORTING index TYPE i RETURNING VALUE(result) TYPE string.
+    "! The cell a name stands for, counted from 0 - or -1
+    CLASS-METHODS bin_index IMPORTING name TYPE string RETURNING VALUE(result) TYPE i.
+    "! Why a layout cannot be used - or nothing
+    CLASS-METHODS layout_refusal IMPORTING cells TYPE string RETURNING VALUE(result) TYPE string.
+    "! The cells as boxes of a floor plan; every: the free cells too
+    CLASS-METHODS floor_items IMPORTING cells TYPE string every TYPE abap_bool DEFAULT abap_false
+                              RETURNING VALUE(result) TYPE z2ui5_cl_cci_floor_plan=>ty_t_item.
+    "! Hours until the vibration reaches 9 mm/s: 0 reached, -1 stable
+    CLASS-METHODS due IMPORTING readings TYPE ty_readings RETURNING VALUE(result) TYPE i.
+    "! One hour of the sensor: the next reading, and a leak at 9 mm/s
+    CLASS-METHODS measure IMPORTING rate TYPE ty_measure.
     "! The next posting an order needs - or why the line waits
     CLASS-METHODS next_action RETURNING VALUE(result) TYPE string.
     "! Arrival and cost of the open units over Hamburg or Rotterdam
@@ -274,6 +320,47 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     METHODS panel IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder title TYPE string
                   RETURNING VALUE(result) TYPE REF TO z2ui5_cl_ui5_view_builder.
     TYPES ty_number TYPE z2ui5_cl_cci_scene_3d=>ty_number.
+    TYPES:
+      BEGIN OF ty_robot,
+        id TYPE i,
+        x TYPE z2ui5_cl_cci_floor_plan=>ty_number,
+        y TYPE z2ui5_cl_cci_floor_plan=>ty_number,
+        job TYPE string,
+        battery TYPE ty_measure,
+        trips TYPE i,
+        way TYPE z2ui5_cl_cci_floor_plan=>ty_t_point,
+        length TYPE z2ui5_cl_cci_floor_plan=>ty_number,
+        done TYPE z2ui5_cl_cci_floor_plan=>ty_number,
+      END OF ty_robot.
+    DATA fleet TYPE STANDARD TABLE OF ty_robot WITH EMPTY KEY.
+    DATA backlog TYPE i.
+    DATA pace TYPE i.
+    DATA sketch TYPE string.
+    DATA undo TYPE string_table.
+    METHODS floor_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS layout_open.
+    METHODS layout_show.
+    METHODS layout_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS layout_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS fleet_open.
+    METHODS fleet_show.
+    METHODS fleet_tick.
+    METHODS fleet_goal IMPORTING robot TYPE ty_robot RETURNING VALUE(result) TYPE z2ui5_cl_cci_floor_plan=>ty_s_point.
+    METHODS along IMPORTING way TYPE z2ui5_cl_cci_floor_plan=>ty_t_point distance TYPE z2ui5_cl_cci_floor_plan=>ty_number
+                  RETURNING VALUE(result) TYPE z2ui5_cl_cci_floor_plan=>ty_s_point.
+    METHODS fleet_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS fleet_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS rack_open.
+    METHODS rack_show.
+    METHODS rack_find IMPORTING name TYPE string.
+    METHODS rack_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS rack_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS health_show.
+    METHODS health_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS health_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS tower_show.
+    METHODS tower_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS tower_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA exploded TYPE abap_bool.
     METHODS factory_show.
     METHODS factory_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
@@ -311,6 +398,9 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
            order_summary, cells, entities, validation, valid, entry, speech_id, spoken, tour_id.
     IF resume = abap_false OR plant-generation = 0.
       CLEAR: history, orders, events, next_order, cargo, vehicle, shipment, product.
+      layout = layout_default( ).
+      sensor = VALUE #( ( '2.1' ) ( '2.4' ) ( '2.3' ) ( '2.6' ) ( '2.7' ) ( '2.8' ) ).
+      drift = '0.35'.
       plant = VALUE #( stock = 120 demand = 12 sku = `P-100` generation = plant-generation + 1 activity = `Shift start` ).
     ENDIF.
     IF zcerp_cl_99_app_source=>shared = abap_true.
@@ -783,6 +873,24 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           whatif_show( ).
         ELSEIF tab = `CONFIG`.
           config_open( ).
+        ELSEIF tab = `LAYOUT` OR tab = `FLEET` OR tab = `AR` OR tab = `HEALTH` OR tab = `GLOBE`.
+          CLEAR notice.
+          IF layout IS INITIAL.
+            layout = layout_default( ).
+          ENDIF.
+          CASE tab.
+            WHEN `LAYOUT`.
+              layout_open( ).
+            WHEN `FLEET`.
+              fleet_open( ).
+            WHEN `AR`.
+              rack_open( ).
+            WHEN `HEALTH`.
+              rate = drift.
+              health_show( ).
+            WHEN `GLOBE`.
+              tower_show( ).
+          ENDCASE.
         ENDIF.
         IF tab = `VOICE`.
           speak( SWITCH #( voice_step WHEN 0 THEN `Go to A twelve. Say A twelve.`
@@ -1225,8 +1333,19 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       ui->view_display( view->stringify( ) ).
       RETURN.
     ENDIF.
-    IF tab = `TRUCK` OR tab = `PACK3D` OR tab = `VISION` OR tab = `COUNT` OR tab = `AUTO` OR tab = `WHATIF` OR tab = `CONFIG`.
+    IF tab = `TRUCK` OR tab = `PACK3D` OR tab = `VISION` OR tab = `COUNT` OR tab = `AUTO` OR tab = `WHATIF` OR tab = `CONFIG`
+        OR tab = `LAYOUT` OR tab = `FLEET` OR tab = `AR` OR tab = `HEALTH` OR tab = `GLOBE`.
       CASE tab.
+        WHEN `LAYOUT`.
+          layout_view( box ).
+        WHEN `FLEET`.
+          fleet_view( box ).
+        WHEN `AR`.
+          rack_view( box ).
+        WHEN `HEALTH`.
+          health_view( box ).
+        WHEN `GLOBE`.
+          tower_view( box ).
         WHEN `TRUCK` OR `PACK3D`.
           dock_view( box ).
         WHEN `VISION` OR `COUNT`.
@@ -1241,9 +1360,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       ui->view_display( view->stringify( ) ).
       RETURN.
     ENDIF.
-    IF tab = `LAYOUT` OR tab = `FLEET` OR tab = `GLOBE` OR tab = `AR`
-        OR tab = `VOICE`
-        OR tab = `HEALTH` OR tab = `BI` OR tab = `OFFLINE` OR tab = `TEAM` OR tab = `COPILOT`.
+    IF tab = `VOICE` OR tab = `BI` OR tab = `OFFLINE` OR tab = `TEAM` OR tab = `COPILOT`.
       box->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="whMount" data-station="{ tab }"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene={ tab }" target="_blank" rel="noopener">Open interactive browser station</a></div>| ).
       ui->view_display( view->stringify( ) ).
@@ -1564,6 +1681,8 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         result = whatif_event( key ).
       WHEN `CONFIG`.
         result = config_event( key ).
+      WHEN `LAYOUT` OR `FLEET` OR `AR` OR `HEALTH` OR `GLOBE`.
+        result = floor_event( key ).
     ENDCASE.
   ENDMETHOD.
 
@@ -2257,6 +2376,643 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
     text_line( parent = model val = `Drag to rotate, scroll to zoom. Select a part to read what it is.` ).
     table( parent = panel( parent = box title = `Bill of materials` ) rows = ui->_bind( bill )
            headers = VALUE #( ( `Part` ) ( `Quantity` ) ( `EUR / unit` ) ) fields = VALUE #( ( `PART` ) ( `QUANTITY` ) ( `PRICE` ) ) ).
+  ENDMETHOD.
+
+  METHOD layout_default.
+    DO floor_depth TIMES.
+      DATA(y) = sy-index - 1.
+      DATA(port) = xsdbool( y = 2 OR y = 6 OR y = 10 ).
+      DATA(shelf) = xsdbool( y BETWEEN 2 AND 5 OR y BETWEEN 8 AND 11 ).
+      DO floor_width TIMES.
+        DATA(x) = sy-index - 1.
+        result = result && COND string( WHEN x = 0 AND port = abap_true THEN `C`
+                                        WHEN x = floor_width - 1 AND port = abap_true THEN `D`
+                                        WHEN shelf = abap_true AND x MOD 3 = 0 AND x BETWEEN 3 AND 18 THEN `R`
+                                        ELSE `.` ).
+      ENDDO.
+    ENDDO.
+  ENDMETHOD.
+
+  METHOD bin_name.
+    DATA(column) = index MOD floor_width + 1.
+    result = |{ substring( val = sy-abcde off = index DIV floor_width len = 1 ) }{ column WIDTH = 2 ALIGN = RIGHT PAD = '0' }|.
+  ENDMETHOD.
+
+  METHOD bin_index.
+    result = -1.
+    DATA(code) = to_upper( condense( name ) ).
+    IF strlen( code ) <> 3 OR code+1(2) CN `0123456789`.
+      RETURN.
+    ENDIF.
+    DATA(row) = find( val = sy-abcde sub = code(1) ).
+    DATA(column) = CONV i( code+1(2) ).
+    IF row BETWEEN 0 AND floor_depth - 1 AND column BETWEEN 1 AND floor_width.
+      result = row * floor_width + column - 1.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD layout_refusal.
+    IF find( val = cells sub = `R` ) < 0 OR find( val = cells sub = `D` ) < 0 OR find( val = cells sub = `C` ) < 0
+        OR count( val = cells sub = `.` ) < 20.
+      result = `Keep racks, a door, a charging point and 20 free cells.`.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD floor_items.
+    DO strlen( cells ) TIMES.
+      DATA(at) = sy-index - 1.
+      DATA(kind) = substring( val = cells off = at len = 1 ).
+      IF kind = `.` AND every = abap_false.
+        CONTINUE.
+      ENDIF.
+      DATA(name) = bin_name( at ).
+      INSERT VALUE #( key = name x = at MOD floor_width y = at DIV floor_width width = 1 height = 1
+                      fill = COND #( WHEN kind = `.` THEN 0 ELSE 1 )
+                      color = SWITCH #( kind WHEN `R` THEN `#354a5f` WHEN `D` THEN `#00b6a8` WHEN `C` THEN `#7e57c2` ELSE `#ffffff` )
+                      title = SWITCH #( kind WHEN `R` THEN name WHEN `D` THEN `Door` WHEN `C` THEN `Charger` )
+                      text = SWITCH #( kind WHEN `R` THEN `Rack / 3 levels` WHEN `.` THEN `` ELSE name ) ) INTO TABLE result.
+    ENDDO.
+  ENDMETHOD.
+
+  METHOD due.
+    DATA above TYPE f.
+    DATA below TYPE f.
+    DATA(count) = nmin( val1 = 12 val2 = lines( readings ) ).
+    result = -1.
+    IF count = 0.
+      RETURN.
+    ENDIF.
+    DATA(latest) = readings[ lines( readings ) ].
+    IF latest >= 9.
+      result = 0.
+      RETURN.
+    ENDIF.
+    DATA(first) = lines( readings ) - count + 1.
+    DATA(middle) = CONV f( count - 1 ) / 2.
+    LOOP AT readings INTO DATA(reading) FROM first.
+      DATA(offset) = CONV f( sy-tabix - first ) - middle.
+      above = above + offset * reading.
+      below = below + offset * offset.
+    ENDLOOP.
+    IF below <= 0.
+      RETURN.
+    ENDIF.
+    DATA(slope) = above / below.
+    IF slope > CONV f( '0.005' ).
+      result = ceil( ( 9 - latest ) / slope ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD measure.
+    DATA(count) = lines( sensor ).
+    DATA(latest) = COND ty_measure( WHEN count > 0 THEN sensor[ count ] ELSE 2 ).
+    " a little noise on the trend, the same in every run
+    DATA(next) = CONV ty_measure( latest + rate + ( count MOD 5 - 2 ) * '0.03' ).
+    next = nmax( val1 = 0 val2 = nmin( val1 = 14 val2 = next ) ).
+    INSERT next INTO TABLE sensor.
+    IF lines( sensor ) > 36.
+      DELETE sensor INDEX 1.
+    ENDIF.
+    drift = rate.
+    record( `STEP` ).
+    IF next >= 9.
+      record( `LEAK` ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD floor_event.
+    result = SWITCH #( tab WHEN `LAYOUT` THEN layout_event( key )
+                           WHEN `FLEET` THEN fleet_event( key )
+                           WHEN `AR` THEN rack_event( key )
+                           WHEN `HEALTH` THEN health_event( key )
+                           WHEN `GLOBE` THEN tower_event( key ) ).
+  ENDMETHOD.
+
+  METHOD layout_open.
+    sketch = layout.
+    brush = `R`.
+    CLEAR: undo, located.
+    outline = VALUE #( ( key = `W100` width = floor_width height = floor_depth title = `W100` ) ).
+    layout_show( ).
+  ENDMETHOD.
+
+  METHOD layout_show.
+    plan = floor_items( cells = sketch every = abap_true ).
+    DATA(shared) = bin_name( crossing ).
+    LOOP AT plan ASSIGNING FIELD-SYMBOL(<cell>) WHERE key = shared.
+      <cell>-blocked = abap_true.
+      <cell>-title = `A12`.
+    ENDLOOP.
+    CLEAR: trace, parts.
+    DO strlen( sketch ) TIMES.
+      DATA(at) = sy-index - 1.
+      DATA(kind) = substring( val = sketch off = at len = 1 ).
+      DATA(x) = at MOD floor_width.
+      DATA(y) = at DIV floor_width.
+      CASE kind.
+        WHEN `R`.
+          DO 3 TIMES.
+            INSERT VALUE #( col1 = |{ bin_name( at ) }-{ sy-index }| col2 = |{ sy-index }| ) INTO TABLE trace.
+          ENDDO.
+          INSERT VALUE #( key = bin_name( at ) x = x + '0.1' y = y + '0.1' width = '0.8' depth = '0.8' height = 3 color = `#354a5f`
+                          title = bin_name( at ) text = `Rack / 3 levels` ) INTO TABLE parts.
+        WHEN `D`.
+          INSERT VALUE #( key = bin_name( at ) x = x y = y width = 1 depth = 1 height = '2.4' opacity = '0.5' color = `#00b6a8`
+                          title = `Door` ) INTO TABLE parts.
+        WHEN `C`.
+          INSERT VALUE #( key = bin_name( at ) shape = `cylinder` x = x + '0.2' y = y + '0.2' width = '0.6' depth = '0.6' height = '1.2'
+                          color = `#7e57c2` title = `Charger` ) INTO TABLE parts.
+      ENDCASE.
+    ENDDO.
+    figures = VALUE #( ( col1 = `Position` col2 = COND #( WHEN located IS INITIAL THEN `-` ELSE located ) )
+                       ( col1 = `Locations` col2 = |{ lines( trace ) }| )
+                       ( col1 = `Doors` col2 = |{ count( val = sketch sub = `D` ) }| )
+                       ( col1 = `Free cells` col2 = |{ count( val = sketch sub = `.` ) }| ) ).
+  ENDMETHOD.
+
+  METHOD layout_event.
+    result = abap_true.
+    CLEAR notice.
+    CASE key.
+      WHEN `LAYOUT_CELL`.
+        located = ui->get_event_arg( ).
+        DATA(at) = bin_index( located ).
+        IF at = crossing.
+          notice = `A12 is reserved for the shared crossing.`.
+        ELSEIF at >= 0.
+          INSERT sketch INTO TABLE undo.
+          sketch = replace( val = sketch off = at len = 1 with = brush ).
+        ENDIF.
+      WHEN `LAYOUT_UNDO`.
+        IF undo IS NOT INITIAL.
+          sketch = undo[ lines( undo ) ].
+          DELETE undo INDEX lines( undo ).
+        ENDIF.
+      WHEN `LAYOUT_DEFAULT`.
+        INSERT sketch INTO TABLE undo.
+        sketch = layout_default( ).
+      WHEN `LAYOUT_SAVE`.
+        DATA(refusal) = layout_refusal( sketch ).
+        IF refusal IS INITIAL.
+          layout = sketch.
+          checkpoint( `LAYOUT` ).
+          refusal = `Saved. The fleet and the rack scanner now use these bins.`.
+        ENDIF.
+        notice = refusal.
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    layout_show( ).
+  ENDMETHOD.
+
+  METHOD layout_view.
+    feedback( box ).
+    DATA(desk) = panel( parent = box title = `W100 / Floor plan` ).
+    DATA(tools) = desk->ele( `SegmentedButton` )->a( n = `selectedKey` v = ui->_bind( brush ) )->a( n = `class` v = `sapUiTinyMarginBottom` )->ele( `items` ).
+    tools->tag( `SegmentedButtonItem` )->a( n = `key` v = `R` )->a( n = `text` v = `Rack` ).
+    tools->tag( `SegmentedButtonItem` )->a( n = `key` v = `D` )->a( n = `text` v = `Door` ).
+    tools->tag( `SegmentedButtonItem` )->a( n = `key` v = `C` )->a( n = `text` v = `Charger` ).
+    tools->tag( `SegmentedButtonItem` )->a( n = `key` v = `.` )->a( n = `text` v = `Erase` ).
+    z2ui5_cl_cci_floor_plan=>render( view = desk items = ui->_bind( plan ) areas = ui->_bind( outline )
+        selectionmode = z2ui5_cl_cci_floor_plan=>cs_selection_mode-none height = `26rem`
+        itempress = ui->_event( val = `LAYOUT_CELL` arg = `${$parameters>/key}` ) ).
+    text_line( parent = desk val = `Choose what to place, then select the cells. A12 stays free for the crossing.` ).
+    metrics( desk ).
+    DATA(bar) = row( desk ).
+    button( parent = bar key = `LAYOUT_SAVE` title = `Apply layout` primary = abap_true ).
+    button( parent = bar key = `LAYOUT_UNDO` title = `Undo` ).
+    button( parent = bar key = `LAYOUT_DEFAULT` title = `Default layout` ).
+    DATA(walk) = panel( parent = box title = `3D walkthrough` ).
+    z2ui5_cl_cci_scene_3d=>render( view = walk parts = ui->_bind( parts ) floorwidth = |{ floor_width }| floordepth = |{ floor_depth }|
+        azimuth = `-20` tilt = `35` title = `The layout in 3D` height = `420px` ).
+    text_line( parent = walk val = `Drag to orbit the new layout. Each rack has three storage levels.` ).
+    DATA(list) = panel( parent = box title = `Generated bins` )->ele( `ScrollContainer` )->a( n = `height` v = `16rem` )->a( n = `vertical` v = `true` ).
+    table( parent = list rows = ui->_bind( trace ) headers = VALUE #( ( `Bin` ) ( `Level` ) ) fields = VALUE #( ( `COL1` ) ( `COL2` ) ) ).
+  ENDMETHOD.
+
+  METHOD fleet_open.
+    CLEAR: fleet, backlog, running.
+    pace = 1.
+    outline = VALUE #( ( key = `W100` width = floor_width height = floor_depth title = `W100` ) ).
+    " six robots on free cells spread over the hall
+    DATA(at) = 25.
+    WHILE lines( fleet ) < 6 AND sy-index <= strlen( layout ).
+      IF substring( val = layout off = at len = 1 ) = `.` AND at <> crossing.
+        INSERT VALUE #( id = lines( fleet ) + 1 x = at MOD floor_width + '0.5' y = at DIV floor_width + '0.5'
+                        job = `Collect` battery = 100 - lines( fleet ) * 12 ) INTO TABLE fleet.
+      ENDIF.
+      at = ( at + 53 ) MOD strlen( layout ).
+    ENDWHILE.
+    fleet_show( ).
+  ENDMETHOD.
+
+  METHOD fleet_goal.
+    DATA(wanted) = SWITCH string( robot-job WHEN `Deliver` THEN `D` WHEN `Charge` THEN `C` ELSE `R` ).
+    DATA(total) = count( val = layout sub = wanted ).
+    IF total = 0.
+      RETURN.
+    ENDIF.
+    DATA(best) = 0.
+    DATA(hit) = 0.
+    " a rack by turns, the nearest door or charger
+    DATA(turn) = ( robot-id * 7 + robot-trips * 13 ) MOD total + 1.
+    DO strlen( layout ) TIMES.
+      DATA(at) = sy-index - 1.
+      IF substring( val = layout off = at len = 1 ) <> wanted.
+        CONTINUE.
+      ENDIF.
+      hit = hit + 1.
+      DATA(x) = at MOD floor_width.
+      DATA(y) = at DIV floor_width.
+      IF wanted = `R`.
+        IF hit < turn.
+          CONTINUE.
+        ENDIF.
+        " the robot stops beside the rack: the first free cell around it
+        DATA(sides) = VALUE string_table( ( |{ x - 1 },{ y }| ) ( |{ x + 1 },{ y }| ) ( |{ x },{ y - 1 }| ) ( |{ x },{ y + 1 }| ) ).
+        LOOP AT sides INTO DATA(side).
+          SPLIT side AT `,` INTO DATA(side_x) DATA(side_y).
+          DATA(stop_x) = CONV i( side_x ).
+          DATA(stop_y) = CONV i( side_y ).
+          DATA(stop) = stop_y * floor_width + stop_x.
+          IF stop_x BETWEEN 0 AND floor_width - 1 AND stop_y BETWEEN 0 AND floor_depth - 1 AND stop <> crossing
+              AND substring( val = layout off = stop len = 1 ) = `.`.
+            result = VALUE #( x = stop_x + '0.5' y = stop_y + '0.5' ).
+            RETURN.
+          ENDIF.
+        ENDLOOP.
+      ELSE.
+        DATA(far) = abs( x + '0.5' - robot-x ) + abs( y + '0.5' - robot-y ).
+        IF best = 0 OR far < best.
+          best = far + 1.
+          result = VALUE #( x = x + '0.5' y = y + '0.5' ).
+        ENDIF.
+      ENDIF.
+    ENDDO.
+  ENDMETHOD.
+
+  METHOD along.
+    DATA(left) = distance.
+    result = VALUE #( way[ 1 ] OPTIONAL ).
+    LOOP AT way INTO DATA(point) FROM 2.
+      DATA(from) = way[ sy-tabix - 1 ].
+      DATA(span) = CONV z2ui5_cl_cci_floor_plan=>ty_number( sqrt( ( point-x - from-x ) ** 2 + ( point-y - from-y ) ** 2 ) ).
+      IF span > 0 AND left <= span.
+        result = VALUE #( x = from-x + ( point-x - from-x ) * left / span y = from-y + ( point-y - from-y ) * left / span ).
+        RETURN.
+      ENDIF.
+      left = left - span.
+      result = point.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD fleet_tick.
+    " the racks stand in the way, and the crossing while it is blocked
+    DATA(walls) = floor_items( translate( val = layout from = `DC` to = `..` ) ).
+    IF plant-blocked = abap_true.
+      INSERT VALUE #( key = `A12` x = crossing MOD floor_width y = crossing DIV floor_width width = 1 height = 1 ) INTO TABLE walls.
+    ENDIF.
+    LOOP AT fleet ASSIGNING FIELD-SYMBOL(<robot>).
+      IF <robot>-way IS INITIAL.
+        DATA(goal) = fleet_goal( <robot> ).
+        IF goal IS INITIAL.
+          CONTINUE.
+        ENDIF.
+        DATA(route) = z2ui5_cl_cci_floor_route=>shortest( items = walls areas = outline cell = '0.5'
+            from_point = VALUE #( x = <robot>-x y = <robot>-y ) to_point = goal ).
+        IF route-found = abap_false.
+          " walled in: the next rack on the next tick
+          <robot>-trips = <robot>-trips + 1.
+          CONTINUE.
+        ENDIF.
+        <robot>-way = route-points.
+        <robot>-length = route-distance.
+        <robot>-done = 0.
+      ENDIF.
+      <robot>-done = <robot>-done + pace * '1.5'.
+      <robot>-battery = nmax( val1 = 0 val2 = <robot>-battery - pace * '0.8' ).
+      DATA(place) = along( way = <robot>-way distance = nmin( val1 = <robot>-done val2 = <robot>-length ) ).
+      <robot>-x = place-x.
+      <robot>-y = place-y.
+      IF <robot>-done < <robot>-length.
+        CONTINUE.
+      ENDIF.
+      CLEAR <robot>-way.
+      CASE <robot>-job.
+        WHEN `Collect`.
+          <robot>-job = `Deliver`.
+        WHEN `Deliver`.
+          <robot>-trips = <robot>-trips + 1.
+          backlog = backlog + 1.
+          <robot>-job = COND #( WHEN <robot>-battery <= 30 THEN `Charge` ELSE `Collect` ).
+        WHEN `Charge`.
+          <robot>-battery = 100.
+          <robot>-job = `Collect`.
+      ENDCASE.
+    ENDLOOP.
+    " what the robots brought to the doors is picked, one posting a tick
+    IF backlog > 0 AND refuse( `PICK` ) IS INITIAL.
+      record( `PICK` ).
+      backlog = backlog - 1.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD fleet_show.
+    plan = floor_items( layout ).
+    IF plant-blocked = abap_true.
+      INSERT VALUE #( key = `A12` x = crossing MOD floor_width y = crossing DIV floor_width width = 1 height = 1
+                      state = `Error` blocked = abap_true title = `A12` text = `Blocked` ) INTO TABLE plan.
+    ENDIF.
+    CLEAR: movers, ways, crew.
+    LOOP AT fleet INTO DATA(robot).
+      DATA(mood) = SWITCH string( robot-job WHEN `Deliver` THEN `Warning` WHEN `Charge` THEN `Error` ELSE `Information` ).
+      INSERT VALUE #( key = |{ robot-id }| x = robot-x y = robot-y state = mood text = |{ robot-id }| ) INTO TABLE movers.
+      IF robot-way IS NOT INITIAL.
+        INSERT VALUE #( key = |{ robot-id }| points = robot-way state = mood width = 2 dashed = abap_true ) INTO TABLE ways.
+      ENDIF.
+      INSERT VALUE #( robot = |{ robot-id }| job = robot-job
+                      cell = bin_name( trunc( robot-y ) * floor_width + trunc( robot-x ) )
+                      battery = |{ robot-battery DECIMALS = 0 } %| ) INTO TABLE crew.
+    ENDLOOP.
+    figures = VALUE #( ( col1 = `Trips` col2 = |{ REDUCE i( INIT sum = 0 FOR bot IN fleet NEXT sum = sum + bot-trips ) }| )
+                       ( col1 = `Charging` col2 = |{ REDUCE i( INIT n = 0 FOR bot IN fleet WHERE ( job = `Charge` ) NEXT n = n + 1 ) }| )
+                       ( col1 = `Units picked` col2 = |{ plant-picked }| )
+                       ( col1 = `Available` col2 = |{ plant-stock }| ) ).
+    run_label = COND #( WHEN running = abap_true THEN `Pause` ELSE `Start fleet` ).
+    aisle_label = COND #( WHEN plant-blocked = abap_true THEN `Open A12` ELSE `Block A12` ).
+    speed_label = |Speed x{ pace }|.
+  ENDMETHOD.
+
+  METHOD fleet_event.
+    result = abap_true.
+    CLEAR notice.
+    CASE key.
+      WHEN `RUN`.
+        running = xsdbool( running = abap_false ).
+        IF running = abap_true.
+          ui->timer_set( event = `TICK` delay_ms = 700 no_busy = abap_true ).
+        ELSE.
+          ui->timer_stop( ).
+        ENDIF.
+      WHEN `TICK` OR `FLEET_STEP`.
+        IF running = abap_true OR key = `FLEET_STEP`.
+          fleet_tick( ).
+        ENDIF.
+      WHEN `AISLE`.
+        record( COND #( WHEN plant-blocked = abap_true THEN `OPEN A12` ELSE `BLOCK A12` ) ).
+        " every robot plans its way again
+        LOOP AT fleet ASSIGNING FIELD-SYMBOL(<robot>).
+          CLEAR <robot>-way.
+        ENDLOOP.
+      WHEN `FLEET_SPEED`.
+        pace = COND #( WHEN pace >= 4 THEN 1 ELSE pace * 2 ).
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    fleet_show( ).
+  ENDMETHOD.
+
+  METHOD fleet_view.
+    feedback( box ).
+    DATA(hall) = panel( parent = box title = `Warehouse floor` ).
+    DATA(bar) = row( hall ).
+    bar->tag( `Button` )->a( n = `text` v = ui->_bind( run_label ) )->a( n = `type` v = `Emphasized` )->a( n = `press` v = ui->_event( `RUN` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+    button( parent = bar key = `FLEET_STEP` title = `One tick` ).
+    bar->tag( `Button` )->a( n = `text` v = ui->_bind( aisle_label ) )->a( n = `press` v = ui->_event( `AISLE` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+    bar->tag( `Button` )->a( n = `text` v = ui->_bind( speed_label ) )->a( n = `press` v = ui->_event( `FLEET_SPEED` ) ).
+    z2ui5_cl_cci_floor_plan=>render( view = hall items = ui->_bind( plan ) areas = ui->_bind( outline )
+        lines = ui->_bind( ways ) markers = ui->_bind( movers )
+        selectionmode = z2ui5_cl_cci_floor_plan=>cs_selection_mode-none height = `26rem` ).
+    text_line( parent = hall val = `Blue robots collect, amber deliver, red seek a charger. Every way is the shortest one around the racks, worked out in ABAP.` ).
+    DATA(traffic) = panel( parent = box title = `Traffic` ).
+    metrics( traffic ).
+    table( parent = traffic rows = ui->_bind( crew ) headers = VALUE #( ( `Robot` ) ( `Job` ) ( `Cell` ) ( `Battery` ) )
+           fields = VALUE #( ( `ROBOT` ) ( `JOB` ) ( `CELL` ) ( `BATTERY` ) ) ).
+  ENDMETHOD.
+
+  METHOD rack_open.
+    outline = VALUE #( ( key = `W100` width = floor_width height = floor_depth title = `W100` ) ).
+    DATA(first) = find( val = layout sub = `R` ).
+    located = COND #( WHEN first >= 0 THEN bin_name( first ) ).
+    bin_code = located.
+    CLEAR codes.
+    rack_show( ).
+  ENDMETHOD.
+
+  METHOD rack_show.
+    DATA(racks) = count( val = layout sub = `R` ).
+    DATA(assigned) = 0.
+    DATA(seen) = 0.
+    plan = floor_items( layout ).
+    LOOP AT plan ASSIGNING FIELD-SYMBOL(<bin>).
+      IF <bin>-title <> <bin>-key.
+        " doors and chargers hold no stock
+        <bin>-disabled = abap_true.
+        CONTINUE.
+      ENDIF.
+      DATA(quantity) = plant-stock DIV racks + COND i( WHEN seen < plant-stock MOD racks THEN 1 ).
+      seen = seen + 1.
+      <bin>-text = |{ quantity } PC|.
+      <bin>-fill = nmin( val1 = 1 val2 = CONV z2ui5_cl_cci_floor_plan=>ty_number( quantity ) / 6 ).
+      <bin>-state = COND #( WHEN quantity = 0 THEN `Warning` ELSE `Success` ).
+      CLEAR <bin>-color.
+      IF <bin>-key = located.
+        assigned = quantity.
+      ENDIF.
+    ENDLOOP.
+    figures = VALUE #( ( col1 = `Bin` col2 = COND #( WHEN located IS INITIAL THEN `-` ELSE located ) )
+                       ( col1 = `Assigned` col2 = |{ assigned } PC| )
+                       ( col1 = `Lot` col2 = plant-sku )
+                       ( col1 = `W100` col2 = |{ plant-stock } PC| ) ).
+  ENDMETHOD.
+
+  METHOD rack_find.
+    " a label reads C04 or C04-2: the bin, then the level
+    SPLIT to_upper( condense( name ) ) AT `-` INTO DATA(code) DATA(level) ##NEEDED.
+    DATA(at) = bin_index( code ).
+    IF at < 0 OR substring( val = layout off = at len = 1 ) <> `R`.
+      DATA(first) = find( val = layout sub = `R` ).
+      notice = |Unknown bin. Try { COND string( WHEN first >= 0 THEN bin_name( first ) ) }.|.
+      RETURN.
+    ENDIF.
+    located = code.
+    bin_code = code.
+  ENDMETHOD.
+
+  METHOD rack_event.
+    result = abap_true.
+    CLEAR notice.
+    CASE key.
+      WHEN `RACK_FIND`.
+        rack_find( bin_code ).
+      WHEN `RACK_ITEM`.
+        rack_find( ui->get_event_arg( ) ).
+      WHEN `RACK_SCAN`.
+        rack_find( VALUE #( codes[ 1 ]-text OPTIONAL ) ).
+        CLEAR codes.
+      WHEN `RACK_PICK`.
+        notice = refuse( `PICK` ).
+        IF notice IS INITIAL.
+          DATA(before) = plant-picked.
+          record( `PICK` ).
+          notice = |Picked { plant-picked - before } PC from W100.|.
+        ENDIF.
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    rack_show( ).
+  ENDMETHOD.
+
+  METHOD rack_view.
+    feedback( box ).
+    DATA(scanner) = panel( parent = box title = `Rack scanner / W100` ).
+    DATA(bar) = row( scanner ).
+    z2ui5_cl_cci_barcode_scan=>render( view = bar codes = ui->_bind( codes ) text = `Scan rack label`
+        scanned = ui->_event( `RACK_SCAN` ) error = ui->_event( `DEVICE_ERROR` ) ).
+    bar->tag( `Input` )->a( n = `value` v = ui->_bind( bin_code ) )->a( n = `maxLength` v = `12` )->a( n = `width` v = `8rem` )->a( n = `submit` v = ui->_event( `RACK_FIND` ) )->a(
+        n = `class` v = `sapUiTinyMarginBeginEnd` ).
+    button( parent = bar key = `RACK_FIND` title = `Locate` ).
+    button( parent = bar key = `RACK_PICK` title = `Pick 2 units` primary = abap_true ).
+    metrics( scanner ).
+    z2ui5_cl_cci_floor_plan=>render( view = scanner items = ui->_bind( plan ) areas = ui->_bind( outline )
+        selectedkeys = ui->_bind( located ) selectionmode = z2ui5_cl_cci_floor_plan=>cs_selection_mode-single height = `26rem`
+        itempress = ui->_event( val = `RACK_ITEM` arg = `${$parameters>/key}` ) ).
+    text_line( parent = scanner val = `Scan a QR label such as C04, type a bin or select a rack. The bar of a rack shows its stock. Camera images stay on this device.` ).
+  ENDMETHOD.
+
+  METHOD health_show.
+    DATA(count) = lines( sensor ).
+    DATA(hours) = due( sensor ).
+    vibration = z2ui5_cl_cci_chartjs_cfg=>control_chart(
+        labels = VALUE #( FOR n = 1 WHILE n <= count ( |{ n }| ) )
+        values = VALUE #( FOR reading IN sensor ( CONV #( reading ) ) )
+        limits = VALUE #( ucl = 9 lcl = 0 )
+        label  = `Vibration (mm/s)` ).
+    " one line only: the limit - no mean and no lower limit of a control chart
+    CLEAR: vibration-options-plugins-annotation-annotations-shape1, vibration-options-plugins-annotation-annotations-shape3.
+    vibration-options-plugins-annotation-annotations-shape2-label-content = `Limit 9 mm/s`.
+    vibration-options-scales-y-suggested_min = `0`.
+    figures = VALUE #( ( col1 = `Latest` col2 = |{ COND ty_measure( WHEN count > 0 THEN sensor[ count ] ) } mm/s| )
+                       ( col1 = `Threshold` col2 = COND #( WHEN hours < 0 THEN `Stable` WHEN hours = 0 THEN `Reached` ELSE |{ hours } h| ) )
+                       ( col1 = `Machine` col2 = COND #( WHEN plant-repair > 0 THEN |Repair / { plant-repair } h|
+                                                         WHEN plant-broken = abap_true THEN `Stopped` ELSE `Running` ) )
+                       ( col1 = `Downtime` col2 = |{ plant-downtime } h| ) ).
+    run_label = COND #( WHEN running = abap_true THEN `Pause` ELSE `Run sensor` ).
+  ENDMETHOD.
+
+  METHOD health_event.
+    result = abap_true.
+    DATA(was_running) = running.
+    CLEAR notice.
+    CASE key.
+      WHEN `RUN`.
+        running = xsdbool( running = abap_false ).
+      WHEN `TICK` OR `HEALTH_READ`.
+        IF running = abap_false AND key = `TICK`.
+          RETURN.
+        ENDIF.
+        IF plant-broken = abap_true.
+          notice = `Pump stopped. Schedule maintenance and advance two hours.`.
+          CLEAR running.
+        ELSE.
+          measure( rate ).
+          IF plant-broken = abap_true.
+            CLEAR running.
+          ENDIF.
+        ENDIF.
+      WHEN `HEALTH_SERVICE`.
+        CLEAR running.
+        IF plant-broken = abap_false.
+          notice = `The pump is healthy.`.
+        ELSE.
+          notice = refuse( `SERVICE` ).
+          IF notice IS INITIAL.
+            record( `SERVICE` ).
+            notice = `Pump stopped for two hours. Advance the shift twice.`.
+          ENDIF.
+        ENDIF.
+      WHEN `HEALTH_HOUR`.
+        record( `STEP` ).
+        IF plant-broken = abap_false AND sensor IS NOT INITIAL AND sensor[ lines( sensor ) ] >= 5.
+          " the repaired pump runs smoothly again
+          sensor = VALUE #( ( '1.8' ) ( '1.9' ) ( '2.0' ) ( '2.1' ) ).
+        ENDIF.
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    IF running = abap_true AND was_running = abap_false.
+      ui->timer_set( event = `TICK` delay_ms = 950 no_busy = abap_true ).
+    ELSEIF running = abap_false AND was_running = abap_true.
+      ui->timer_stop( ).
+    ENDIF.
+    health_show( ).
+  ENDMETHOD.
+
+  METHOD health_view.
+    feedback( box ).
+    DATA(trend) = panel( parent = box title = `Pump P-100 / Bearing vibration` ).
+    z2ui5_cl_cci_chartjs=>render( view = trend config = ui->_bind( val = vibration omit_initial = abap_true )
+        plugins = z2ui5_cl_cci_chartjs=>cs_plugin-annotation width = `100%` height = `320px` ).
+    text_line( parent = trend val = `Red line at 9 mm/s. The forecast is a straight line through the last 12 simulated hours. Training data only.` ).
+    DATA(bar) = row( trend ).
+    bar->tag( `Button` )->a( n = `text` v = ui->_bind( run_label ) )->a( n = `type` v = `Emphasized` )->a( n = `press` v = ui->_event( `RUN` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+    button( parent = bar key = `HEALTH_READ` title = `Take reading` ).
+    DATA(monitor) = panel( parent = box title = `Condition monitoring` ).
+    labelled( parent = monitor label = `Hourly increase (mm/s)`
+        )->tag( `Slider`
+            )->a( n = `value` v = ui->_bind( rate )
+            )->a( n = `min` v = `-0.4`
+            )->a( n = `max` v = `1.5`
+            )->a( n = `step` v = `0.05`
+            )->a( n = `width` v = `20rem`
+            )->a( n = `showAdvancedTooltip` v = `true` ).
+    metrics( monitor ).
+    bar = row( monitor ).
+    button( parent = bar key = `HEALTH_SERVICE` title = `Schedule maintenance` ).
+    button( parent = bar key = `HEALTH_HOUR` title = `Advance one hour` ).
+  ENDMETHOD.
+
+  METHOD tower_show.
+    refresh( ).
+    figures = VALUE #( ( col1 = `Port` col2 = COND #( WHEN plant-detour = abap_true THEN `Rotterdam` WHEN plant-closed = abap_true THEN `Closed` ELSE `Hamburg` ) )
+                       ( col1 = `EUR per unit` col2 = COND #( WHEN plant-detour = abap_true THEN `13` ELSE `8` ) )
+                       ( col1 = `Shipped` col2 = |{ plant-shipped }| )
+                       ( col1 = `Freight and operations` col2 = |EUR { plant-cost }| ) ).
+    port_label = COND #( WHEN plant-closed = abap_true THEN `Reopen Hamburg` ELSE `Close Hamburg` ).
+    dispatch_note = COND #( WHEN shipment-vehicle IS INITIAL THEN `No truck dispatched yet.`
+                            ELSE |Last dispatch: { shipment-vehicle } / { lines( shipment-cargo ) } pallets via { shipment-via } / | &&
+                                 |{ plant-step - shipment-hour } h ago| ).
+  ENDMETHOD.
+
+  METHOD tower_event.
+    result = abap_true.
+    CLEAR notice.
+    CASE key.
+      WHEN `TOWER_PORT`.
+        record( COND #( WHEN plant-closed = abap_true THEN `OPEN PORT` ELSE `CLOSE PORT` ) ).
+      WHEN `REROUTE` OR `STEP`.
+        record( key ).
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    tower_show( ).
+  ENDMETHOD.
+
+  METHOD tower_view.
+    feedback( box ).
+    DATA(tower) = panel( parent = box title = `Global control tower` ).
+    metrics( tower ).
+    DATA(bar) = row( tower ).
+    bar->tag( `Button` )->a( n = `text` v = ui->_bind( port_label ) )->a( n = `press` v = ui->_event( `TOWER_PORT` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+    button( parent = bar key = `REROUTE` title = `Via Rotterdam` ).
+    button( parent = bar key = `STEP` title = `Advance one hour` primary = abap_true ).
+    z2ui5_cl_cci_world_map=>render( view = tower markers = ui->_bind( ports ) lines = ui->_bind( lanes ) height = `26rem` ).
+    tower->tag( `ObjectStatus` )->a( n = `text` v = ui->_bind( dispatch_note ) )->a( n = `state` v = `Information` ).
   ENDMETHOD.
 
   METHOD drawing_url.

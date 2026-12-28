@@ -13,6 +13,12 @@ CLASS ltcl_lab DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
     METHODS order_and_form FOR TESTING.
     METHODS render_scenes FOR TESTING RAISING cx_static_check.
     METHODS postings_refused FOR TESTING.
+    METHODS floor_cells FOR TESTING.
+    METHODS layout_designer FOR TESTING.
+    METHODS robot_fleet FOR TESTING.
+    METHODS rack_scanner FOR TESTING.
+    METHODS vibration_sensor FOR TESTING.
+    METHODS control_tower FOR TESTING.
     METHODS next_posting FOR TESTING.
     METHODS autonomous_line FOR TESTING.
     METHODS factory_floor FOR TESTING.
@@ -445,5 +451,173 @@ CLASS ltcl_lab IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = VALUE zcerp_cl_99_lab=>ty_product( motor = 11 color = `#00b6a8` steel = abap_true ) act = zcerp_cl_99_lab=>product ).
     cl_abap_unit_assert=>assert_initial( lab->reference ).
     cl_abap_unit_assert=>assert_equals( exp = `#00b6a8` act = lab->parts[ key = `MOTOR` ]-color ).
+  ENDMETHOD.
+  METHOD floor_cells.
+    DATA(cells) = zcerp_cl_99_lab=>layout_default( ).
+    cl_abap_unit_assert=>assert_equals( exp = 336 act = strlen( cells ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 48 act = count( val = cells sub = `R` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = count( val = cells sub = `D` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = count( val = cells sub = `C` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `.` act = substring( val = cells off = zcerp_cl_99_lab=>crossing len = 1 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A01` act = zcerp_cl_99_lab=>bin_name( 0 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `G12` act = zcerp_cl_99_lab=>bin_name( zcerp_cl_99_lab=>crossing ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `N24` act = zcerp_cl_99_lab=>bin_name( 335 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 51 act = zcerp_cl_99_lab=>bin_index( ` c04 ` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = -1 act = zcerp_cl_99_lab=>bin_index( `C25` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = -1 act = zcerp_cl_99_lab=>bin_index( `Q01` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = -1 act = zcerp_cl_99_lab=>bin_index( `C4` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 54 act = lines( zcerp_cl_99_lab=>floor_items( cells ) ) ).
+    DATA(every) = zcerp_cl_99_lab=>floor_items( cells = cells every = abap_true ).
+    cl_abap_unit_assert=>assert_equals( exp = 336 act = lines( every ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = every[ key = `C04` ]-x ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = every[ key = `C04` ]-y ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>layout_refusal( cells ) ).
+    cl_abap_unit_assert=>assert_not_initial( zcerp_cl_99_lab=>layout_refusal( translate( val = cells from = `D` to = `.` ) ) ).
+    cl_abap_unit_assert=>assert_not_initial( zcerp_cl_99_lab=>layout_refusal( translate( val = cells from = `.` to = `R` ) ) ).
+  ENDMETHOD.
+
+  METHOD layout_designer.
+    DATA(session) = z2ui5_cl_ui5_test=>start( NEW zcerp_cl_99_lab( ) ).
+    session->event( `LAYOUT` ).
+    DATA(app) = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 336 act = lines( app->plan ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 144 act = lines( app->trace ) msg = `Three levels a rack` ).
+    cl_abap_unit_assert=>assert_equals( exp = 54 act = lines( app->parts ) ).
+    " a rack on A05, with the brush the screen starts with
+    session->event( val = `LAYOUT_CELL` t_arg = VALUE #( ( `A05` ) ) ).
+    app = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 147 act = lines( app->trace ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A05` act = app->located ).
+    cl_abap_unit_assert=>assert_equals( exp = 48 act = count( val = zcerp_cl_99_lab=>layout sub = `R` ) msg = `Not applied yet` ).
+    " the crossing stays free
+    session->event( val = `LAYOUT_CELL` t_arg = VALUE #( ( `G12` ) ) ).
+    app = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A12 is reserved for the shared crossing.` act = app->notice ).
+    cl_abap_unit_assert=>assert_equals( exp = 147 act = lines( app->trace ) ).
+    session->event( `LAYOUT_SAVE` ).
+    app = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 49 act = count( val = zcerp_cl_99_lab=>layout sub = `R` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `LAYOUT` act = app->plant-activity ).
+    " erase a door with the brush set on the screen, then take it back
+    session->set_model( path = `/BRUSH` val = `.` ).
+    session->event( val = `LAYOUT_CELL` t_arg = VALUE #( ( `C24` ) ) ).
+    session->event( val = `LAYOUT_CELL` t_arg = VALUE #( ( `G24` ) ) ).
+    session->event( val = `LAYOUT_CELL` t_arg = VALUE #( ( `K24` ) ) ).
+    session->event( `LAYOUT_SAVE` ).
+    app = CAST zcerp_cl_99_lab( session->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Keep racks, a door, a charging point and 20 free cells.` act = app->notice ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = count( val = zcerp_cl_99_lab=>layout sub = `D` ) ).
+    session->event( `LAYOUT_UNDO` ).
+    session->event( `LAYOUT_SAVE` ).
+    cl_abap_unit_assert=>assert_equals( exp = 1 act = count( val = zcerp_cl_99_lab=>layout sub = `D` ) ).
+    session->event( `LAYOUT_DEFAULT` ).
+    session->event( `LAYOUT_SAVE` ).
+    cl_abap_unit_assert=>assert_equals( exp = zcerp_cl_99_lab=>layout_default( ) act = zcerp_cl_99_lab=>layout ).
+  ENDMETHOD.
+
+  METHOD robot_fleet.
+    lab->tab = `FLEET`.
+    lab->fleet_open( ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( lab->fleet ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( lab->movers ) ).
+    cl_abap_unit_assert=>assert_initial( lab->ways ).
+    lab->fleet_tick( ).
+    lab->fleet_show( ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( lab->ways ) msg = `Every robot has a way around the racks` ).
+    LOOP AT lab->fleet INTO DATA(robot).
+      cl_abap_unit_assert=>assert_true( xsdbool( lines( robot-way ) >= 2 AND robot-length > 0 ) ).
+      " no robot stands in a rack
+      DATA(cell) = trunc( robot-y ) * zcerp_cl_99_lab=>floor_width + trunc( robot-x ).
+      cl_abap_unit_assert=>assert_equals( exp = `.` act = substring( val = zcerp_cl_99_lab=>layout off = cell len = 1 ) ).
+    ENDLOOP.
+    " the robots collect, deliver at a door, and what they deliver is picked
+    DATA(picked) = lab->plant-picked.
+    DO 120 TIMES.
+      lab->fleet_tick( ).
+    ENDDO.
+    lab->fleet_show( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( REDUCE i( INIT n = 0 FOR bot IN lab->fleet NEXT n = n + bot-trips ) > 0 ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lab->plant-picked > picked ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( lab->crew ) ).
+    " a way along a line of 3 + 4
+    DATA(way) = VALUE z2ui5_cl_cci_floor_plan=>ty_t_point( ( x = 0 y = 0 ) ( x = 3 y = 0 ) ( x = 3 y = 4 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_cci_floor_plan=>ty_s_point( x = 2 y = 0 ) act = lab->along( way = way distance = 2 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_cci_floor_plan=>ty_s_point( x = 3 y = 1 ) act = lab->along( way = way distance = 4 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE z2ui5_cl_cci_floor_plan=>ty_s_point( x = 3 y = 4 ) act = lab->along( way = way distance = 9 ) ).
+  ENDMETHOD.
+
+  METHOD rack_scanner.
+    lab->tab = `AR`.
+    lab->rack_open( ).
+    cl_abap_unit_assert=>assert_equals( exp = `C04` act = lab->located ).
+    " 120 pumps over 48 racks: 3 in the first 24, 2 in the others
+    cl_abap_unit_assert=>assert_equals( exp = `3 PC` act = lab->figures[ 2 ]-col2 ).
+    lab->rack_find( `l19-2` ).
+    lab->rack_show( ).
+    cl_abap_unit_assert=>assert_equals( exp = `L19` act = lab->located ).
+    cl_abap_unit_assert=>assert_equals( exp = `2 PC` act = lab->figures[ 2 ]-col2 ).
+    lab->rack_find( `A01` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Unknown bin. Try C04.` act = lab->notice ).
+    cl_abap_unit_assert=>assert_equals( exp = `L19` act = lab->located ).
+    cl_abap_unit_assert=>assert_true( lab->plan[ key = `C01` ]-disabled ).
+    lab->rack_event( `RACK_PICK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Picked 2 PC from W100.` act = lab->notice ).
+    cl_abap_unit_assert=>assert_equals( exp = `118 PC` act = lab->figures[ 4 ]-col2 ).
+    zcerp_cl_99_lab=>record( `HOLD` ).
+    lab->rack_event( `RACK_PICK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Lot on hold. Inspect and release the part in Quality.` act = lab->notice ).
+  ENDMETHOD.
+
+  METHOD vibration_sensor.
+    cl_abap_unit_assert=>assert_equals( exp = -1 act = zcerp_cl_99_lab=>due( VALUE #( ( '2.0' ) ( '2.0' ) ( '2.0' ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = -1 act = zcerp_cl_99_lab=>due( VALUE #( ( '5.0' ) ( '4.0' ) ( '3.0' ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 0 act = zcerp_cl_99_lab=>due( VALUE #( ( '8.0' ) ( '9.0' ) ) ) ).
+    " half a millimetre an hour from 5: four hours to 9 from 7
+    cl_abap_unit_assert=>assert_equals( exp = 4 act = zcerp_cl_99_lab=>due( VALUE #( ( '5.0' ) ( '5.5' ) ( '6.0' ) ( '6.5' ) ( '7.0' ) ) ) ).
+    lab->tab = `HEALTH`.
+    lab->rate = '1.5'.
+    DATA(hour) = lab->plant-step.
+    lab->health_event( `HEALTH_READ` ).
+    cl_abap_unit_assert=>assert_equals( exp = 7 act = lines( zcerp_cl_99_lab=>sensor ) ).
+    cl_abap_unit_assert=>assert_equals( exp = hour + 1 act = lab->plant-step ).
+    cl_abap_unit_assert=>assert_equals( exp = 7 act = lines( lab->vibration-data-labels ) ).
+    DO 6 TIMES.
+      lab->health_event( `HEALTH_READ` ).
+    ENDDO.
+    cl_abap_unit_assert=>assert_true( lab->plant-broken ).
+    cl_abap_unit_assert=>assert_equals( exp = `Reached` act = lab->figures[ 2 ]-col2 ).
+    DATA(readings) = lines( zcerp_cl_99_lab=>sensor ).
+    lab->health_event( `HEALTH_READ` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Pump stopped. Schedule maintenance and advance two hours.` act = lab->notice ).
+    cl_abap_unit_assert=>assert_equals( exp = readings act = lines( zcerp_cl_99_lab=>sensor ) ).
+    lab->health_event( `HEALTH_SERVICE` ).
+    cl_abap_unit_assert=>assert_equals( exp = 2 act = lab->plant-repair ).
+    lab->health_event( `HEALTH_SERVICE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Maintenance already scheduled.` act = lab->notice ).
+    lab->health_event( `HEALTH_HOUR` ).
+    lab->health_event( `HEALTH_HOUR` ).
+    cl_abap_unit_assert=>assert_false( lab->plant-broken ).
+    cl_abap_unit_assert=>assert_equals( exp = 4 act = lines( zcerp_cl_99_lab=>sensor ) msg = `The repaired pump runs smoothly` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Running` act = lab->figures[ 3 ]-col2 ).
+  ENDMETHOD.
+
+  METHOD control_tower.
+    lab->tab = `GLOBE`.
+    lab->tower_show( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Hamburg` act = lab->figures[ 1 ]-col2 ).
+    cl_abap_unit_assert=>assert_equals( exp = `No truck dispatched yet.` act = lab->dispatch_note ).
+    lab->tower_event( `TOWER_PORT` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Closed` act = lab->figures[ 1 ]-col2 ).
+    cl_abap_unit_assert=>assert_equals( exp = `Reopen Hamburg` act = lab->port_label ).
+    cl_abap_unit_assert=>assert_equals( exp = `Error` act = lab->ports[ key = `HAM` ]-state ).
+    lab->tower_event( `REROUTE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Rotterdam` act = lab->figures[ 1 ]-col2 ).
+    cl_abap_unit_assert=>assert_equals( exp = `RTM` act = lab->lanes[ 1 ]-to ).
+    lab->tower_event( `TOWER_PORT` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Hamburg` act = lab->figures[ 1 ]-col2 ).
+    zcerp_cl_99_lab=>record( command = `LOAD` amount = 3 ).
+    zcerp_cl_99_lab=>shipment = VALUE #( vehicle = `Van` via = `Hamburg` hour = lab->plant-step cargo = VALUE #( ( key = `P1` ) ( key = `P2` ) ) ).
+    lab->tower_event( `STEP` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Last dispatch: Van / 2 pallets via Hamburg / 1 h ago` act = lab->dispatch_note ).
   ENDMETHOD.
 ENDCLASS.
