@@ -75,6 +75,29 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
         hour TYPE i,
         cargo TYPE z2ui5_cl_cci_cargo_load=>ty_t_item,
       END OF ty_shipment,
+      BEGIN OF ty_product,
+        motor TYPE i,
+        color TYPE string,
+        steel TYPE abap_bool,
+      END OF ty_product,
+      BEGIN OF ty_bill_row,
+        part TYPE string,
+        quantity TYPE i,
+        price TYPE i,
+      END OF ty_bill_row,
+      BEGIN OF ty_route,
+        port TYPE string,
+        trips TYPE i,
+        rate TYPE i,
+        cost TYPE i,
+        eta TYPE i,
+      END OF ty_route,
+      BEGIN OF ty_scenario,
+        route TYPE string,
+        loads TYPE string,
+        arrival TYPE string,
+        cost TYPE string,
+      END OF ty_scenario,
       BEGIN OF ty_pallet,
         pallet TYPE string,
         weight TYPE string,
@@ -83,6 +106,14 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
         support TYPE string,
       END OF ty_pallet.
     TYPES ty_vehicles TYPE STANDARD TABLE OF ty_vehicle WITH EMPTY KEY.
+    TYPES ty_bill TYPE STANDARD TABLE OF ty_bill_row WITH EMPTY KEY.
+    TYPES:
+      BEGIN OF ty_quote,
+        valid TYPE abap_bool,
+        total TYPE i,
+        lead_days TYPE i,
+        rows TYPE ty_bill,
+      END OF ty_quote.
     TYPES ty_stages TYPE STANDARD TABLE OF ty_stage WITH EMPTY KEY.
     DATA notice TYPE string.
     DATA stats TYPE string.
@@ -137,6 +168,27 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     DATA chosen TYPE string.
     DATA figures TYPE STANDARD TABLE OF ty_cells WITH EMPTY KEY.
     DATA manifest TYPE STANDARD TABLE OF ty_pallet WITH EMPTY KEY.
+    "! 3D scenes: the factory and the pump as parts, labels and paths of Scene3D
+    DATA parts TYPE z2ui5_cl_cci_scene_3d=>ty_t_part.
+    DATA pins TYPE z2ui5_cl_cci_scene_3d=>ty_t_label.
+    DATA tracks TYPE z2ui5_cl_cci_scene_3d=>ty_t_path.
+    DATA run_label TYPE string.
+    DATA aisle_label TYPE string.
+    DATA phase TYPE string.
+    DATA trace TYPE STANDARD TABLE OF ty_cells WITH EMPTY KEY.
+    "! What-if simulation
+    DATA delay TYPE i.
+    DATA scenarios TYPE STANDARD TABLE OF ty_scenario WITH EMPTY KEY.
+    DATA advice TYPE string.
+    "! Product configurator: the draft of the sales order
+    DATA buyer TYPE string.
+    DATA reference TYPE string.
+    DATA ship_days TYPE i.
+    DATA motor_kw TYPE string.
+    DATA finish TYPE string.
+    DATA housing TYPE string.
+    DATA units TYPE i.
+    DATA bill TYPE ty_bill.
     "! Quality stations: the picture, its reference and what the control found in it
     DATA picture TYPE string.
     DATA master TYPE string.
@@ -146,6 +198,14 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     CLASS-DATA cargo TYPE z2ui5_cl_cci_cargo_load=>ty_t_item.
     CLASS-DATA vehicle TYPE string.
     CLASS-DATA shipment TYPE ty_shipment.
+    "! The pump of the active order
+    CLASS-DATA product TYPE ty_product.
+    "! The next posting an order needs - or why the line waits
+    CLASS-METHODS next_action RETURNING VALUE(result) TYPE string.
+    "! Arrival and cost of the open units over Hamburg or Rotterdam
+    CLASS-METHODS forecast IMPORTING detour TYPE abap_bool delay TYPE i DEFAULT 0 RETURNING VALUE(result) TYPE ty_route.
+    "! Price, lead time and bill of materials of a pump
+    CLASS-METHODS quote IMPORTING motor TYPE i steel TYPE abap_bool quantity TYPE i RETURNING VALUE(result) TYPE ty_quote.
     "! Why a posting is not possible now - empty when it is
     CLASS-METHODS refuse IMPORTING command TYPE string amount TYPE i DEFAULT 0 RETURNING VALUE(result) TYPE string.
     "! The 35 sample pallets that wait at the dock
@@ -213,6 +273,22 @@ CLASS zcerp_cl_99_lab DEFINITION PUBLIC FINAL INHERITING FROM zcerp_cl_99_app CR
     METHODS feedback IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder.
     METHODS panel IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder title TYPE string
                   RETURNING VALUE(result) TYPE REF TO z2ui5_cl_ui5_view_builder.
+    TYPES ty_number TYPE z2ui5_cl_cci_scene_3d=>ty_number.
+    DATA exploded TYPE abap_bool.
+    METHODS factory_show.
+    METHODS factory_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS factory_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS cycle.
+    METHODS whatif_show.
+    METHODS whatif_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS whatif_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS config_open.
+    METHODS config_show.
+    METHODS config_event IMPORTING key TYPE string RETURNING VALUE(result) TYPE abap_bool.
+    METHODS config_view IMPORTING box TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS labelled IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder label TYPE string
+                     RETURNING VALUE(result) TYPE REF TO z2ui5_cl_ui5_view_builder.
+    METHODS table IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder rows TYPE string headers TYPE string_table fields TYPE string_table.
     DATA examined TYPE abap_bool.
     METHODS quality_open.
     METHODS quality_show.
@@ -234,7 +310,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
            codes, submitted, preview, new_field, sku, heard, listen, new_step,
            order_summary, cells, entities, validation, valid, entry, speech_id, spoken, tour_id.
     IF resume = abap_false OR plant-generation = 0.
-      CLEAR: history, orders, events, next_order, cargo, vehicle, shipment.
+      CLEAR: history, orders, events, next_order, cargo, vehicle, shipment, product.
       plant = VALUE #( stock = 120 demand = 12 sku = `P-100` generation = plant-generation + 1 activity = `Shift start` ).
     ENDIF.
     IF zcerp_cl_99_app_source=>shared = abap_true.
@@ -698,6 +774,15 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           dock_open( ).
         ELSEIF tab = `VISION` OR tab = `COUNT`.
           quality_open( ).
+        ELSEIF tab = `TWIN` OR tab = `AUTO`.
+          CLEAR notice.
+          factory_show( ).
+        ELSEIF tab = `WHATIF`.
+          CLEAR notice.
+          delay = 8.
+          whatif_show( ).
+        ELSEIF tab = `CONFIG`.
+          config_open( ).
         ENDIF.
         IF tab = `VOICE`.
           speak( SWITCH #( voice_step WHEN 0 THEN `Go to A twelve. Say A twelve.`
@@ -882,8 +967,15 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         ui->nav_app_leave( ).
         RETURN.
       ENDIF.
-      IF ui->get_event( ) = `FACTORY_OPEN` AND tab = `TWIN`.
-        DATA(destination) = ui->get_event_arg( ).
+      DATA(trigger) = ui->get_event( ).
+      DATA(detail) = ui->get_event_arg( ).
+      IF trigger = `SCENE_OPEN` AND ( tab = `TWIN` OR tab = `AUTO` ).
+        " A part or a label of the 3D factory was pressed.
+        trigger = COND #( WHEN detail = `LINE` OR detail = `STOCK` THEN `BUSINESS` ELSE `FACTORY_OPEN` ).
+        detail = SWITCH #( detail WHEN `LINE` THEN `ZCERP_CL_PP_ORD_APP` WHEN `STOCK` THEN `ZCERP_CL_EWM_WHM_APP` ELSE detail ).
+      ENDIF.
+      IF trigger = `FACTORY_OPEN` AND ( tab = `TWIN` OR tab = `AUTO` ).
+        DATA(destination) = detail.
         IF destination = `FLEET` OR destination = `TRUCK` OR destination = `HEALTH`
             OR destination = `AUTO` OR destination = `WHATIF` OR destination = `PACK3D` OR destination = `COUNT`
             OR destination = `VISION` OR destination = `LAYOUT` OR destination = `GLOBE`.
@@ -897,8 +989,8 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         ui->nav_app_call( zcerp_cl_sd_car_app=>label_studio( ) ).
         RETURN.
       ENDIF.
-      IF ui->get_event( ) = `BUSINESS`.
-        DATA(related) = ui->get_event_arg( ).
+      IF trigger = `BUSINESS`.
+        DATA(related) = detail.
         LOOP AT zcerp_cl_99_app_catalog=>apps( ) INTO DATA(entry) WHERE class = related AND start IS INITIAL.
           DATA(all) = zcerp_cl_99_app_catalog=>apps( entry-module ).
           DATA(idx) = line_index( all[ class = related ] ).
@@ -1095,8 +1187,8 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       ENDIF.
     ENDIF.
     DATA(tip) = SWITCH string( tab
-        WHEN `CONFIG` THEN `Choose a customer and quantity, then select Release order. Or resume an order from the list.`
-        WHEN `TWIN` THEN `Advance one hour to produce pumps. Select a factory station to open its app. Drag to rotate and pinch to zoom.`
+        WHEN `CONFIG` THEN `Choose a customer and quantity, then select Release order. Resume an earlier order in the order guide.`
+        WHEN `TWIN` THEN `Advance one hour to produce pumps. Select a factory station to open its app. Drag to rotate, scroll to zoom.`
         WHEN `VISION` THEN `Inspect a scratched part to try a quality hold. Inspect a clean part and choose Release lot to allow picking.`
         WHEN `FLEET` THEN `Start the fleet to pick stock. Select Block A12 to watch the robots find another route.`
         WHEN `TRUCK` THEN `Drag P1 onto the truck, then P2 onto P1. Drag P2 back to the dock to unload. Choose Stage load to save.`
@@ -1107,8 +1199,7 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       box->tag( `Text` )->a( n = `text` v = tip )->a( n = `class` v = `erpAppTip` ).
     ENDIF.
     IF tab = `TWIN`.
-      box->tag( n = `HTML` ns = `core` )->a( n = `content` v =
-          `<div class="whMount" data-station="TWIN"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene=TWIN" target="_blank" rel="noopener">Open 3D factory</a></div>` ).
+      factory_view( box ).
       DATA(links) = row( box ).
       LOOP AT stations INTO DATA(place) WHERE start = `scene=HEALTH` OR start = `scene=FLEET`
           OR start = `scene=AUTO` OR start = `scene=WHATIF` OR start = `scene=PACK3D` OR start = `scene=COUNT`
@@ -1131,23 +1222,27 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
           )->a( n = `text` v = `Production orders`
           )->a( n = `class` v = `factoryLINE`
           )->a( n = `press` v = ui->_event( val = `BUSINESS` arg = `ZCERP_CL_PP_ORD_APP` ) ).
-      DATA(timebar) = row( box ).
-      button( parent = timebar key = `BACK` title = `Rewind` ).
-      button( parent = timebar key = `FORWARD` title = `Redo` ).
       ui->view_display( view->stringify( ) ).
       RETURN.
     ENDIF.
-    IF tab = `TRUCK` OR tab = `PACK3D` OR tab = `VISION` OR tab = `COUNT`.
-      IF tab = `TRUCK` OR tab = `PACK3D`.
-        dock_view( box ).
-      ELSE.
-        quality_view( box ).
-      ENDIF.
+    IF tab = `TRUCK` OR tab = `PACK3D` OR tab = `VISION` OR tab = `COUNT` OR tab = `AUTO` OR tab = `WHATIF` OR tab = `CONFIG`.
+      CASE tab.
+        WHEN `TRUCK` OR `PACK3D`.
+          dock_view( box ).
+        WHEN `VISION` OR `COUNT`.
+          quality_view( box ).
+        WHEN `AUTO`.
+          factory_view( box ).
+        WHEN `WHATIF`.
+          whatif_view( box ).
+        WHEN `CONFIG`.
+          config_view( box ).
+      ENDCASE.
       ui->view_display( view->stringify( ) ).
       RETURN.
     ENDIF.
-    IF tab = `CONFIG` OR tab = `LAYOUT` OR tab = `FLEET` OR tab = `GLOBE` OR tab = `AR`
-        OR tab = `AUTO` OR tab = `WHATIF` OR tab = `VOICE`
+    IF tab = `LAYOUT` OR tab = `FLEET` OR tab = `GLOBE` OR tab = `AR`
+        OR tab = `VOICE`
         OR tab = `HEALTH` OR tab = `BI` OR tab = `OFFLINE` OR tab = `TEAM` OR tab = `COPILOT`.
       box->tag( n = `HTML` ns = `core` )->a( n = `content` v =
           |<div class="whMount" data-station="{ tab }"><a href="https://abap2ui5.github.io/ai-erp-showcase/?app_start=ZCERP_CL_99_LAB&amp;scene={ tab }" target="_blank" rel="noopener">Open interactive browser station</a></div>| ).
@@ -1463,6 +1558,12 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
         result = dock_event( key ).
       WHEN `VISION` OR `COUNT`.
         result = quality_event( key ).
+      WHEN `TWIN` OR `AUTO`.
+        result = factory_event( key ).
+      WHEN `WHATIF`.
+        result = whatif_event( key ).
+      WHEN `CONFIG`.
+        result = config_event( key ).
     ENDCASE.
   ENDMETHOD.
 
@@ -1716,17 +1817,446 @@ CLASS zcerp_cl_99_lab IMPLEMENTATION.
       button( parent = bar key = `CARGO_STAGE` title = `Stage on truck` primary = abap_true ).
       bar->tag( `Link` )->a( n = `text` v = `Open truck` )->a( n = `press` v = ui->_event( `TRUCK` ) ).
     ENDIF.
-    DATA(table) = panel( parent = box title = `Cargo manifest`
-        )->ele( `Table`
-            )->a( n = `items` v = ui->_bind( manifest )
-            )->a( n = `noDataText` v = `Nothing loaded yet` ).
-    DATA(columns) = table->ele( `columns` ).
-    DATA(cells) = table->ele( `items` )->ele( `ColumnListItem` )->ele( `cells` ).
-    DATA(headers) = VALUE string_table( ( `Pallet` ) ( `Weight` ) ( `Size` ) ( `Position` ) ( `Support` ) ).
+    table( parent = panel( parent = box title = `Cargo manifest` ) rows = ui->_bind( manifest )
+           headers = VALUE #( ( `Pallet` ) ( `Weight` ) ( `Size` ) ( `Position` ) ( `Support` ) )
+           fields = VALUE #( ( `PALLET` ) ( `WEIGHT` ) ( `SIZE` ) ( `POSITION` ) ( `SUPPORT` ) ) ).
+  ENDMETHOD.
+
+  METHOD next_action.
+    result = COND #(
+        WHEN plant-configured = abap_false THEN `CONFIGURE`
+        WHEN plant-demand = 0 THEN `DONE`
+        WHEN plant-hold = abap_true THEN `HOLD`
+        WHEN plant-pending > 0 AND plant-broken = abap_true AND plant-repair = 0 THEN `SERVICE`
+        WHEN plant-pending > 0 THEN `STEP`
+        WHEN plant-inspected = abap_false THEN `RELEASE`
+        WHEN plant-blocked = abap_true THEN `OPEN A12`
+        WHEN plant-loaded > 0 AND plant-closed = abap_true AND plant-detour = abap_false THEN `REROUTE`
+        WHEN plant-loaded > 0 THEN `DISPATCH`
+        WHEN plant-picked >= nmin( val1 = 35 val2 = plant-demand ) THEN `LOAD`
+        ELSE `PICK` ).
+  ENDMETHOD.
+
+  METHOD forecast.
+    DATA(per_hour) = COND i( WHEN plant-motor = 11 THEN 3 ELSE 6 ).
+    DATA(hours) = ( plant-pending + per_hour - 1 ) DIV per_hour.
+    DATA(service) = COND i( WHEN plant-pending > 0 AND plant-broken = abap_true
+                            THEN COND #( WHEN plant-repair > 0 THEN plant-repair ELSE 2 ) ).
+    result-port = COND #( WHEN detour = abap_true THEN `Rotterdam` ELSE `Hamburg` ).
+    result-trips = ( plant-demand + 34 ) DIV 35.
+    result-rate = COND #( WHEN detour = abap_true THEN 13 ELSE 8 ).
+    result-cost = plant-demand * result-rate + COND i( WHEN service > 0 AND plant-repair = 0 THEN 180 )
+                + hours * COND i( WHEN plant-blocked = abap_true THEN 12 ).
+    IF plant-demand > 0.
+      result-eta = hours + service + result-trips + COND i( WHEN detour = abap_true THEN 8 ELSE 4 + delay ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD quote.
+    result-valid = xsdbool( quantity BETWEEN 1 AND 999 AND ( steel = abap_true OR motor < 11 ) ).
+    result-rows = VALUE #( ( part = |Drive { motor } kW| quantity = quantity price = 120 * motor )
+                           ( part = COND #( WHEN steel = abap_true THEN `Steel casing` ELSE `Cast casing` ) quantity = quantity
+                             price = COND #( WHEN steel = abap_true THEN 480 ELSE 230 ) )
+                           ( part = `Seal set` quantity = 2 * quantity price = 24 )
+                           ( part = `Mounting kit` quantity = quantity price = 68 ) ).
+    result-total = REDUCE i( INIT sum = 0 FOR row IN result-rows NEXT sum = sum + row-quantity * row-price ).
+    DATA(per_day) = COND i( WHEN motor = 11 THEN 3 ELSE 6 ).
+    result-lead_days = ( quantity + per_day - 1 ) DIV per_day + COND i( WHEN steel = abap_true THEN 2 ELSE 1 ).
+  ENDMETHOD.
+
+  METHOD labelled.
+    result = parent->ele( `VBox`
+        )->a( n = `class` v = `sapUiSmallMarginEnd sapUiTinyMarginBottom` ).
+    result->tag( `Label`
+        )->a( n = `text` t = label ).
+  ENDMETHOD.
+
+  METHOD table.
+    DATA(list) = parent->ele( `Table`
+        )->a( n = `items` v = rows ).
+    DATA(columns) = list->ele( `columns` ).
+    DATA(cells) = list->ele( `items` )->ele( `ColumnListItem` )->ele( `cells` ).
     LOOP AT headers INTO DATA(header).
+      " the builder calls below move sy-tabix
+      DATA(field) = fields[ sy-tabix ].
       columns->ele( `Column` )->tag( `Text` )->a( n = `text` t = header ).
-      cells->tag( `Text` )->a( n = `text` v = |\{{ to_upper( header ) }\}| ).
+      cells->tag( `Text` )->a( n = `text` v = |\{{ field }\}| ).
     ENDLOOP.
+  ENDMETHOD.
+
+  " The plant as Scene3D reads it: every machine a group of boxes and
+  " cylinders, a label above it, and paths for what moves.
+  METHOD factory_show.
+    DATA(line) = COND string( WHEN plant-broken = abap_true AND plant-repair = 0 THEN `Error`
+                              WHEN plant-broken = abap_true THEN `Warning`
+                              WHEN plant-pending > 0 THEN `Success` ELSE `` ).
+    DATA(gate) = COND string( WHEN plant-hold = abap_true THEN `Error` WHEN plant-inspected = abap_true THEN `Success` ELSE `Information` ).
+    DATA(paint) = COND string( WHEN product-color IS INITIAL THEN `#0070f2` ELSE product-color ).
+    parts = VALUE #(
+        ( key = `BELT` group = `LINE` x = 4 y = 4 elevation = '0.8' width = 18 depth = '1.4' height = '0.2' color = `#32363a`
+          title = `Assembly line` text = |{ plant-pending } to produce / { plant-stock } available| )
+        ( key = `BELT-1` group = `LINE` x = '4.2' y = '4.2' width = '0.3' depth = 1 height = '0.8' color = `#6a6d70` )
+        ( key = `BELT-2` group = `LINE` x = '12.8' y = '4.2' width = '0.3' depth = 1 height = '0.8' color = `#6a6d70` )
+        ( key = `BELT-3` group = `LINE` x = '21.5' y = '4.2' width = '0.3' depth = 1 height = '0.8' color = `#6a6d70` )
+        ( key = `CAST` group = `LINE` x = 6 y = 3 width = 3 depth = '3.4' height = 3 opacity = '0.5' color = `#5b738b` title = `Casting` )
+        ( key = `ASSEMBLY` group = `LINE` x = 11 y = 3 width = 3 depth = '3.4' height = '3.4' opacity = '0.5' state = line color = `#5b738b`
+          title = `Assembly` text = COND #( WHEN plant-broken = abap_true THEN `Seal leak` ELSE `Running` ) )
+        ( key = `TEST` group = `LINE` x = 16 y = 3 width = 3 depth = '3.4' height = 3 opacity = '0.5' color = `#5b738b` title = `Test bench` )
+        ( key = `BOOTH` group = `VISION` x = 24 y = 3 width = 4 depth = 4 height = '3.2' opacity = '0.4' state = gate
+          title = `Quality gate` text = COND #( WHEN plant-hold = abap_true THEN `Lot on hold` WHEN plant-inspected = abap_true THEN `Lot released` ELSE `Inspection open` ) )
+        ( key = `BOOTH-T` group = `VISION` x = 25 y = '4.2' width = 2 depth = '1.6' height = 1 color = `#89919a` )
+        ( key = `SHOP` group = `HEALTH` x = 31 y = 3 width = 6 depth = 4 height = '2.6'
+          state = COND #( WHEN line = `Error` OR line = `Warning` THEN line ) color = `#6a6d70`
+          title = `Maintenance` text = COND #( WHEN plant-repair > 0 THEN |Repair / { plant-repair } h left|
+                                               WHEN plant-broken = abap_true THEN `Service needed` ELSE `No open order` ) )
+        ( key = `SHOP-T` group = `HEALTH` shape = `cylinder` x = '32.5' y = '7.6' width = '1.2' depth = '1.2' height = '1.6' color = `#e9730c` )
+        ( key = `BED` group = `TRUCK` x = 27 y = 16 elevation = 1 width = 10 depth = 3 height = '0.3' color = `#6a6d70`
+          title = `Truck` text = |{ plant-loaded } loaded / { plant-shipped } shipped| )
+        ( key = `CAB` group = `TRUCK` x = '37.2' y = '16.2' width = '2.2' depth = '2.6' height = '2.8' color = `#0a6ed1` )
+        ( key = `WHEEL-1` group = `TRUCK` shape = `cylinder` axis = `y` x = 28 y = '15.9' width = 1 depth = '0.4' height = 1 color = `#1d232a` )
+        ( key = `WHEEL-2` group = `TRUCK` shape = `cylinder` axis = `y` x = 28 y = '18.7' width = 1 depth = '0.4' height = 1 color = `#1d232a` )
+        ( key = `WHEEL-3` group = `TRUCK` shape = `cylinder` axis = `y` x = 35 y = '15.9' width = 1 depth = '0.4' height = 1 color = `#1d232a` )
+        ( key = `WHEEL-4` group = `TRUCK` shape = `cylinder` axis = `y` x = 35 y = '18.7' width = 1 depth = '0.4' height = 1 color = `#1d232a` ) ).
+    DATA(pitch) = CONV ty_number( '1.4' ).
+    DO 3 TIMES.
+      DATA(rack) = sy-index - 1.
+      INSERT VALUE #( key = |RACK-{ sy-index }| group = `STOCK` x = 4 y = 14 + rack * 3 width = 14 depth = '1.2' height = '0.2' color = `#354a5f`
+                      title = `High rack` text = |{ plant-stock } pumps in stock| ) INTO TABLE parts.
+      INSERT VALUE #( key = |POST-{ sy-index }| group = `STOCK` x = '17.8' y = 14 + rack * 3 width = '0.2' depth = '1.2' height = 3 color = `#354a5f` ) INTO TABLE parts.
+      INSERT VALUE #( key = |ROBOT-{ sy-index }| x = 4 + rack * 8 y = 10 width = '1.4' depth = 1 height = '0.6' color = `#0a6ed1`
+                      state = COND #( WHEN plant-blocked = abap_true THEN `Warning` )
+                      title = |Robot { sy-index }| text = COND #( WHEN plant-blocked = abap_true THEN `Waiting at A12` ELSE `On tour` ) ) INTO TABLE parts.
+      INSERT VALUE #( key = |PUMP-{ sy-index }| shape = `cylinder` x = '4.4' + rack * 6 y = '4.3' elevation = 1 width = '0.8' depth = '0.8' height = '0.8'
+                      color = paint title = `Pump P-100` text = `On the line` ) INTO TABLE parts.
+    ENDDO.
+    DO nmin( val1 = 30 val2 = plant-stock DIV 6 ) TIMES.
+      DATA(slot) = sy-index - 1.
+      INSERT VALUE #( key = |BOX-{ sy-index }| group = `STOCK` x = '4.2' + ( slot DIV 3 ) * pitch y = '14.1' + ( slot MOD 3 ) * 3
+                      elevation = '0.2' width = 1 depth = 1 height = 1 color = `#c98b4f` ) INTO TABLE parts.
+    ENDDO.
+    DO nmin( val1 = 12 val2 = ( plant-loaded + 2 ) DIV 3 ) TIMES.
+      slot = sy-index - 1.
+      INSERT VALUE #( key = |LOAD-{ sy-index }| group = `TRUCK` x = '27.3' + ( slot DIV 2 ) * pitch y = '16.3' + ( slot MOD 2 ) * pitch
+                      elevation = '1.3' width = '1.1' depth = '1.1' height = '1.1' color = `#c98b4f` ) INTO TABLE parts.
+    ENDDO.
+    IF plant-blocked = abap_true.
+      INSERT VALUE #( key = `BARRIER` group = `FLEET` x = 14 y = 9 width = '0.4' depth = 4 height = '1.2' state = `Error`
+                      title = `Aisle A12` text = `Blocked` ) INTO TABLE parts.
+    ENDIF.
+    pins = VALUE #( ( key = `LINE` x = '12.5' y = '4.7' elevation = '4.4' title = `Assembly` state = line )
+                    ( key = `VISION` x = 26 y = 5 elevation = '4.2' title = `Quality` state = gate )
+                    ( key = `STOCK` x = 11 y = 17 elevation = '3.6' title = `Storage` )
+                    ( key = `HEALTH` x = 34 y = 5 elevation = '3.6' title = `Maintenance` state = COND #( WHEN line = `Error` OR line = `Warning` THEN line ) )
+                    ( key = `FLEET` x = 22 y = 11 elevation = '2.2' title = `Robot fleet` state = COND #( WHEN plant-blocked = abap_true THEN `Error` ) )
+                    ( key = `TRUCK` x = 32 y = '17.5' elevation = '4.2' title = `Dispatch` ) ).
+    CLEAR tracks.
+    IF plant-pending > 0 AND plant-broken = abap_false.
+      DATA(belt) = VALUE z2ui5_cl_cci_scene_3d=>ty_t_point( ( x = '4.8' y = '4.7' elevation = 1 ) ( x = '21.4' y = '4.7' elevation = 1 ) ).
+      tracks = VALUE #( duration = 12 loop = abap_true points = belt ( key = `PUMP-1` ) ( key = `PUMP-2` delay = 4 ) ( key = `PUMP-3` delay = 8 ) ).
+    ENDIF.
+    IF plant-blocked = abap_false.
+      DATA(tour) = VALUE z2ui5_cl_cci_scene_3d=>ty_t_point( ( x = 4 y = '10.5' ) ( x = 26 y = '10.5' ) ( x = 26 y = '12.5' ) ( x = 4 y = '12.5' ) ( x = 4 y = '10.5' ) ).
+      INSERT LINES OF VALUE z2ui5_cl_cci_scene_3d=>ty_t_path( duration = 18 loop = abap_true turn = abap_true points = tour
+          ( key = `ROBOT-1` ) ( key = `ROBOT-2` delay = 6 ) ( key = `ROBOT-3` delay = 12 ) ) INTO TABLE tracks.
+    ENDIF.
+    DATA(next) = next_action( ).
+    DATA(stop) = SWITCH string( next WHEN `DONE` THEN `Order shipped. Review tracking and costs.`
+                                     WHEN `HOLD` THEN `Lot on hold. Inspect it in Quality.`
+                                     WHEN `SERVICE` THEN `Machine stopped. Schedule service.`
+                                     WHEN `REROUTE` THEN `Hamburg closed. Choose a detour.`
+                                     WHEN `OPEN A12` THEN `A12 blocked. Clear the aisle.` ).
+    IF tab = `AUTO`.
+      figures = VALUE #( ( col1 = `Sales` col2 = COND #( WHEN plant-sales IS INITIAL THEN `-` ELSE plant-sales ) )
+                         ( col1 = `Production left` col2 = |{ plant-pending }| ) ( col1 = `Picked` col2 = |{ plant-picked }| )
+                         ( col1 = `Loaded` col2 = |{ plant-loaded }| ) ( col1 = `To ship` col2 = |{ plant-demand }| )
+                         ( col1 = `Order cost` col2 = |EUR { plant-order_cost }| ) ).
+      run_label = COND #( WHEN running = abap_true THEN `Pause line` WHEN plant-configured = abap_true THEN `Start line` ELSE `Create 12-unit order` ).
+      aisle_label = COND #( WHEN plant-blocked = abap_true THEN `Clear A12` ELSE `Reroute` ).
+      phase = COND #( WHEN stop IS NOT INITIAL THEN stop
+                      ELSE |{ COND string( WHEN running = abap_true THEN `Running` ELSE `Paused` ) } / Next cycle: { next }| &&
+                           COND string( WHEN plant-repair > 0 THEN | / { plant-repair } h repair left| ) ).
+    ELSE.
+      figures = VALUE #( ( col1 = `Hour` col2 = |{ plant-step }| ) ( col1 = `Available` col2 = |{ plant-stock }| )
+                         ( col1 = `To produce` col2 = |{ plant-pending }| ) ( col1 = `Picked` col2 = |{ plant-picked }| )
+                         ( col1 = `Loaded` col2 = |{ plant-loaded }| ) ( col1 = `Shipped` col2 = |{ plant-shipped }| ) ).
+      run_label = COND #( WHEN running = abap_true THEN `Pause` ELSE `Run shift` ).
+      aisle_label = COND #( WHEN plant-blocked = abap_true THEN `Open A12` ELSE `Block A12` ).
+      phase = COND #( WHEN plant-repair > 0 THEN |Line under repair / { plant-repair } h left|
+                      WHEN plant-broken = abap_true THEN `Line stopped / service needed`
+                      WHEN plant-blocked = abap_true THEN `Aisle A12 blocked / the robots wait`
+                      ELSE `Line running` ).
+    ENDIF.
+    CLEAR trace.
+    DATA(frame) = lines( history ).
+    WHILE frame > 0 AND lines( trace ) < 5.
+      INSERT VALUE #( col1 = history[ frame ]-activity col2 = |{ history[ frame ]-step }| ) INTO TABLE trace.
+      frame = frame - 1.
+    ENDWHILE.
+  ENDMETHOD.
+
+  METHOD cycle.
+    DATA(command) = next_action( ).
+    DATA(amount) = 0.
+    DATA(planned) = freight( ).
+    IF command = `LOAD`.
+      DELETE planned FROM nmin( val1 = 35 val2 = plant-demand ) + 1.
+      planned = z2ui5_cl_cci_cargo_load=>plan( items = planned floorwidth = 34 floordepth = 6 payload = 22000
+                                               strategy = z2ui5_cl_cci_cargo_load=>cs_strategy-balanced ).
+      DELETE planned WHERE loaded = abap_false.
+      amount = lines( planned ).
+    ENDIF.
+    IF command = `STEP` OR command = `RELEASE` OR command = `PICK` OR command = `LOAD` OR command = `DISPATCH`.
+      notice = refuse( command = command amount = amount ).
+      IF notice IS INITIAL.
+        record( command = command amount = amount ).
+        IF command = `LOAD`.
+          cargo = planned.
+          vehicle = `Trailer`.
+        ELSEIF command = `DISPATCH`.
+          shipment = VALUE #( vehicle = vehicle via = COND #( WHEN plant-detour = abap_true THEN `Rotterdam` ELSE `Hamburg` )
+                              hour = plant-step cargo = cargo ).
+          CLEAR cargo.
+        ENDIF.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    " The line waits for a decision: it stops until somebody takes it.
+    IF running = abap_true.
+      ui->timer_stop( ).
+      CLEAR running.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD factory_event.
+    result = abap_true.
+    CLEAR notice.
+    CASE key.
+      WHEN `STEP` OR `BACK` OR `FORWARD` OR `LEAK`.
+        record( key ).
+      WHEN `AISLE`.
+        record( COND #( WHEN plant-blocked = abap_true THEN `OPEN A12` WHEN tab = `AUTO` THEN `REROUTE` ELSE `BLOCK A12` ) ).
+      WHEN `SERVICE`.
+        IF plant-broken = abap_false.
+          notice = `The line is healthy.`.
+        ELSE.
+          notice = refuse( `SERVICE` ).
+          IF notice IS INITIAL.
+            record( `SERVICE` ).
+          ENDIF.
+        ENDIF.
+      WHEN `RUN`.
+        IF tab = `AUTO` AND plant-configured = abap_false.
+          record( command = `CONFIGURE` amount = 12 reference = `AUTO-12` motor = COND #( WHEN product-motor > 0 THEN product-motor ELSE 5 )
+                  steel = product-steel ).
+          CLEAR: cargo, shipment.
+        ELSE.
+          running = xsdbool( running = abap_false ).
+          IF running = abap_true.
+            ui->timer_set( event = `TICK` delay_ms = 1500 no_busy = abap_true ).
+          ELSE.
+            ui->timer_stop( ).
+          ENDIF.
+        ENDIF.
+      WHEN `TICK` OR `CYCLE`.
+        IF tab = `AUTO`.
+          IF running = abap_true OR key = `CYCLE`.
+            cycle( ).
+          ENDIF.
+        ELSEIF running = abap_true.
+          record( `STEP` ).
+        ENDIF.
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    factory_show( ).
+  ENDMETHOD.
+
+  METHOD factory_view.
+    feedback( box ).
+    DATA(hall) = panel( parent = box title = COND #( WHEN tab = `AUTO` THEN `W100 / Autonomous line` ELSE `W100 / Factory floor` ) ).
+    metrics( hall ).
+    DATA(bar) = row( hall ).
+    IF tab = `AUTO`.
+      bar->tag( `Button` )->a( n = `text` v = ui->_bind( run_label ) )->a( n = `type` v = `Emphasized` )->a( n = `press` v = ui->_event( `RUN` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+      button( parent = bar key = `CYCLE` title = `One cycle` ).
+      button( parent = bar key = `LEAK` title = `Trigger leak` ).
+      button( parent = bar key = `SERVICE` title = `Schedule service / EUR 180` ).
+      bar->tag( `Button` )->a( n = `text` v = ui->_bind( aisle_label ) )->a( n = `press` v = ui->_event( `AISLE` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+      bar->tag( `Link` )->a( n = `text` v = `Inspect lot` )->a( n = `press` v = ui->_event( `VISION` ) ).
+    ELSE.
+      button( parent = bar key = `STEP` title = `Advance one hour` primary = abap_true ).
+      bar->tag( `Button` )->a( n = `text` v = ui->_bind( run_label ) )->a( n = `press` v = ui->_event( `RUN` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+      bar->tag( `Button` )->a( n = `text` v = ui->_bind( aisle_label ) )->a( n = `press` v = ui->_event( `AISLE` ) )->a( n = `class` v = `sapUiTinyMarginEnd` ).
+      button( parent = bar key = `BACK` title = `Rewind` ).
+      button( parent = bar key = `FORWARD` title = `Redo` ).
+    ENDIF.
+    hall->tag( `ObjectStatus` )->a( n = `text` v = ui->_bind( phase ) )->a( n = `state` v = `Information` )->a( n = `class` v = `sapUiSmallMarginBottom` ).
+    z2ui5_cl_cci_scene_3d=>render( view = hall parts = ui->_bind( parts ) labels = ui->_bind( pins ) paths = ui->_bind( tracks )
+        floorwidth = `40` floordepth = `22` shadows = `true` azimuth = `-15` tilt = `30` title = `Factory floor in 3D` height = `520px`
+        partpress = ui->_event( val = `SCENE_OPEN` arg = `${$parameters>/key}` )
+        labelpress = ui->_event( val = `SCENE_OPEN` arg = `${$parameters>/key}` ) ).
+    IF tab = `AUTO`.
+      text_line( parent = hall val = `One posting per cycle. The line accepts clean lots and dispatches staged goods by itself. Leave this station to stop.` ).
+      table( parent = panel( parent = box title = `Recent activity` ) rows = ui->_bind( trace )
+             headers = VALUE #( ( `Activity` ) ( `Hour` ) ) fields = VALUE #( ( `COL1` ) ( `COL2` ) ) ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD whatif_show.
+    DATA(direct) = forecast( detour = abap_false delay = delay ).
+    DATA(around) = forecast( detour = abap_true delay = delay ).
+    figures = VALUE #( ( col1 = `Open units` col2 = |{ plant-demand }| ) ( col1 = `Hamburg delay` col2 = |{ delay } h| )
+        ( col1 = `Current route` col2 = COND #( WHEN plant-detour = abap_true THEN `Rotterdam` WHEN plant-closed = abap_true THEN `Closed` ELSE `Hamburg` ) )
+        ( col1 = `Quality` col2 = COND #( WHEN plant-hold = abap_true THEN `On hold` WHEN plant-inspected = abap_true THEN `Released` ELSE `Pending` ) ) ).
+    scenarios = VALUE #( ( route = direct-port loads = |{ direct-trips }| arrival = |+{ direct-eta } h| cost = |EUR { direct-cost }| )
+                         ( route = around-port loads = |{ around-trips }| arrival = |+{ around-eta } h| cost = |EUR { around-cost }| ) ).
+    advice = COND #( WHEN plant-demand = 0 THEN `All goods shipped.`
+                     WHEN direct-eta > around-eta THEN |Rotterdam saves { direct-eta - around-eta } h for EUR { around-cost - direct-cost } more.|
+                     ELSE |Hamburg saves EUR { around-cost - direct-cost } with no extra travel time.| ).
+  ENDMETHOD.
+
+  METHOD whatif_event.
+    result = abap_true.
+    CASE key.
+      WHEN `WHATIF_DELAY`.
+        delay = nmax( val1 = 0 val2 = nmin( val1 = 48 val2 = delay ) ).
+      WHEN `OPEN PORT` OR `REROUTE`.
+        record( key ).
+        notice = COND #( WHEN key = `REROUTE` THEN `Future loads go via Rotterdam.` ELSE `Hamburg is open again.` ).
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    whatif_show( ).
+  ENDMETHOD.
+
+  METHOD whatif_view.
+    feedback( box ).
+    DATA(desk) = panel( parent = box title = |Delivery scenarios / { plant-delivery }| ).
+    metrics( desk ).
+    labelled( parent = desk label = `Extra delay at Hamburg (hours)`
+        )->tag( `Slider`
+            )->a( n = `value` v = ui->_bind( delay )
+            )->a( n = `min` v = `0`
+            )->a( n = `max` v = `48`
+            )->a( n = `width` v = `20rem`
+            )->a( n = `enableTickmarks` v = `false`
+            )->a( n = `change` v = ui->_event( `WHATIF_DELAY` ) ).
+    table( parent = desk rows = ui->_bind( scenarios ) headers = VALUE #( ( `Route` ) ( `Loads` ) ( `Projected arrival` ) ( `Additional cost` ) )
+           fields = VALUE #( ( `ROUTE` ) ( `LOADS` ) ( `ARRIVAL` ) ( `COST` ) ) ).
+    desk->tag( `Title` )->a( n = `text` v = ui->_bind( advice ) )->a( n = `level` v = `H4` )->a( n = `class` v = `sapUiSmallMarginTopBottom` ).
+    text_line( parent = desk val = `Includes remaining production, repairs, one hour per trailer and 4 or 8 hours in transit. Freight costs EUR 8 or EUR 13 per unit. ` &&
+        `Quality holds and picking delays have no fixed duration. Applying a route changes the shared port status.` ).
+    DATA(bar) = row( desk ).
+    button( parent = bar key = `OPEN PORT` title = `Reopen Hamburg` ).
+    button( parent = bar key = `REROUTE` title = `Reroute via Rotterdam` ).
+    bar->tag( `Link` )->a( n = `text` v = `Load truck` )->a( n = `press` v = ui->_event( `TRUCK` ) ).
+  ENDMETHOD.
+
+  METHOD config_open.
+    motor_kw = |{ COND i( WHEN product-motor > 0 THEN product-motor ELSE 5 ) }|.
+    finish = COND #( WHEN product-color IS INITIAL THEN `#0070f2` ELSE product-color ).
+    housing = COND #( WHEN product-steel = abap_true THEN `STEEL` ELSE `CAST` ).
+    buyer = `0000300010`.
+    units = 12.
+    CLEAR: reference, ship_days, exploded, notice.
+    config_show( ).
+  ENDMETHOD.
+
+  " The pump along the plan's x: motor, coupling, seal and casing, moved apart for the exploded view.
+  METHOD config_show.
+    DATA(offer) = quote( motor = CONV #( motor_kw ) steel = xsdbool( housing = `STEEL` ) quantity = units ).
+    figures = VALUE #( ( col1 = `Quote` col2 = COND #( WHEN offer-valid = abap_true THEN |EUR { offer-total }| ELSE `-` ) )
+                       ( col1 = `Lead time` col2 = COND #( WHEN offer-valid = abap_true THEN |{ offer-lead_days } days| ELSE `-` ) ) ).
+    bill = offer-rows.
+    phase = COND #( WHEN offer-valid = abap_false THEN `Use 1 to 999 pumps. The 11 kW drive needs a stainless housing.`
+                    WHEN plant-configured = abap_true
+                    THEN |Sales { plant-sales } / Production { plant-production } / QM { plant-lot } / Delivery { plant-delivery }|
+                    ELSE `No order released yet.` ).
+    run_label = COND #( WHEN exploded = abap_true THEN `Assemble` ELSE `Exploded view` ).
+    DATA(gap) = COND ty_number( WHEN exploded = abap_true THEN '1.2' ELSE 0 ).
+    DATA(body) = COND string( WHEN housing = `STEEL` THEN `#b8c4ce` ELSE `#3d4b57` ).
+    DATA(drive) = CONV ty_number( motor_kw ) / 10.
+    parts = VALUE #(
+        ( key = `BASE` group = `BASE` x = 2 y = 2 width = 8 depth = 2 height = '0.3' color = `#6a6d70` title = `Base` text = `Mounting kit` )
+        ( key = `MOTOR` group = `MOTOR` shape = `cylinder` axis = `x` x = '2.4' - gap - drive y = '2.3' elevation = '0.5' + gap / 2
+          width = '2.2' + drive depth = '1.4' height = '1.4' color = finish title = `Motor` text = |{ motor_kw } kW drive| )
+        ( key = `COUPLING` group = `COUPLING` shape = `cylinder` axis = `x` x = 5 y = '2.7' elevation = '0.9' + gap width = '0.7' depth = '0.6' height = '0.6'
+          color = `#89919a` title = `Coupling` text = `Part of the mounting kit` )
+        ( key = `SEAL` group = `SEAL` shape = `cylinder` axis = `x` x = '5.7' + gap / 2 y = '2.5' elevation = '0.7' + gap * 2 width = '0.3' depth = 1 height = 1
+          color = `#e9730c` title = `Seal` text = `Seal set, two per pump` )
+        ( key = `CASING` group = `CASING` shape = `cylinder` axis = `x` x = 6 + gap y = '2.1' elevation = '0.3' + gap / 2 width = '1.6' depth = '1.8' height = '1.8'
+          color = body title = `Casing` text = COND #( WHEN housing = `STEEL` THEN `Stainless steel` ELSE `Cast iron` ) )
+        ( key = `OUTLET` group = `CASING` shape = `cylinder` x = '6.5' + gap y = '2.7' elevation = '1.9' + gap / 2 width = '0.6' depth = '0.6' height = 1 color = body ) ).
+  ENDMETHOD.
+
+  METHOD config_event.
+    result = abap_true.
+    CLEAR notice.
+    CASE key.
+      WHEN `CONFIG_CHANGE`.
+        units = nmax( val1 = 0 val2 = nmin( val1 = 999 val2 = units ) ).
+      WHEN `CONFIG_EXPLODE`.
+        exploded = xsdbool( exploded = abap_false ).
+      WHEN `CONFIG_PART`.
+        DATA(part_info) = VALUE #( parts[ group = ui->get_event_arg( ) ] OPTIONAL ).
+        notice = |{ part_info-title }: { part_info-text }|.
+      WHEN `CONFIG_RELEASE`.
+        DATA(steel) = xsdbool( housing = `STEEL` ).
+        IF quote( motor = CONV #( motor_kw ) steel = steel quantity = units )-valid = abap_false.
+          notice = `Correct the configuration first.`.
+        ELSEIF ship_days < 0 OR ship_days > 365.
+          notice = `Enter 0 to 365 days until shipment.`.
+        ELSE.
+          product = VALUE #( motor = CONV #( motor_kw ) color = finish steel = steel ).
+          record( command = `CONFIGURE` amount = units motor = product-motor steel = steel sold_to = buyer reference = reference lead_days = ship_days ).
+          CLEAR: cargo, shipment, reference.
+          vehicle = `Trailer`.
+          notice = |Sales order { plant-sales } released. Use the order guide to open Production.|.
+        ENDIF.
+      WHEN OTHERS.
+        result = abap_false.
+        RETURN.
+    ENDCASE.
+    config_show( ).
+  ENDMETHOD.
+
+  METHOD config_view.
+    feedback( box ).
+    DATA(form) = panel( parent = box title = `Create sales order` ).
+    DATA(bar) = row( form ).
+    DATA(change) = ui->_event( `CONFIG_CHANGE` ).
+    DATA(pick) = labelled( parent = bar label = `Sold to` )->ele( `Select` )->a( n = `selectedKey` v = ui->_bind( buyer ) ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `0000300010` )->a( n = `text` v = `Customer 001 / Kassel` ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `0000300020` )->a( n = `text` v = `Customer 002 / Leipzig` ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `0000300030` )->a( n = `text` v = `Customer 003 / Flensburg` ).
+    labelled( parent = bar label = `Customer reference` )->tag( `Input` )->a( n = `value` v = ui->_bind( reference ) )->a( n = `maxLength` v = `20` )->a( n = `placeholder` v = `PO-2048 (optional)` ).
+    labelled( parent = bar label = `Ship in days` )->tag( `StepInput` )->a( n = `value` v = ui->_bind( ship_days ) )->a( n = `min` v = `0` )->a( n = `max` v = `365` )->a( n = `width` v = `8rem` ).
+    pick = labelled( parent = bar label = `Motor (kW)` )->ele( `Select` )->a( n = `selectedKey` v = ui->_bind( motor_kw ) )->a( n = `change` v = change ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `3` )->a( n = `text` v = `3` ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `5` )->a( n = `text` v = `5` ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `11` )->a( n = `text` v = `11` ).
+    pick = labelled( parent = bar label = `Finish` )->ele( `Select` )->a( n = `selectedKey` v = ui->_bind( finish ) )->a( n = `change` v = change ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `#0070f2` )->a( n = `text` v = `Ocean` ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `#00b6a8` )->a( n = `text` v = `Jade` ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `#e87b00` )->a( n = `text` v = `Amber` ).
+    pick = labelled( parent = bar label = `Housing` )->ele( `Select` )->a( n = `selectedKey` v = ui->_bind( housing ) )->a( n = `change` v = change ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `CAST` )->a( n = `text` v = `Cast iron` ).
+    pick->tag( n = `Item` ns = `core` )->a( n = `key` v = `STEEL` )->a( n = `text` v = `Stainless steel` ).
+    labelled( parent = bar label = `Quantity` )->tag( `StepInput` )->a( n = `value` v = ui->_bind( units ) )->a( n = `min` v = `1` )->a( n = `max` v = `999` )->a( n = `width` v = `8rem` )->a( n = `change` v = change ).
+    metrics( form ).
+    form->tag( `ObjectStatus` )->a( n = `text` v = ui->_bind( phase ) )->a( n = `state` v = `Information` )->a( n = `class` v = `sapUiSmallMarginBottom` ).
+    bar = row( form ).
+    button( parent = bar key = `CONFIG_RELEASE` title = `Release order` primary = abap_true ).
+    DATA(model) = panel( parent = box title = `Pump assembly / P-100` ).
+    model->tag( `Button` )->a( n = `text` v = ui->_bind( run_label ) )->a( n = `press` v = ui->_event( `CONFIG_EXPLODE` ) )->a( n = `class` v = `sapUiTinyMarginBottom` ).
+    z2ui5_cl_cci_scene_3d=>render( view = model parts = ui->_bind( parts ) floorwidth = `12` floordepth = `6` shadows = `true`
+        azimuth = `-12` tilt = `18` title = `Pump with motor, coupling, seal and casing` height = `380px`
+        partpress = ui->_event( val = `CONFIG_PART` arg = `${$parameters>/key}` ) ).
+    text_line( parent = model val = `Drag to rotate, scroll to zoom. Select a part to read what it is.` ).
+    table( parent = panel( parent = box title = `Bill of materials` ) rows = ui->_bind( bill )
+           headers = VALUE #( ( `Part` ) ( `Quantity` ) ( `EUR / unit` ) ) fields = VALUE #( ( `PART` ) ( `QUANTITY` ) ( `PRICE` ) ) ).
   ENDMETHOD.
 
   METHOD drawing_url.

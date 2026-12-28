@@ -27,8 +27,8 @@ function applyPlant(p) {
   if(switched){lab.history.clear();lab.history.appendInitial().set(lab.plant);lab.cursor.set(1);}
   last=JSON.stringify(readPlant());
 }
-// The loading bay is ABAP. The staged cargo, its vehicle and the last truck
-// that left are class data of the lab. The store keeps them across reloads
+// The stations are ABAP. The staged cargo, its vehicle, the last truck that
+// left and the configured pump are class data of the lab. The store keeps them across reloads
 // and tabs, in the shape the order replay reads.
 let desk;
 const pallet=row=>{
@@ -45,12 +45,14 @@ function fill(table,items){
   }
 }
 function readDesk(){
-  const sent=lab.shipment.get();
+  const sent=lab.shipment.get(),pump=lab.product.get();
   return {vehicle:lab.vehicle.get()||"Trailer",cargo:lab.cargo.array().map(pallet),
+    product:{motor:pump.motor.get()||5,color:pump.color.get()||"#0070f2",steel:pump.steel.get()==="X"},
     shipment:sent.vehicle.get()?{items:sent.cargo.array().map(pallet),vehicle:sent.vehicle.get(),via:sent.via.get(),hour:sent.hour.get()}:null};
 }
 function applyDesk(s){
-  const sent=lab.shipment.get();
+  const sent=lab.shipment.get(),pump=lab.product.get();
+  pump.motor.set(s.product.motor);pump.color.set(s.product.color);pump.steel.set(s.product.steel?"X":" ");
   lab.vehicle.set(s.vehicle);fill(lab.cargo,s.cargo);
   sent.vehicle.set(s.shipment?.vehicle||"");sent.via.set(s.shipment?.via||"");sent.hour.set(s.shipment?.hour||0);fill(sent.cargo,s.shipment?.items);
   desk=JSON.stringify(readDesk());

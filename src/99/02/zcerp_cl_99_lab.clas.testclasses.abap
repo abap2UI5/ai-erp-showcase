@@ -13,6 +13,12 @@ CLASS ltcl_lab DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
     METHODS order_and_form FOR TESTING.
     METHODS render_scenes FOR TESTING RAISING cx_static_check.
     METHODS postings_refused FOR TESTING.
+    METHODS next_posting FOR TESTING.
+    METHODS autonomous_line FOR TESTING.
+    METHODS factory_floor FOR TESTING.
+    METHODS route_forecast FOR TESTING.
+    METHODS pump_quote FOR TESTING.
+    METHODS configurator FOR TESTING.
     METHODS loading_bay FOR TESTING.
     METHODS packing_bench FOR TESTING.
     METHODS quality_desk FOR TESTING.
@@ -158,7 +164,7 @@ CLASS ltcl_lab IMPLEMENTATION.
     DATA(tabs) = VALUE string_table( ( `TWIN` ) ( `NETWORK` ) ( `TIME` ) ( `FLOW` ) ( `FACTORY` )
         ( `MINE` ) ( `ROOM` ) ( `BUILDER` ) ( `BRIDGE` ) ( `VOICE` ) ( `INBOX` )
         ( `CONFIG` ) ( `LAYOUT` ) ( `FLEET` ) ( `TRUCK` ) ( `GLOBE` ) ( `AR` ) ( `HEALTH` )
-        ( `VISION` ) ( `BI` ) ( `OFFLINE` ) ( `TEAM` ) ( `COPILOT` ) ).
+        ( `VISION` ) ( `BI` ) ( `OFFLINE` ) ( `TEAM` ) ( `COPILOT` ) ( `AUTO` ) ( `WHATIF` ) ( `PACK3D` ) ( `COUNT` ) ).
     LOOP AT tabs INTO DATA(tab).
       session->event( tab ).
       cl_abap_unit_assert=>assert_bound( session->app( ) ).
@@ -296,5 +302,148 @@ CLASS ltcl_lab IMPLEMENTATION.
     lab->quality_event( `QM_FOUND` ).
     lab->quality_event( `QM_SCAN` ).
     cl_abap_unit_assert=>assert_equals( exp = `No red markers. Existing holds require manual review.` act = lab->notice ).
+  ENDMETHOD.
+  METHOD next_posting.
+    cl_abap_unit_assert=>assert_equals( exp = `CONFIGURE` act = zcerp_cl_99_lab=>next_action( ) ).
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 4 ).
+    cl_abap_unit_assert=>assert_equals( exp = `STEP` act = zcerp_cl_99_lab=>next_action( ) ).
+    zcerp_cl_99_lab=>record( `LEAK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `SERVICE` act = zcerp_cl_99_lab=>next_action( ) ).
+    zcerp_cl_99_lab=>record( `SERVICE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `STEP` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-pending = 0.
+    cl_abap_unit_assert=>assert_equals( exp = `RELEASE` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-hold = abap_true.
+    cl_abap_unit_assert=>assert_equals( exp = `HOLD` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-hold = abap_false.
+    lab->plant-inspected = abap_true.
+    cl_abap_unit_assert=>assert_equals( exp = `PICK` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-blocked = abap_true.
+    cl_abap_unit_assert=>assert_equals( exp = `OPEN A12` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-blocked = abap_false.
+    lab->plant-picked = 4.
+    cl_abap_unit_assert=>assert_equals( exp = `LOAD` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-loaded = 4.
+    lab->plant-closed = abap_true.
+    cl_abap_unit_assert=>assert_equals( exp = `REROUTE` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-detour = abap_true.
+    cl_abap_unit_assert=>assert_equals( exp = `DISPATCH` act = zcerp_cl_99_lab=>next_action( ) ).
+    lab->plant-demand = 0.
+    cl_abap_unit_assert=>assert_equals( exp = `DONE` act = zcerp_cl_99_lab=>next_action( ) ).
+  ENDMETHOD.
+
+  METHOD autonomous_line.
+    lab->tab = `AUTO`.
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 5 ).
+    " One posting per cycle until the order has left: produce, release, pick, load, dispatch.
+    DO 12 TIMES.
+      IF zcerp_cl_99_lab=>next_action( ) = `DONE`.
+        EXIT.
+      ENDIF.
+      lab->factory_event( `CYCLE` ).
+    ENDDO.
+    cl_abap_unit_assert=>assert_equals( exp = `DONE` act = zcerp_cl_99_lab=>next_action( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 0 act = lab->plant-demand ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = lines( zcerp_cl_99_lab=>shipment-cargo ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Trailer` act = zcerp_cl_99_lab=>shipment-vehicle ).
+    cl_abap_unit_assert=>assert_initial( zcerp_cl_99_lab=>cargo ).
+    cl_abap_unit_assert=>assert_equals( exp = `Order shipped. Review tracking and costs.` act = lab->phase ).
+    " A hold stops the line: the cycle posts nothing.
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 2 ).
+    zcerp_cl_99_lab=>record( `HOLD` ).
+    DATA(before) = lab->plant.
+    lab->factory_event( `CYCLE` ).
+    cl_abap_unit_assert=>assert_equals( exp = before act = lab->plant ).
+    cl_abap_unit_assert=>assert_equals( exp = `Lot on hold. Inspect it in Quality.` act = lab->phase ).
+  ENDMETHOD.
+
+  METHOD factory_floor.
+    lab->tab = `TWIN`.
+    lab->factory_show( ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( lab->pins ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = lines( lab->tracks ) msg = `Robots drive, nothing is produced` ).
+    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lab->parts[ key = `BARRIER` ] ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 20 act = REDUCE i( INIT n = 0 FOR part IN lab->parts WHERE ( key CP `BOX-*` ) NEXT n = n + 1 ) ).
+    lab->factory_event( `AISLE` ).
+    cl_abap_unit_assert=>assert_true( lab->plant-blocked ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lab->parts[ key = `BARRIER` ] ) ) ).
+    cl_abap_unit_assert=>assert_initial( lab->tracks ).
+    cl_abap_unit_assert=>assert_equals( exp = `Open A12` act = lab->aisle_label ).
+    lab->factory_event( `AISLE` ).
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 12 ).
+    lab->factory_event( `LEAK` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Error` act = lab->parts[ key = `ASSEMBLY` ]-state ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = lines( lab->tracks ) msg = `The belt stands` ).
+    lab->factory_event( `SERVICE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Warning` act = lab->parts[ key = `ASSEMBLY` ]-state ).
+    lab->factory_event( `SERVICE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Maintenance already scheduled.` act = lab->notice ).
+    lab->factory_event( `STEP` ).
+    lab->factory_event( `STEP` ).
+    cl_abap_unit_assert=>assert_equals( exp = 6 act = lines( lab->tracks ) msg = `Pumps move on the belt again` ).
+    cl_abap_unit_assert=>assert_equals( exp = `2` act = lab->figures[ 1 ]-col2 ).
+  ENDMETHOD.
+
+  METHOD route_forecast.
+    zcerp_cl_99_lab=>record( command = `CONFIGURE` amount = 40 ).
+    DATA(direct) = zcerp_cl_99_lab=>forecast( detour = abap_false delay = 8 ).
+    DATA(around) = zcerp_cl_99_lab=>forecast( detour = abap_true delay = 8 ).
+    " 40 units: 7 hours of production, 2 trailers, then 4 + 8 or 8 hours in transit
+    cl_abap_unit_assert=>assert_equals( exp = VALUE zcerp_cl_99_lab=>ty_route( port = `Hamburg` trips = 2 rate = 8 cost = 320 eta = 21 ) act = direct ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE zcerp_cl_99_lab=>ty_route( port = `Rotterdam` trips = 2 rate = 13 cost = 520 eta = 17 ) act = around ).
+    zcerp_cl_99_lab=>record( `LEAK` ).
+    cl_abap_unit_assert=>assert_equals( exp = 320 + 180 act = zcerp_cl_99_lab=>forecast( abap_false )-cost ).
+    cl_abap_unit_assert=>assert_equals( exp = 7 + 2 + 2 + 4 act = zcerp_cl_99_lab=>forecast( abap_false )-eta ).
+    lab->tab = `WHATIF`.
+    lab->delay = 8.
+    lab->whatif_event( `REROUTE` ).
+    cl_abap_unit_assert=>assert_true( lab->plant-detour ).
+    cl_abap_unit_assert=>assert_equals( exp = `Rotterdam` act = lab->figures[ 3 ]-col2 ).
+    cl_abap_unit_assert=>assert_equals( exp = `Rotterdam saves 4 h for EUR 200 more.` act = lab->advice ).
+    lab->delay = 0.
+    lab->whatif_event( `WHATIF_DELAY` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Hamburg saves EUR 200 with no extra travel time.` act = lab->advice ).
+  ENDMETHOD.
+
+  METHOD pump_quote.
+    DATA(offer) = zcerp_cl_99_lab=>quote( motor = 5 steel = abap_false quantity = 12 ).
+    cl_abap_unit_assert=>assert_true( offer-valid ).
+    cl_abap_unit_assert=>assert_equals( exp = 12 * ( 600 + 230 + 48 + 68 ) act = offer-total ).
+    cl_abap_unit_assert=>assert_equals( exp = 3 act = offer-lead_days ).
+    cl_abap_unit_assert=>assert_equals( exp = `Cast casing` act = offer-rows[ 2 ]-part ).
+    offer = zcerp_cl_99_lab=>quote( motor = 11 steel = abap_true quantity = 7 ).
+    cl_abap_unit_assert=>assert_equals( exp = 7 * ( 1320 + 480 + 48 + 68 ) act = offer-total ).
+    cl_abap_unit_assert=>assert_equals( exp = 5 act = offer-lead_days ).
+    cl_abap_unit_assert=>assert_false( zcerp_cl_99_lab=>quote( motor = 11 steel = abap_false quantity = 7 )-valid ).
+    cl_abap_unit_assert=>assert_false( zcerp_cl_99_lab=>quote( motor = 5 steel = abap_false quantity = 0 )-valid ).
+    cl_abap_unit_assert=>assert_false( zcerp_cl_99_lab=>quote( motor = 5 steel = abap_false quantity = 1000 )-valid ).
+  ENDMETHOD.
+
+  METHOD configurator.
+    lab->tab = `CONFIG`.
+    lab->config_open( ).
+    cl_abap_unit_assert=>assert_equals( exp = `EUR 11352` act = lab->figures[ 1 ]-col2 ).
+    DATA(assembled) = lab->parts[ key = `MOTOR` ]-x.
+    lab->config_event( `CONFIG_EXPLODE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lab->parts[ key = `MOTOR` ]-x < assembled ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Assemble` act = lab->run_label ).
+    lab->motor_kw = `11`.
+    lab->config_event( `CONFIG_RELEASE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Correct the configuration first.` act = lab->notice ).
+    cl_abap_unit_assert=>assert_false( lab->plant-configured ).
+    lab->housing = `STEEL`.
+    lab->finish = `#00b6a8`.
+    lab->units = 7.
+    lab->buyer = `0000300020`.
+    lab->reference = `PO-2048`.
+    lab->config_event( `CONFIG_RELEASE` ).
+    cl_abap_unit_assert=>assert_true( lab->plant-configured ).
+    cl_abap_unit_assert=>assert_equals( exp = 7 act = lab->plant-demand ).
+    cl_abap_unit_assert=>assert_equals( exp = 11 act = lab->plant-motor ).
+    cl_abap_unit_assert=>assert_equals( exp = `PO-2048` act = lab->plant-po_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = 7 * 1916 act = lab->plant-net_value ).
+    cl_abap_unit_assert=>assert_equals( exp = VALUE zcerp_cl_99_lab=>ty_product( motor = 11 color = `#00b6a8` steel = abap_true ) act = zcerp_cl_99_lab=>product ).
+    cl_abap_unit_assert=>assert_initial( lab->reference ).
+    cl_abap_unit_assert=>assert_equals( exp = `#00b6a8` act = lab->parts[ key = `MOTOR` ]-color ).
   ENDMETHOD.
 ENDCLASS.

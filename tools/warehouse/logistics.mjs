@@ -4,58 +4,6 @@ import {resume,state,post,modify,execute,owner,operator,esc} from "./store.mjs";
 import {drawFloor,point,truck,plan,pump,hall,globe} from "./graphics.mjs";
 import {canvas,actions,btn,select,field,columns,metrics,box,table,orbit,link,printSheet} from "./ui.mjs";
 
-export function CONFIG(u){
-  const {s,$,act}=u,p={...s.product};
-  let split=false,qty=12;
-  u.view('<div id="register"></div>'+columns(box("Pump assembly · P-100",canvas("pump","Rotatable motor and centrifugal pump")+actions(btn("explode","Exploded view"),btn("quote","Print quote / PDF"))+"<small>Drag to rotate. Use the arrow keys for fine adjustments.</small>"),
-    box("Create sales order",
-    field("Sold to",select("buyer",buyers))+
-    field("Customer reference",'<input id="reference" maxlength="20" placeholder="e.g. PO-2048 (optional)">')+
-    field("Ship in days",'<input id="days" type="number" value="0" min="0" max="365">')+
-    field("Motor · kW",select("motor",[3,5,11],p.motor))+field("Finish",select("color",["Ocean","Jade","Amber"],({"#0070f2":"Ocean","#00b6a8":"Jade","#e87b00":"Amber"})[p.color]))+
-    field("Housing",select("housing",["Cast iron","Stainless steel"],p.steel?"Stainless steel":"Cast iron"))+
-    field("Quantity",`<input id="qty" type="number" min="1" max="999" value="${qty}">`)+
-    '<div id="amount"></div>'+actions(btn("release","Release order",true))) )+'<div id="bill"></div>');
-  const render=orbit(u,$("pump"),a=>pump($("pump"),p,a,split));
-  function update(){
-    p.motor=+$("motor").value;p.steel=$("housing").selectedIndex===1;
-    p.color=["#0070f2","#00b6a8","#e87b00"][$("color").selectedIndex];qty=+$("qty").value;
-    const {valid,rows,total}=quote(p.motor,p.steel,qty);
-    $("amount").innerHTML=valid?metrics([["Quote","€ "+total.toLocaleString("en")],["Lead time",Math.ceil(qty/(p.motor===11?3:6))+(p.steel?2:1)+" days"]]):'<p class="warn">Use 1–999 pumps. The 11 kW drive needs a stainless housing.</p>';
-    $("bill").innerHTML=box("Bill of materials",table(["Part","Qty","EUR / unit"],rows));
-    render();return valid;
-  }
-  for(const id of ["qty","motor","color","housing"])$(id).oninput=update;
-  act.explode=()=>{split=!split;render();u.actionLabel("explode",split?"Assemble":"Exploded view");};
-  act.quote=()=>update()?printSheet("Quote P-100",'<img src="'+$("pump").toDataURL()+'">'+$("amount").innerHTML+$("bill").innerHTML):"Correct the configuration first.";
-  act.release=async()=>{
-    if(!update())return "Correct the configuration first.";
-    if(!$("days").value||!$("days").checkValidity())return "Enter 0 to 365 days until shipment.";
-    const order={product:{...p},reference:$("reference").value.trim(),days:+$("days").value,
-      buyer:"00003000"+($("buyer").selectedIndex+1)+"0"};
-    const error=await modify("CONFIGURE",x=>execute(x,"CONFIGURE",qty,order));
-    if(error)return error;
-    $("reference").value="";
-    return "Sales order "+state().plant.sales+" released. Use the order guide to open Production.";
-  };
-  u.changed=()=>{
-    const {plant,orders}=state();
-    $("register").innerHTML=orders.length?box("Sales orders · "+orders.length,orders.map(o=>{
-      const active=o.sequence===plant.sequence,key="open"+o.sequence;
-      act[key]=async()=>await resume(o.sequence)||"Resumed "+o.sales+". Continue in the order guide.";
-      const status=!o.demand?"Shipped":o.hold?"Quality hold":o.loaded?"Staged":o.picked?"Picking":o.pending?"In production":"Ready to pick";
-      return actions(active?"<b>Active · "+esc(o.sales)+"</b>":btn(key,"Resume "+o.sales),
-        "<span>"+esc(buyers[Number(o.buyer.slice(-2))/10-1])+" · "+esc(o.po_ref)+"</span>",
-        "<span>"+esc(o.ordered+" × "+o.motor+" kW · "+status+" · "+(o.ordered-o.demand)+" shipped · € "+o.order_cost+" costs")+"</span>");
-    }).join("")):"";
-  };
-  const draft=window.showcaseDraft;
-  if(draft){
-    delete window.showcaseDraft;
-    for(const key of ["buyer","reference","motor","housing","qty"])$(key).value=draft[key];
-  }
-  u.changed();update();
-}
 export function LAYOUT(u){
   const {s,$,act}=u;
   const cells=s.layout.slice();
