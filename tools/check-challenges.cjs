@@ -13,7 +13,12 @@ async function test(p,url){
     await p.waitForTimeout(300);
     await p.screenshot({path:path.join(process.env.SHOTS,label+".png")});
   };
+  // The challenge page is a browser module. The stations are ABAP views:
+  // a button is found by its text inside the scene.
   const act=key=>p.locator('[data-do="'+key+'"]').click();
+  const scene=p.locator(".erpScene");
+  const press=name=>scene.getByRole("button",{name,exact:true}).first().click();
+  const factory=()=>scene.getByRole("button",{name:"Run shift",exact:true}).waitFor();
   const back=()=>p.locator(".erpBack:visible").first().click();
   const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("showcase.w100.4")));
   const expect=values=>p.waitForFunction(obj=>{
@@ -33,53 +38,57 @@ async function test(p,url){
     const qty=id==="quality"?6:12;
     if(id==="port")await p.getByText("Resume 10004718",{exact:true}).click();
     else await act("start-"+id);
-    await p.locator(".whMount[data-station=TWIN]").waitFor();
+    await factory();
     await expect({pending:qty,hold:id==="port"?"":"X"});
     const {plant}=await state();
     console.log("Created",id,plant.sales);
     if(id==="quality"){
       await back();await hub();
       await act("start-port");
-      await p.locator(".whMount[data-station=TWIN]").waitFor();
+      await factory();
       await expect({sequence:18});
       await back();await hub();
       await p.getByText("Resume "+plant.sales,{exact:true}).click();
-      await p.locator(".whMount[data-station=TWIN]").waitFor();
+      await factory();
       await expect({sales:plant.sales,hold:"X",pending:6});
     }
     if(id==="rush"){
       assert.equal(plant.broken,"X");
-      await p.locator("#pinHEALTH").click();
-      await act("service");
+      await p.locator(".factoryHEALTH").click();
+      await press("Schedule maintenance");
+      await expect({repair:2});
       for(const repair of [1,0]){
-        await act("hour");
+        await press("Advance one hour");
         await expect({repair});
       }
       await back();
-      await p.locator("#pinLINE").waitFor();
+      await factory();
       await p.locator(".whProgress summary").click();
       await shot("rush-factory");
     }
     for(let n=qty-6;n>=0;n-=6){
-      await act("hour");
+      await press("Advance one hour");
       await expect({pending:n});
     }
     await go("Quality check");
-    for(const key of ["clean","inspect","release"])await act(key);
+    await press("Clean part");
+    await scene.getByText("Pass",{exact:true}).first().waitFor();
+    await p.waitForTimeout(800);
+    await press("Release lot");
     await expect({hold:"",inspected:"X"});
     if(id!=="quality"){
       await go("Tracking");
-      await act("via");
+      await press("Via Rotterdam");
       await expect({detour:"X"});
     }
     await go("Picking");
-    await act("go");await act("speed");await act("speed");
+    await press("Start fleet");await press("Speed x1");await press("Speed x2");
     await expect({picked:qty});
     if(id!=="quality"){
       await go("Dispatch");
-      await act("auto");await act("reserve");
+      await press("Auto-load");await press("Stage load");
       await expect({loaded:qty});
-      await act("dispatch");
+      await press("Dispatch");
       await expect({demand:0});
     }
     await p.locator(".whProgress summary").filter({hasText:"Challenge complete"}).waitFor();
@@ -131,11 +140,7 @@ async function test(p,url){
   console.log("Replay closed with all persisted warehouse data unchanged.");
   await back();
   await p.locator(".erpActions button").filter({hasText:"3D factory"}).click();
-  await act("replay");
-  await player.locator("#play:enabled").waitFor();
-  await player.locator("#play").click();
-  await player.locator("#play").click();
-  await player.locator("#close").click();
+  await factory();
   await p.locator(".whProgress").getByText("Document flow").click();
   await p.locator("dialog.flow select").selectOption("18");
   await p.locator("dialog.flow [data-replay]").click();
@@ -147,7 +152,7 @@ async function test(p,url){
 }
 
 (async()=>{
-  const browser=await chromium.launch();
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:["--use-gl=swiftshader","--enable-unsafe-swiftshader"]});
   const p=await browser.newPage({viewport:{width:1440,height:1040}});
   try{await test(p,process.argv[2]||"http://localhost:3000");}
   catch(error){

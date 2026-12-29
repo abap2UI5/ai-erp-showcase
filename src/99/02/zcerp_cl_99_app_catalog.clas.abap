@@ -720,7 +720,7 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `3D packing station`
         description = `Pack pumps, stack cartons and stage the truck`
         icon = `sap-icon://product`
-        example = `Drag a pump into a carton. Try Auto pack, print labels and stage the load.`
+        example = `Pack one pump, rotate its carton and try Auto pack. Stage the load on the truck.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=PACK3D` )
       ( module = `PP` topic = `Digital Warehouse`
         title = `Autonomous factory`
@@ -738,43 +738,43 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         title = `Parcel inspection`
         description = `Count parcels and flag visible damage markers`
         icon = `sap-icon://camera`
-        example = `Scan the sample. Marked parcels create a quality alert and block shipping.`
+        example = `Scan the marked sample. Flagged parcels put the lot on hold. Scan the clean sample to release it.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=COUNT` )
       ( module = `PP` topic = `Digital Warehouse`
         title = `Product configurator`
         description = `Configure a pump, calculate its price and release production`
         icon = `sap-icon://product`
-        example = `Try Customer 002, reference PO-2048 and three pumps. Release the order or resume one from the list.`
+        example = `Try Customer 002, reference PO-2048 and three pumps. Check the price and the bill of materials, then release the order.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=CONFIG` )
       ( module = `EWM` topic = `Digital Warehouse`
         title = `Warehouse layout designer`
         description = `Build a rack layout and turn it into a 3D warehouse`
         icon = `sap-icon://grid`
-        example = `Select Rack and draw across the grid. Add a door and inspect the generated bins in 3D.`
+        example = `Select Rack and choose free cells of the floor plan. Add a door, apply the layout and inspect the bins in 3D.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=LAYOUT` )
       ( module = `EWM` topic = `Digital Warehouse`
         title = `Robot Fleet`
-        description = `Dispatch 20 robots through the aisles you designed`
+        description = `Dispatch six robots through the aisles you designed`
         icon = `sap-icon://shipping-status`
-        example = `Start the fleet. Block A12 while the robots move and watch them replan their routes.`
+        example = `Start the fleet. Block A12 while the robots move and watch them take another way.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=FLEET` )
       ( module = `SD` topic = `Digital Warehouse`
         title = `3D truck loading`
         description = `Fit freight, balance axle loads and dispatch a truck`
         icon = `sap-icon://shipping-status`
-        example = `Choose Auto-load. Drag a pallet, check the axle loads and dispatch via the open port.`
+        example = `Choose Auto-load. Select a pallet, rotate it, check the axle loads and dispatch via the open port.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TRUCK` )
       ( module = `SD` topic = `Digital Warehouse`
         title = `Global control tower`
-        description = `Trace port closures and freight routes around the globe`
+        description = `Trace port closures and freight routes on the world map`
         icon = `sap-icon://world`
-        example = `Rotate the globe, close Hamburg, reroute via Rotterdam and advance the shipment.`
+        example = `Close Hamburg, reroute via Rotterdam and advance the shipment.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=GLOBE` )
       ( module = `EWM` topic = `Digital Warehouse`
-        title = `Augmented reality warehouse`
-        description = `Identify bins and overlay live warehouse data on a camera image`
+        title = `Rack scanner`
+        description = `Locate a bin on the floor plan and read its stock`
         icon = `sap-icon://camera`
-        example = `Try the sample rack, or scan a bin QR code with the camera. Select a bin to see its stock.`
+        example = `Locate C04 or scan a bin code with the camera. Select a rack to see its stock and pick two units.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=AR` )
       ( module = `PM` topic = `Digital Warehouse`
         title = `Predictive maintenance`
@@ -802,9 +802,9 @@ CLASS zcerp_cl_99_app_catalog IMPLEMENTATION.
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=OFFLINE` )
       ( module = `EWM` topic = `Digital Warehouse`
         title = `Multiplayer ERP`
-        description = `Coordinate an order and claim picking work across devices`
+        description = `Coordinate an order and claim picking work across two tabs`
         icon = `sap-icon://group`
-        example = `Open a second tab. Claim the order in one tab and watch the lock and picks in the other.`
+        example = `Open the second operator in another tab. Claim the order in one tab and watch the lock and picks in the other.`
         class = `ZCERP_CL_99_LAB` source_dir = `99/02` start = `scene=TEAM` )
       ( module = `UTIL` topic = `Digital Warehouse`
         title = `ERP copilot`

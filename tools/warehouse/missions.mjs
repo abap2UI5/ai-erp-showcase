@@ -25,7 +25,7 @@ export function challengeState(s){
     "In the factory, open Maintenance and choose Schedule maintenance.",
     p.repair?null:"Choose Schedule maintenance, then advance two hours.");
   goal("Produce "+p.ordered+" pumps",!p.pending,1,"Advance one hour to produce up to six pumps. "+p.pending+" left.");
-  goal("Release the lot",!!p.inspected&&!p.hold,2,"Choose Clean part, Inspect, then Release lot.");
+  goal("Release the lot",!!p.inspected&&!p.hold,2,"Choose Clean part, then Release lot.");
   if(mission.port)goal("Route via Rotterdam",!!p.detour||shipped===p.ordered&&!run.wrongPort,5,"Choose Via Rotterdam in Port operations.");
   if(!mission.port&&p.loaded&&!run.won)goal("Return the staged load",false,4,"Choose Clear deck, then Stage load to release reserved stock.");
   goal("Pick "+p.ordered+" units",mission.port?covered>=p.ordered:p.picked===p.ordered,3,

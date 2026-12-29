@@ -18,7 +18,7 @@ Run `node tools/check-challenges.cjs <site URL>` with Playwright available to ex
 
 ## Replay a sales order
 
-Choose **Order replay** in the 3D factory or **Replay** in **Document flow** or **Your attempts**. Select an order and press **Play**. The camera follows production, maintenance, inspection, picking and dispatch. Drag to take control of the camera and use **Reset view** to return to automatic framing. Select a timeline entry, drag the slider or step through individual events. The speed selector changes playback speed only.
+Choose **Replay** in **Document flow** or **Your attempts**. Select an order and press **Play**. The camera follows production, maintenance, inspection, picking and dispatch. Drag to take control of the camera and use **Reset view** to return to automatic framing. Select a timeline entry, drag the slider or step through individual events. The speed selector changes playback speed only.
 
 Try the rush order. Compare the maintenance cost with the additional freight cost at goods issue. Select **Truck loaded** to inspect the saved pallet layout. The stock figure belongs to the warehouse, while quantities shipped and costs belong to the selected order. A change in warehouse stock between snapshots may include work on other orders.
 
@@ -36,9 +36,9 @@ With multiple orders, the selector previews another order without switching your
 
 ## Explore the 3D factory
 
-Open **3D factory** from Home or select **Production** in the order guide. Drag to rotate, pinch to zoom and use ↺ to reset the camera. With the default twelve-pump order, **Advance one hour** produces six pumps. Select **Storage** to check the 126 available units in the warehouse monitor, then go back. **Run shift** advances the simulation repeatedly until you pause it or production for your order finishes.
+Open **3D factory** from Home or select **Production** in the order guide. Drag to rotate, scroll or pinch to zoom and use ⌂ to reset the camera. With the default twelve-pump order, **Advance one hour** produces six pumps. Select **Storage** to check the 126 available units in the warehouse monitor, then go back. **Run shift** advances the simulation repeatedly until you pause it or production for your order finishes.
 
-Select **Quality** to put a scratched part on hold. Return to see the inspection light change and the robots stop. **Robot fleet** handles picking. **Dispatch** opens the loading bay. Choose **Stage load** there to see your saved pallet positions on the truck in the factory. Robot motion illustrates routes through the saved layout. Watching it does not post picks. The links below the scene also work without WebGL.
+Select **Quality** to put a scratched part on hold. Return to see the quality gate turn red and the status line report the hold. **Robot fleet** handles picking. **Dispatch** opens the loading bay. Choose **Stage load** there and return to see the loaded truck in the factory. The scene reads the saved layout, stock and load. Watching it does not post picks. The links below the scene also work without WebGL.
 
 ## Run your own orders
 
@@ -89,12 +89,12 @@ From a fresh shift, choose **Transfer between storage locations** under MM. Sele
 
 ## Try a different route
 
-1. **Product configurator**. Select the 11 kW motor. The quote requires a stainless housing. Select it, review the parts list and release the order. The print dialog can save a PDF.
+1. **Product configurator**. Select the 11 kW motor. The quote requires a stainless housing. Select it, review the bill of materials and the exploded view and release the order.
 2. **Digital twin**. Advance one hour. The 11 kW assembly produces three units per hour, so stock rises to 123 and nine remain to produce. Advance three more hours to complete the order. A configured order waits for manual dispatch. The standard unconfigured shift simulates ongoing production and outbound traffic.
-3. **Visual quality inspection**. Select the scratched part, inspect it and hold the lot. Try staging a load. Picking and staging should stop. Return to inspection, inspect a clean part and release the lot.
-4. **Warehouse layout designer**. Add racks away from the doors, inspect the 3D view and apply the layout. **Augmented reality warehouse** uses the saved bins. Locate C04 in the default layout or tap a rack. Pick two units. Camera access is optional. QR detection depends on the browser.
-5. **Robot Fleet**. Start the fleet and block A12. Watch 20 vehicles replan around occupied cells and visit chargers. Completed trips post picks in pairs while the order needs stock. Reopen A12.
-6. **3D truck loading**. Choose Auto-load. Drag pallets in the plan and inspect the weight distribution. Stage the load. Each pallet consumes one unit, using picks before available stock. To test a blocked dispatch, close Hamburg in **Global control tower**, return to the truck and try Dispatch. Route via Rotterdam, then dispatch. The globe shows the last shipment.
+3. **Visual quality inspection**. Select the scratched part and hold the lot. Try staging a load. Picking and staging should stop. Return to inspection, select the clean part and release the lot.
+4. **Warehouse layout designer**. Add racks away from the doors, inspect the 3D view and apply the layout. **Rack scanner** uses the saved bins. Locate C04 in the default layout or select a rack. Pick two units. Scanning a bin code needs camera access and depends on the browser.
+5. **Robot Fleet**. Start the fleet and block A12. Watch six vehicles take another way and visit chargers. Completed trips post picks in pairs while the order needs stock. Reopen A12.
+6. **3D truck loading**. Choose Auto-load. Select a pallet, rotate or remove it and inspect the weight distribution. Stage the load. Each pallet consumes one unit, using picks before available stock. To test a blocked dispatch, close Hamburg in **Global control tower**, return to the truck and try Dispatch. Route via Rotterdam, then dispatch. The world map shows the last shipment.
 7. **Interactive BI studio**. Group events by port or action, add a chart and export the log as CSV.
 
 ## Try a disruption
@@ -102,15 +102,13 @@ From a fresh shift, choose **Transfer between storage locations** under MM. Sele
 - **Predictive maintenance**. Increase the vibration trend and run the sensor. Schedule maintenance and advance two hours. Compare downtime with the digital twin.
 - **Offline warehouse**. Disconnect, queue a pick, then choose Competing pick. Reconnect and review the conflict. Retry using the latest stock or discard the queued entry.
 - **Autonomous factory**. Release five pumps and select Start line. Trigger a leak, schedule service and restart. The line accepts clean lots automatically, picks in pairs and dispatches loads of up to 35 pallets. A quality hold requires manual release. Leaving the station stops automation.
-- **What-if simulation**. Slide the Hamburg delay past four hours. Rotterdam becomes faster and costs five euros more per unit. Only the route buttons update the shared port.
-- **Voice picking**. Read the indicated rack, quantity and confirmation in separate steps. Typing works locally. Browser speech recognition may use a remote service. Select English or German before starting the microphone.
-- **3D packing station**. Drag the pump into the box. Select a carton to rotate it. Stack lighter cartons on compatible bases or use Auto pack. One pump occupies one pallet. Stage on truck saves the manifest for Load truck. The desk assumes a trailer and replaces any prior staged plan.
-- **Parcel inspection**. Release an order and scan the marked sample. The red sticker creates one Q3 notification per lot and blocks shipping. Inspect a clean part in Visual inspection to release it. Camera mode detects isolated brown rectangles with red markers on a light background. It cannot diagnose physical damage.
+- **What-if simulation**. Raise the Hamburg delay past four hours. Rotterdam becomes faster and costs five euros more per unit. Only the route buttons update the shared port.
+- **Voice picking**. Say A twelve, two and confirm in separate steps. Typing works locally. Browser speech recognition may use a remote service.
+- **3D packing station**. Choose Pack one for a single pump. Select a carton to rotate or unpack it, or use Auto pack. One pump occupies one pallet. Stage on truck saves the manifest for Load truck. The desk assumes a trailer and replaces any prior staged plan.
+- **Parcel inspection**. Release an order and scan the marked sample. The red sticker creates one Q3 notification per lot and blocks shipping. Select the clean part in Visual inspection and release the lot. The image inspection detects isolated brown rectangles with red markers on a light background. It cannot diagnose physical damage.
 - **Live ABAP Inspector**. Open How it works in a catalog app. Inspect recent control clicks, committed events, the active data and generated view XML. The source tab loads the ABAP class for this build on demand.
-- **Multiplayer ERP**. Open a second operator in another tab of this browser. Claim the order in one tab. Try claiming it in the other, then release it and switch operators.
-
-  For separate browsers, keep the host tab open and exchange an offer and answer for each trusted guest. Use devices on a network that permits direct WebRTC connections. No signaling server or relay is used. Guests see the current order and the live 3D scene in Multiplayer ERP. Complete production and release the lot on the host. A guest can then post a pick on the host. An outdated request or active operator lock prevents the pick. Disconnect all or reload to end sharing. Guest databases stay separate.
-- **ERP copilot**. Choose Pick 2. Compare the preview with available stock and confirm or cancel. Changes in another tab invalidate the proposal. Ask why the order has not shipped, compare the recorded maintenance and total order costs or preview a balanced load. On-device AI requires browser support and may need a model download. Its text cannot post transactions.
+- **Multiplayer ERP**. Open a second operator in another tab of this browser. Claim the order in one tab. Try claiming it in the other, then release it and switch operators. The lock ends after 90 seconds without a posting.
+- **ERP copilot**. Choose Pick 2. Compare the preview with available stock and confirm or cancel. A posting in between invalidates the proposal. Ask why the order has not shipped, compare the recorded maintenance and total order costs or preview a balanced load. The answers come from rules in ABAP.
 
 ## What is shared
 
@@ -120,6 +118,6 @@ The [browser adapter](../tools/warehouse/business.mjs) persists changed service 
 
 Each release adds a sales order, production order, inspection lot and delivery. The browser keeps the order list and linked business documents until reset. The time machine navigates local simulation frames only. Use **Reset warehouse** for a fresh business dataset. App-local filters, unsaved forms, camera streams and active simulation timers remain local to the view. A separate browser profile starts an independent shift.
 
-The [browser modules](../tools/warehouse) add interactive stations to the static build. On an ABAP system these stations link to the public browser demo, with a separate session. The browser stores simulation data on this origin and shares it between tabs of the same profile. Offline mode simulates a disconnected scanner and persists the queue. Loading the site still requires connectivity. Use fictional data only.
+The stations are ABAP views of the [shift](../src/99/02/zcerp_cl_99_lab.clas.abap), built with abap2UI5 and its custom controls. The [browser modules](../tools/warehouse) add the order guide, the document flow, the replay and the challenges to the static build and keep the simulation across reloads. The browser stores simulation data on this origin and shares it between tabs of the same profile. Offline mode simulates a disconnected scanner and persists the queue. Loading the site still requires connectivity. Use fictional data only.
 
-The assistant uses local rules and can request advice from an optional on-device language model. Inspection compares image regions with a reference. Vibration forecasts extrapolate a linear trend. Vehicle weights, supports and routes are illustrative. No live machines, carriers, external AI or enterprise systems are connected.
+The assistant uses rules in ABAP. Inspection compares image regions with a reference. Vibration forecasts extrapolate a linear trend. Vehicle weights, supports and routes are illustrative. No live machines, carriers, external AI or enterprise systems are connected.

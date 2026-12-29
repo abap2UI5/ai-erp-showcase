@@ -6,7 +6,7 @@ import {floor} from "./engine.mjs";
 
 const key = "showcase.w100.4";
 const lockKey = key + ".write";
-export const operator = crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
+export const operator = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).toUpperCase();
 export const esc = text => String(text).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export const stationUrl = code => {
   const url = new URL(location.pathname,location.origin);
@@ -16,7 +16,7 @@ export const stationUrl = code => {
 };
 function fresh(plant) {
   return {plant,orders:[],revision:0,log:[],layout:floor(),vehicle:"Trailer",cargo:[],lock:null,
-    product:{motor:5,color:"#0070f2",steel:false},shipment:null,queued:[],charts:[["action","units"]],
+    product:{motor:5,color:"#0070f2",steel:false},shipment:null,queued:[],charts:[{dimension:"action",measure:"units"}],journal:[],register:[],
     sensor:[2.1,2.4,2.3,2.6,2.7,2.8],speed:.35,completed:0};
 }
 let memory, lab, last, channel, pending=Promise.resolve();
@@ -26,6 +26,65 @@ function applyPlant(p) {
   for(const [k,v] of Object.entries(lab.plant.get())) if(Object.hasOwn(p,k) && typeof v.get()===typeof p[k]) v.set(p[k]);
   if(switched){lab.history.clear();lab.history.appendInitial().set(lab.plant);lab.cursor.set(1);}
   last=JSON.stringify(readPlant());
+}
+// The stations are ABAP. The staged cargo, its vehicle, the last truck that
+// left, the configured pump, the floor layout, the vibration sensor, the
+// journal of postings, the orders of the shift, the charts, the offline queue
+// and the order lock are class data of the lab. The store keeps them across
+// reloads and tabs, in the shape the order replay reads.
+let desk;
+const kinds={R:"rack",D:"door",C:"charger",".":""};
+const letters={rack:"R",door:"D",charger:"C"};
+const pallet=row=>{
+  const v=row.get(),id=k=>Number(k.slice(1));
+  return {id:id(v.key.get()),x:v.x.get(),y:v.y.get(),w:v.width.get(),h:v.depth.get(),z:Number(v.height.get()),kg:Number(v.weight.get()),on:v.on.get()?id(v.on.get()):null};
+};
+function fill(table,items){
+  table.clear();
+  for(const p of items||[]){
+    if(!p)continue;
+    const v=table.appendInitial().get();
+    v.key.set("P"+p.id);v.x.set(p.x);v.y.set(p.y);v.width.set(p.w);v.depth.set(p.h);v.height.set(p.z);v.weight.set(p.kg);
+    v.on.set(p.on?"P"+p.on:"");v.loaded.set("X");v.title.set("P"+p.id);v.text.set(p.kg+" kg");
+  }
+}
+const flat=row=>Object.fromEntries(Object.entries(row.get()).map(([k,v])=>[k,v.get()===" "?"":v.get()]));
+const rows=table=>table.array().map(flat);
+function put(table,list){
+  table.clear();
+  for(const item of list||[]){
+    const row=table.appendInitial().get();
+    for(const [k,v] of Object.entries(row))if(Object.hasOwn(item,k)&&typeof v.get()===typeof item[k])v.set(item[k]);
+  }
+}
+// An ABAP UTC time stamp (yyyymmddhhmmss) and the milliseconds the browser counts in.
+const millis=stamp=>{
+  const t=String(Math.floor(stamp)).padStart(14,"0");
+  return stamp?Date.UTC(+t.slice(0,4),t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12),+t.slice(12,14)):0;
+};
+const stamp=ms=>Number(new Date(ms).toISOString().replace(/\D/g,"").slice(0,14));
+function readDesk(){
+  const sent=lab.shipment.get(),pump=lab.product.get();
+  return {vehicle:lab.vehicle.get()||"Trailer",cargo:lab.cargo.array().map(pallet),
+    product:{motor:pump.motor.get()||5,color:pump.color.get()||"#0070f2",steel:pump.steel.get()==="X"},
+    journal:rows(lab.journal),register:rows(lab.register),queued:rows(lab.queue),charts:rows(lab.charts),
+    lock:lab.lock_by.get()?{by:lab.lock_by.get(),until:millis(lab.lock_until.get())}:null,
+    layout:[...lab.layout.get()].map(c=>kinds[c]||""),sensor:lab.sensor.array().map(v=>Number(v.get())),speed:Number(lab.drift.get()),
+    shipment:sent.vehicle.get()?{items:sent.cargo.array().map(pallet),vehicle:sent.vehicle.get(),via:sent.via.get(),hour:sent.hour.get()}:null};
+}
+function applyDesk(s){
+  const sent=lab.shipment.get(),pump=lab.product.get();
+  pump.motor.set(s.product.motor);pump.color.set(s.product.color);pump.steel.set(s.product.steel?"X":" ");
+  lab.layout.set(s.layout.map(v=>letters[v]||".").join(""));lab.drift.set(s.speed);
+  lab.sensor.clear();for(const v of s.sensor)lab.sensor.appendInitial().set(v);
+  lab.vehicle.set(s.vehicle);fill(lab.cargo,s.cargo);
+  put(lab.journal,s.journal);put(lab.register,s.register);put(lab.queue,s.queued);
+  put(lab.charts,(s.charts||[]).map(c=>Array.isArray(c)?{dimension:c[0]==="order"?"sales":c[0],measure:c[1]}:c));
+  const held=owner(s)?s.lock:null;
+  lab.lock_by.set(held?.by||"");lab.lock_until.set(held?stamp(held.until):0);
+  lab.operator.set(operator);
+  sent.vehicle.set(s.shipment?.vehicle||"");sent.via.set(s.shipment?.via||"");sent.hour.set(s.shipment?.hour||0);fill(sent.cargo,s.shipment?.items);
+  desk=JSON.stringify(readDesk());
 }
 // Inventory, the clock, equipment and the cost ledger belong to the warehouse.
 const individual="sequence buyer po_ref lead_days order_cost net_value sales production delivery lot last_doc configured demand ordered pending motor hold inspected tracked reviewed picked loaded packed sku".split(" ");
@@ -136,8 +195,8 @@ export const post=(command,amount,update)=>modify(command,async s=>{
   return msg;
 });
 async function changed(){
-  const p=readPlant();
-  if(!documents.pending()&&JSON.stringify(p)===last)return;
+  const p=readPlant(),staged=JSON.stringify(readDesk());
+  if(!documents.pending()&&JSON.stringify(p)===last&&staged===desk)return;
   last=JSON.stringify(p);
   {
     let s=structuredClone(state());
@@ -154,6 +213,8 @@ async function changed(){
     }
     if(p.shipped<before.shipped||s.shipment?.hour>p.step)s.shipment=null;
     s.plant=p;
+    // A load staged or dispatched in ABAP replaces what the store derived.
+    if(staged!==desk){Object.assign(s,JSON.parse(staged));desk=staged;}
     const areas=await documents.flush(s);
     const label=document.querySelector(".erpWorkHead .erpTitle")?.innerText;
     const event=areas&&before.activity===p.activity&&p.step===before.step?(label||areas)+" · "+areas:p.activity;
@@ -166,6 +227,7 @@ export function connect(){
   memory=fromDisk || fresh({...readPlant(),generation:1,stock:120,demand:12,sku:"P-100",activity:"Shift start"});
   // A new tab has no ABAP event history yet. Its first visit seeds the history.
   applyPlant(memory.plant);
+  applyDesk(memory);
   documents=business(key);
   function sync(){
     const s=state();
@@ -181,6 +243,7 @@ export function connect(){
     return locked(async()=>{
       const s=state();
       applyPlant(s.plant);
+      applyDesk(s);
       await documents.prepare(s);
       const response=await send.call(this,input,opts);
       await changed();

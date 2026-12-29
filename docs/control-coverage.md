@@ -19,27 +19,28 @@ Choose **Digital Warehouse** on the start page. Open any station from its busine
 
 ## Direct render calls
 
-All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/custom-controls/tree/6d4915dd1d15ca9411ae0ba860b1c5729f6bc92f) have direct calls in ABAP classes under `src`, including the embedded mobile SDK. Tests and comments are excluded. Static usage cannot establish runtime availability on every device. Class names omit `z2ui5_cl_cci_`.
+All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/custom-controls/tree/6d4915dd1d15ca9411ae0ba860b1c5729f6bc92f) and the three the Digital Warehouse stations added to custom-controls (`scene_3d`, `cargo_load`, `img_inspect`) have direct calls in ABAP classes under `src`, including the embedded mobile SDK. Tests and comments are excluded. Static usage cannot establish runtime availability on every device. Class names omit `z2ui5_cl_cci_`.
 
 | Builder | Calls | First location |
 |---|---:|---|
-| `animate_css` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1096` |
+| `animate_css` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1692` |
 | `barcode` | 2 | `src/02/01/zcerp_cl_sd_prt_app.clas.abap:295` |
-| `barcode_scan` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:947` |
-| `chartjs` | 35 | `src/01/01/03/zcerp_cl_ewm_outb_app.clas.abap:230` |
-| `clock` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1037` |
-| `code_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1095` |
+| `barcode_scan` | 3 | `src/98/03/z2ui5_cl_mob_app.clas.abap:949` |
+| `cargo_load` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:2100` |
+| `chartjs` | 36 | `src/01/01/03/zcerp_cl_ewm_outb_app.clas.abap:230` |
+| `clock` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1633` |
+| `code_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1691` |
 | `data_grid` | 15 | `src/01/03/03/zcerp_cl_ewm_bin_app.clas.abap:302` |
 | `diagram` | 1 | `src/99/02/zcerp_cl_99_app_module.clas.abap:203` |
 | `diff_view` | 1 | `src/99/04/zcerp_cl_99_menu_app.clas.abap:233` |
 | `doc_flow` | 3 | `src/02/01/zcerp_cl_sd_dlv_app.clas.abap:745` |
 | `doc_preview` | 6 | `src/01/02/04/zcerp_cl_ewm_sign_app.clas.abap:444` |
-| `driverjs` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1077` |
-| `excel_bridge` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1166` |
+| `driverjs` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1673` |
+| `excel_bridge` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1762` |
 | `fill_level` | 2 | `src/01/04/zcerp_cl_ewm_ana_app.clas.abap:396` |
-| `floor_plan` | 6 | `src/01/01/02/zcerp_cl_ewm_rsrc_app.clas.abap:264` |
-| `flow_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1098` |
-| `font_awesome` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1074` |
+| `floor_plan` | 9 | `src/01/01/02/zcerp_cl_ewm_rsrc_app.clas.abap:264` |
+| `flow_editor` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1694` |
+| `font_awesome` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1670` |
 | `formula` | 1 | `src/09/01/zcerp_cl_co_val_app.clas.abap:330` |
 | `gantt` | 1 | `src/06/01/zcerp_cl_pp_ord_app.clas.abap:318` |
 | `gauge` | 1 | `src/01/04/zcerp_cl_ewm_kpi_app.clas.abap:418` |
@@ -48,29 +49,31 @@ All 51 builders in [custom-controls 6d4915d](https://github.com/abap2UI5-addons/
 | `heatmap` | 2 | `src/01/04/zcerp_cl_ewm_ana_app.clas.abap:415` |
 | `image_crop` | 2 | `src/01/01/05/zcerp_cl_ewm_exc_app.clas.abap:306` |
 | `image_markup` | 2 | `src/01/01/05/zcerp_cl_ewm_exc_app.clas.abap:336` |
-| `imagemapster` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1041` |
+| `imagemapster` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1637` |
+| `img_inspect` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:3785` |
 | `kanban` | 7 | `src/01/01/03/zcerp_cl_ewm_outb_app.clas.abap:263` |
-| `key_press` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1076` |
-| `markdown` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1081` |
-| `micro_chart` | 2 | `src/01/04/zcerp_cl_ewm_kpi_app.clas.abap:350` |
+| `key_press` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1672` |
+| `markdown` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1677` |
+| `micro_chart` | 3 | `src/01/04/zcerp_cl_ewm_kpi_app.clas.abap:350` |
 | `mind_map` | 1 | `src/07/02/zcerp_cl_pm_cause_app.clas.abap:350` |
 | `model_viewer` | 1 | `src/07/01/zcerp_cl_pm_equi_app.clas.abap:320` |
-| `native_scan` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1168` |
-| `net_status` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2477` |
-| `nlp` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1136` |
-| `ocr` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:981` |
+| `native_scan` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1764` |
+| `net_status` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2479` |
+| `nlp` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1732` |
+| `ocr` | 1 | `src/98/03/z2ui5_cl_mob_app.clas.abap:983` |
 | `org_chart` | 4 | `src/04/02/zcerp_cl_mm_mat_app.clas.abap:1004` |
-| `panorama` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1039` |
+| `panorama` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1635` |
 | `pdf_designer` | 1 | `src/02/01/zcerp_cl_sd_car_app.clas.abap:922` |
 | `proj_gantt` | 1 | `src/09/01/zcerp_cl_co_order_app.clas.abap:474` |
-| `rich_text` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1142` |
+| `rich_text` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1738` |
 | `scan_input` | 16 | `src/01/01/07/zcerp_cl_ewm_stk_app.clas.abap:256` |
+| `scene_3d` | 3 | `src/99/02/zcerp_cl_99_lab.clas.abap:2395` |
 | `scheduler` | 5 | `src/01/01/02/zcerp_cl_ewm_shift_app.clas.abap:298` |
 | `signature` | 1 | `src/01/02/04/zcerp_cl_ewm_sign_app.clas.abap:401` |
-| `speech` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2498` |
+| `speech` | 2 | `src/98/03/z2ui5_cl_mob_app.clas.abap:2500` |
 | `spreadsheet` | 1 | `src/02/01/zcerp_cl_sd_car_app.clas.abap:450` |
 | `survey` | 1 | `src/08/01/zcerp_cl_qm_lot_app.clas.abap:550` |
-| `terminal` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1079` |
-| `validator` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1140` |
+| `terminal` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1675` |
+| `validator` | 1 | `src/99/02/zcerp_cl_99_lab.clas.abap:1736` |
 | `wake_lock` | 3 | `src/01/01/zcerp_cl_ewm_whm_app_mobile.clas.abap:179` |
-| `world_map` | 3 | `src/01/01/08/zcerp_cl_ewm_net_app.clas.abap:163` |
+| `world_map` | 4 | `src/01/01/08/zcerp_cl_ewm_net_app.clas.abap:163` |

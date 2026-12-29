@@ -22,24 +22,6 @@ export function compact(count){
   }
   return items;
 }
-export function forecastRoute(p,detour,delay){
-  const hours=Math.ceil(p.pending/(p.motor===11?3:6));
-  const service=p.pending&&p.broken?(p.repair||2):0;
-  const rate=detour?13:8,trips=Math.ceil(p.demand/35);
-  return {port:detour?"Rotterdam":"Hamburg",trips,rate,
-    cost:p.demand*rate+(service&&!p.repair?180:0)+hours*(p.blocked?12:0),
-    eta:p.demand?hours+service+trips+(detour?8:4+delay):0};
-}
-export function nextAction(p){
-  if(!p.configured)return "CONFIGURE";
-  if(!p.demand)return "DONE";
-  if(p.hold)return "HOLD";
-  if(p.pending)return p.broken&&!p.repair?"SERVICE":"STEP";
-  if(!p.inspected)return "RELEASE";
-  if(p.blocked)return "OPEN A12";
-  if(p.loaded)return p.closed&&!p.detour?"REROUTE":"DISPATCH";
-  return p.picked>=Math.min(35,p.demand)?"LOAD":"PICK";
-}
 export function plan(p){
   const items=pack("Trailer",Math.min(p.demand,35),"Balanced");
   return {items,...balance(items,"Trailer")};
